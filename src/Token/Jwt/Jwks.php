@@ -50,6 +50,7 @@ final class Jwks
     /**
      * @param non-empty-list<AsymmetricJwtAlgorithm> $algorithms
      * @return array{keys: list<array<string, mixed>>}
+     * @throws KeyResolutionException
      */
     public function exportMixedFromKeyRing(
         #[\SensitiveParameter]
@@ -114,6 +115,7 @@ final class Jwks
 
     /**
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     public function exportPublicKeyToJwk(
         string $publicKeyPem,
@@ -139,7 +141,10 @@ final class Jwks
         };
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportSymmetricSecretJwk(
         #[\SensitiveParameter]
         string $key,
@@ -189,6 +194,7 @@ final class Jwks
 
     /**
      * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
      */
     public function importPublicKeyFromJwk(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
@@ -205,7 +211,10 @@ final class Jwks
         };
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importSymmetricKey(#[\SensitiveParameter] array $jwk, string $algorithm, string $use = 'sig'): string
     {
         $operation = $use === 'sig' ? 'verify' : 'decrypt';
@@ -234,6 +243,7 @@ final class Jwks
     /**
      * @param array{keys?: mixed} $jwks
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     public function resolveByKid(array $jwks, string $kid): array
     {
@@ -287,7 +297,10 @@ final class Jwks
         return new JwkThumbprint()->uri($jwk);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function validateCertificateBinding(array $jwk): void
     {
         $algorithm = $jwk['alg'] ?? null;
@@ -297,6 +310,7 @@ final class Jwks
         new JwkCertificateBinding()->validate($jwk, $this->importPublicKeyFromJwk($jwk, $resolved));
     }
 
+    /** @throws KeyResolutionException */
     private function assertKeyId(string $kid): void
     {
         if (preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $kid) !== 1) {
@@ -307,6 +321,7 @@ final class Jwks
     /**
      * @param array<string, mixed> $details
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     private function exportEc(array $details, string $kid, AsymmetricJwtAlgorithm $algorithm): array
     {
@@ -361,6 +376,7 @@ final class Jwks
     /**
      * @param array<string, mixed> $details
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     private function exportRsa(array $details, string $kid, AsymmetricJwtAlgorithm $algorithm): array
     {
@@ -400,7 +416,10 @@ final class Jwks
         return $normalized;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     private function validateMetadata(array $jwk, AsymmetricJwtAlgorithm $algorithm): void
     {
         if (($jwk['alg'] ?? null) !== $algorithm->value) {

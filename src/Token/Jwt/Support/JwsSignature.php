@@ -28,6 +28,7 @@ final readonly class JwsSignature
         $this->validateKey();
     }
 
+    /** @throws ConfigurationException */
     public function sign(#[\SensitiveParameter] string $input): string
     {
         if (!$this->signing) {
@@ -56,6 +57,7 @@ final readonly class JwsSignature
         return $length === null ? $signature : new EcdsaSignatureConverter()->fromAsn1($signature, $length);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $input, string $signature): bool
     {
         if ($this->signing) {
@@ -79,7 +81,10 @@ final readonly class JwsSignature
         return openssl_verify($input, $signature, $this->opensslKey(), $this->algorithm->opensslAlgorithm()) === 1;
     }
 
-    /** @param array<array-key, mixed> $details */
+    /**
+     * @param array<array-key, mixed> $details
+     * @throws ConfigurationException
+     */
     private function assertEcAlgorithmDetails(AsymmetricJwtAlgorithm $algorithm, array $details): void
     {
         $expectedCurves = match ($algorithm) {
@@ -95,7 +100,10 @@ final readonly class JwsSignature
         }
     }
 
-    /** @param array<array-key, mixed> $details */
+    /**
+     * @param array<array-key, mixed> $details
+     * @throws ConfigurationException
+     */
     private function assertOpenSslAlgorithmDetails(AsymmetricJwtAlgorithm $algorithm, array $details): void
     {
         if ($algorithm->isRsa()) {
@@ -109,6 +117,7 @@ final readonly class JwsSignature
         }
     }
 
+    /** @throws ConfigurationException */
     private function configuredPss(
         #[\SensitiveParameter]
         RsaPrivateKey|RsaPublicKey $key,
@@ -131,6 +140,7 @@ final readonly class JwsSignature
         return $this->key !== '' ? $this->key : throw new ConfigurationException('JWS key must not be empty.');
     }
 
+    /** @throws ConfigurationException */
     private function opensslKey(): OpenSSLAsymmetricKey
     {
         if (!$this->algorithm instanceof AsymmetricJwtAlgorithm || $this->algorithm->isEdDsa()) {
@@ -152,6 +162,7 @@ final readonly class JwsSignature
         return $key;
     }
 
+    /** @throws ConfigurationException */
     private function rsaPssPrivateKey(): RsaPrivateKey
     {
         try {
@@ -169,6 +180,7 @@ final readonly class JwsSignature
             : throw new ConfigurationException('Invalid RSA-PSS private key.');
     }
 
+    /** @throws ConfigurationException */
     private function rsaPssPublicKey(): RsaPublicKey
     {
         try {
@@ -186,6 +198,7 @@ final readonly class JwsSignature
             : throw new ConfigurationException('Invalid RSA-PSS public key.');
     }
 
+    /** @throws ConfigurationException */
     private function validateKey(): void
     {
         if ($this->algorithm instanceof SymmetricJwtAlgorithm) {

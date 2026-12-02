@@ -85,7 +85,10 @@ final readonly class Jws
         return new self(self::VERIFIER, $publicOrSharedKey, $algorithm, $keyId, null);
     }
 
-    /** @param list<self> $verifiers */
+    /**
+     * @param list<self> $verifiers
+     * @throws ConfigurationException
+     */
     public static function verifyGeneral(
         #[\SensitiveParameter]
         string $jws,
@@ -126,7 +129,10 @@ final readonly class Jws
         }
     }
 
-    /** @param array<string, mixed> $protectedHeaders */
+    /**
+     * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     */
     public function signCompact(
         #[\SensitiveParameter]
         string $payload,
@@ -215,6 +221,7 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function applyPayloadEncodingHeaders(array $protectedHeaders, bool $base64Payload): array
     {
@@ -264,6 +271,7 @@ final readonly class Jws
         return $protectedHeaders;
     }
 
+    /** @throws ConfigurationException */
     private function requireMode(string $mode): void
     {
         if ($this->mode !== $mode) {
@@ -271,7 +279,10 @@ final readonly class Jws
         }
     }
 
-    /** @param array<string, mixed> $protected */
+    /**
+     * @param array<string, mixed> $protected
+     * @throws ConfigurationException
+     */
     private function resolveBase64Payload(array $protected): bool
     {
         $base64Payload = $protected['b64'] ?? true;
@@ -314,6 +325,7 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protected
      * @param array<string, mixed> $unprotected
+     * @throws ConfigurationException
      */
     private function validateProtectedHeaders(array $protected, array $unprotected): bool
     {
@@ -338,6 +350,7 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
+     * @throws ConfigurationException
      */
     private function validateSigningHeaders(array $protectedHeaders, array $unprotectedHeaders): void
     {

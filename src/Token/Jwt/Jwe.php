@@ -17,6 +17,7 @@ use Infocyph\Epicrypt\Token\Jwt\Support\JwtToken;
 
 final readonly class Jwe
 {
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string $key,
@@ -35,6 +36,7 @@ final readonly class Jwe
         }
     }
 
+    /** @throws InvalidTokenException */
     public function decryptCompact(#[\SensitiveParameter] string $token): string
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_JWE_SERIALIZED_BYTES, 'JWE compact serialization');
@@ -56,6 +58,7 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     public function decryptFlattened(#[\SensitiveParameter] string $token): string
     {
         $document = $this->decodeDocument($token);
@@ -85,6 +88,7 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     public function decryptGeneral(#[\SensitiveParameter] string $token, string $kid): string
     {
         if (!JosePolicy::isKeyId($kid)) {
@@ -131,6 +135,7 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     public function decryptNested(#[\SensitiveParameter] string $encryptedJwt): string
     {
         JosePolicy::assertInputSize($encryptedJwt, JosePolicy::MAX_JWE_SERIALIZED_BYTES, 'Nested JWT outer JWE');
@@ -196,6 +201,7 @@ final readonly class Jwe
     /**
      * @param list<mixed> $recipients
      * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
      */
     public function encryptGeneral(
         #[\SensitiveParameter]
@@ -253,6 +259,7 @@ final readonly class Jwe
         }
     }
 
+    /** @throws InvalidTokenException */
     public function encryptNested(#[\SensitiveParameter] string $signedJwt): string
     {
         JosePolicy::assertInputSize($signedJwt, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Nested JWT input JWS');
@@ -284,7 +291,10 @@ final readonly class Jwe
         return $encoded === '' ? '' : $this->decodeSegment($encoded, 'encrypted key');
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     private function decodeProtected(string $encoded): array
     {
         try {
@@ -299,6 +309,7 @@ final readonly class Jwe
         }
     }
 
+    /** @throws InvalidTokenException */
     private function decodeSegment(string $encoded, string $name): string
     {
         try {
@@ -337,6 +348,7 @@ final readonly class Jwe
     /**
      * @param array<string, mixed> $additional
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function protectedHeader(array $additional): array
     {
@@ -358,6 +370,7 @@ final readonly class Jwe
     /**
      * @param array<mixed> $recipients
      * @return array{header: array<string, mixed>, encrypted_key: string}
+     * @throws InvalidTokenException
      */
     private function recipient(array $recipients, string $kid): array
     {
@@ -397,7 +410,10 @@ final readonly class Jwe
         return $normalized;
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function validateProtected(array $header, bool $recipientKeyId = false): void
     {
         if (($header['alg'] ?? null) !== $this->algorithm->value
@@ -414,6 +430,7 @@ final readonly class Jwe
      * @param array<mixed> $recipients
      * @param array<string, mixed> $protected
      * @param array<string, mixed> $shared
+     * @throws InvalidTokenException
      */
     private function validateRecipientSet(array $recipients, array $protected, array $shared): void
     {

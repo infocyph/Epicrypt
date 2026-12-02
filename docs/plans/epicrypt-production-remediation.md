@@ -142,4 +142,6 @@ Verified B07c at 27e4490, [run 46837750920](https://github.com/infocyph/Epicrypt
 
 COMPAT-04 / TYPE-02: precise exception contract annotations derived from existing throw/rethrow paths, no global suppression. B07d–h submissions remain pending exact-head verification; older runs cancelled by subsequent pushes, documentation passed through B07h.
 
+| B08b | Document existing JOSE encryption/decryption, JWK and JWS configuration/signature rejection contracts after reviewing throw sites and matching methods; target 85 prior MissingThrowsDocblock diagnostics | Submitted; CI pending; no runtime changes or suppression |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
