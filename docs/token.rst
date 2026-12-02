@@ -427,7 +427,8 @@ log plaintext, content keys, private keys, or complete JOSE values.
 Validate an OpenID Connect login
 --------------------------------
 
-Verify the signature and baseline claims first, then apply the OIDC nonce,
+Verify the signature and required baseline claims (including a non-null subject)
+first, then apply the OIDC nonce,
 authorized-party, authentication-age, and half-hash rules.
 
 .. code-block:: php

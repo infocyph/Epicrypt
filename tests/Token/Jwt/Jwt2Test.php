@@ -13,6 +13,7 @@ use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Token\Jwt\AsymmetricJwt;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Enum\SymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Jws;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtFailureReason;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
@@ -292,6 +293,10 @@ it('returns precise failures for temporal and identity policy boundaries', funct
         ->toBe(JwtFailureReason::INVALID_ISSUER)
         ->and($verifier->verifyResult($sign(array_replace($valid, ['sub' => ''])))->failureReason)
         ->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verifyResult($sign(array_replace($valid, ['sub' => null])))->failureReason)
+        ->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verifyResult($sign(array_replace($valid, ['jti' => null])))->failureReason)
+        ->toBe(JwtFailureReason::INVALID_JTI)
         ->and($verifier->verifyResult($sign(array_replace($valid, ['aud' => ['other']])))->failureReason)
         ->toBe(JwtFailureReason::INVALID_AUDIENCE);
 });
@@ -379,4 +384,18 @@ it('rejects reserved and invalid custom claims at issuance', function () {
         ->toThrow(ConfigurationException::class)
         ->and(fn() => JwtClaims::issue('issuer', 'subject', ['api'], 300, ['email' => 'invalid']))
         ->toThrow(ConfigurationException::class);
+});
+
+it('requires a non-null subject in a signed OpenID ID token', function () {
+    $pair = KeyPairGenerator::ec()->generate();
+    $signer = Jws::signer($pair['private'], AsymmetricJwtAlgorithm::ES256);
+    $policy = JwtPolicy::openIdIdToken('issuer', 'client');
+    $verifier = AsymmetricJwt::verifier($pair['public'], $policy, AsymmetricJwtAlgorithm::ES256);
+    $now = time();
+    $claims = ['iss' => 'issuer', 'aud' => 'client', 'exp' => $now + 300, 'iat' => $now];
+    $sign = static fn(array $payload): string => $signer->signCompact(json_encode($payload, JSON_THROW_ON_ERROR), ['typ' => 'JWT']);
+
+    expect($verifier->verifyResult($sign($claims))->failureReason)->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verifyResult($sign($claims + ['sub' => null]))->failureReason)->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verify($sign($claims + ['sub' => 'subject'])))->toBeTrue();
 });

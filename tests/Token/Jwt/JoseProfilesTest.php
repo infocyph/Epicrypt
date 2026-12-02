@@ -179,6 +179,8 @@ it('rejects invalid OIDC configuration and profile claims', function () {
         ->toThrow(InvalidClaimException::class)
         ->and(fn () => $validator->validate(array_replace($claims, ['azp' => 'other']), AsymmetricJwtAlgorithm::ES256, 'client'))
         ->toThrow(InvalidClaimException::class)
+        ->and(fn () => $validator->validate(['aud' => 'client', 'azp' => null], AsymmetricJwtAlgorithm::ES256, 'client'))
+        ->toThrow(InvalidClaimException::class)
         ->and(fn () => $validator->validate(array_replace($claims, ['auth_time' => 1_700_000_101]), AsymmetricJwtAlgorithm::ES256, 'client', maximumAuthenticationAge: 300))
         ->toThrow(InvalidClaimException::class)
         ->and(fn () => $validator->validate($claims, AsymmetricJwtAlgorithm::ES256, 'client', maximumAuthenticationAge: 99))

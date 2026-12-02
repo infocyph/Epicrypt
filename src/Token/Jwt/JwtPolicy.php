@@ -111,7 +111,7 @@ final readonly class JwtPolicy
             $clientId,
             AuthTokenClass::OIDC_ID_TOKEN->joseType(),
             profile: JwtProfile::OPENID_ID_TOKEN,
-            requiredClaims: ['iss', 'aud', 'exp', 'iat'],
+            requiredClaims: ['iss', 'sub', 'aud', 'exp', 'iat'],
             tokenClass: AuthTokenClass::OIDC_ID_TOKEN,
         );
     }
@@ -224,7 +224,7 @@ final readonly class JwtPolicy
             || $type !== AuthTokenClass::OIDC_ID_TOKEN->joseType()) {
             throw new ConfigurationException('OpenID ID-token policies require the OIDC ID-token class and typ=JWT.');
         }
-        self::requireProfileClaims($requiredClaims, ['iat'], 'OpenID ID-token');
+        self::requireProfileClaims($requiredClaims, ['sub', 'iat'], 'OpenID ID-token');
     }
 
     /**

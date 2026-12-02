@@ -523,4 +523,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed Jwe and JweKeyManager together with serialization tests and public docs. Flattened/general decrypt ignored top-level external AAD, and flattened ignored unprotected/recipient headers; general allowed unsupported compression/critical extensions outside the protected header. Reject unsupported members for each supported JSON profile, require a recipient list, reject unprotected zip/crit and reject protected zip even when null. Preserve native A256GCM authentication and all supported wrapping modes. Added negative serialization controls and positive round trips; documentation records the intentionally strict profile. No cryptographic primitive change.
 
+| B09b7 | Require valid present JWT identities and mandatory OpenID subject | Submitted; hosted verification pending |
+
+- Reviewed JwtClaims, JwtPolicy, JwtValidator and OpenIdIdTokenValidator. Previously explicit null sub/jti bypassed registered type checks even when required, and the OIDC baseline policy did not require sub. Require valid present identifiers, require sub in the OpenID profile, and reject a present null azp even for single audience. Optional absent sub/jti remain supported by generic policies. Add signed OIDC missing/null/positive subject controls and null JWT identifiers/azp regressions. No token-format change; malformed previously accepted claims intentionally fail closed.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

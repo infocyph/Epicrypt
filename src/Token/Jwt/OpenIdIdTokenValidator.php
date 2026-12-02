@@ -108,7 +108,7 @@ final readonly class OpenIdIdTokenValidator
         }
 
         $azp = $claims['azp'] ?? null;
-        if ((count($audiences) > 1 || $azp !== null)
+        if ((count($audiences) > 1 || array_key_exists('azp', $claims))
             && (!is_string($azp) || !$this->isIdentifier($azp, 255) || !hash_equals($clientId, $azp))) {
             throw new InvalidClaimException('OIDC ID token azp is required and must match the client id.');
         }
