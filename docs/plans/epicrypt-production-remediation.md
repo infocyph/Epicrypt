@@ -360,4 +360,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - B08bc: run 46859288634 confirms independent JOSE/OIDC interoperability, all mutation jobs and Pest on PHP 8.4 stable passed; analysis PHPStan 7 and Psalm 2 (zero security findings). Resolve explicit CLI argument initialization, test fixture shape guards, redundant leaf-null check, helper exception documentation and Pint/Rector constructor/member ordering. No analyzer configuration changes.
 
+| B08bd | Final Pint spacing and verified analyzer closure | Submitted; exact-head QA pending |
+
+- B08bd: run 46859854982 passed all three PHP 8.4/8.5/8.6 Analysis jobs (PHPStan and Psalm, zero findings), independent interoperability and mutation/other active checks. Six QA jobs report final Pint blank-line finding. Correct the formatting only. Keep deferred performance/acceptance gates until active QA passes; release certification remains open.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

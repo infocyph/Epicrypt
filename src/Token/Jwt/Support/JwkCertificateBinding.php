@@ -111,6 +111,7 @@ final class JwkCertificateBinding
             }
             $leaf ??= $parsed;
         }
+
         return $leaf;
     }
 
