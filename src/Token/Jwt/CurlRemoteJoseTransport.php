@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use CurlHandle;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
@@ -13,6 +14,7 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\UriInterface;
 
 /** Optional synchronous libcurl transport with pre-transmission peer admission. */
 final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInterface
@@ -47,48 +49,73 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             throw new RemoteJosePolicyException('Remote JOSE transport requires libcurl 7.85 or later with pre-request peer admission.');
         }
 
-        $uri = $request->getUri();
-        $scheme = strtolower($uri->getScheme());
-        $host = strtolower(trim($uri->getHost(), '[]'));
-        $port = $uri->getPort() ?? ($scheme === 'https' ? 443 : 80);
-        $literal = filter_var($host, FILTER_VALIDATE_IP) !== false;
-        if (!in_array($scheme, ['http', 'https'], true) || $host === ''
-            || (!$literal && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false)
-            || $uri->getUserInfo() !== '' || $uri->getFragment() !== ''
-            || $port < 1 || $port > 65535 || $request->getMethod() !== 'GET'
-            || $request->getBody()->getSize() !== 0) {
-            throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute, bodyless HTTP GET.');
+        if ($request->getMethod() !== 'GET' || $request->getBody()->getSize() !== 0) {
+            throw new RemoteJosePolicyException('Remote JOSE transport requires a bodyless HTTP GET.');
         }
 
+        [$url, $host, $port, $literal] = $this->destination($request->getUri());
         $peers = PublicUnicastAddress::validatePeers($approvedPeers);
         $packedPeers = array_map(PublicUnicastAddress::canonical(...), $peers);
         if ($literal && !in_array(PublicUnicastAddress::canonical($host), $packedPeers, true)) {
             throw new RemoteJosePolicyException('Remote JOSE literal destination is not an approved peer.');
         }
 
-        $addresses = array_map(static fn (string $peer): string => str_contains($peer, ':') ? '[' . $peer . ']' : $peer, $peers);
         $handle = curl_init();
         if ($handle === false) {
             throw new KeyResolutionException('Remote JOSE transport initialization failed.');
         }
 
+        $accept = match ($request->getHeaderLine('Accept')) {
+            '', 'application/json' => 'Accept: application/json',
+            'application/jwk-set+json, application/json' => 'Accept: application/jwk-set+json, application/json',
+            default => throw new RemoteJosePolicyException('Remote JOSE Accept header is invalid.'),
+        };
+
+        $this->configure($handle, $url, $host, $port, $literal, $peers, $accept);
         $peerApproved = false;
         $peerDenied = false;
-        $body = '';
-        $headerBytes = 0;
-        $headers = [];
-        $limit = $this->maximumResponseBytes;
-        $accept = $request->getHeaderLine('Accept');
-        if (str_contains($accept, "\r") || str_contains($accept, "\n")) {
-            throw new RemoteJosePolicyException('Remote JOSE Accept header is invalid.');
+        $this->configureAdmission($handle, $packedPeers, $port, $context, $peerApproved, $peerDenied);
+
+        return $this->receive($handle, $context, $peerApproved, $peerDenied);
+    }
+
+    /**
+     * @param array<string, list<string>> $headers
+     */
+    private static function collectHeader(string $line, array &$headers, int &$headerBytes): int
+    {
+        $length = strlen($line);
+        $headerBytes += $length;
+        if ($headerBytes > 65_536) {
+            return 0;
+        }
+        if (str_starts_with($line, 'HTTP/')) {
+            $headers = [];
+        } elseif (trim($line) !== '') {
+            $separator = strpos($line, ':');
+            if ($separator === false || $separator === 0) {
+                return 0;
+            }
+            $name = strtolower(substr($line, 0, $separator));
+            $headers[$name][] = trim(substr($line, $separator + 1));
         }
 
+        return $length;
+    }
+
+    /**
+     * @param non-empty-string $url
+     * @param non-empty-list<string> $peers
+     * @throws RemoteJosePolicyException
+     */
+    private function configure(CurlHandle $handle, string $url, string $host, int $port, bool $literal, array $peers, string $accept): void
+    {
         $options = [
-            CURLOPT_URL => (string) $uri,
+            CURLOPT_URL => $url,
             CURLOPT_PROTOCOLS_STR => 'http,https',
             CURLOPT_HTTPGET => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_HTTPHEADER => ['Accept: ' . ($accept === '' ? 'application/json' : $accept)],
+            CURLOPT_HTTPHEADER => [$accept],
             CURLOPT_PROXY => '',
             CURLOPT_NOPROXY => '*',
             CURLOPT_FOLLOWLOCATION => false,
@@ -100,13 +127,38 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             CURLOPT_NOSIGNAL => true,
             CURLOPT_FRESH_CONNECT => true,
             CURLOPT_FORBID_REUSE => true,
+        ];
+        if (!$literal) {
+            $addresses = array_map(static fn(string $peer): string => str_contains($peer, ':') ? '[' . $peer . ']' : $peer, $peers);
+            $options[CURLOPT_RESOLVE] = [$host . ':' . $port . ':' . implode(',', $addresses)];
+        }
+
+        if (!curl_setopt_array($handle, $options)) {
+            throw new RemoteJosePolicyException('Remote JOSE transport could not install the required peer policy.');
+        }
+    }
+
+    /**
+     * @param list<string|null> $packedPeers
+     * @throws RemoteJosePolicyException
+     */
+    private function configureAdmission(
+        CurlHandle $handle,
+        array $packedPeers,
+        int $port,
+        ?RunwireExecutionContext $context,
+        bool &$peerApproved,
+        bool &$peerDenied,
+    ): void {
+        if (!curl_setopt_array($handle, [
             CURLOPT_NOPROGRESS => false,
             CURLOPT_XFERINFOFUNCTION => static function () use ($context): int {
                 $context?->assertActive();
 
                 return 0;
             },
-            CURLOPT_PREREQFUNCTION => static function (\CurlHandle $handle, string $destination, string $local, int $destinationPort, int $localPort) use ($packedPeers, $port, $context, &$peerApproved, &$peerDenied): int {
+            CURLOPT_PREREQFUNCTION => static function (CurlHandle $connection, string $destination, string $local, int $destinationPort, int $localPort) use ($packedPeers, $port, $context, &$peerApproved, &$peerDenied): int {
+                unset($connection, $local, $localPort);
                 $context?->assertActive();
                 $packed = PublicUnicastAddress::canonical($destination);
                 $peerApproved = $packed !== null && $destinationPort === $port
@@ -115,26 +167,58 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
 
                 return $peerApproved ? CURL_PREREQFUNC_OK : CURL_PREREQFUNC_ABORT;
             },
-            CURLOPT_HEADERFUNCTION => static function (\CurlHandle $handle, string $line) use (&$headers, &$headerBytes): int {
-                $length = strlen($line);
-                $headerBytes += $length;
-                if ($headerBytes > 65_536) {
-                    return 0;
-                }
-                if (str_starts_with($line, 'HTTP/')) {
-                    $headers = [];
-                } elseif (trim($line) !== '') {
-                    $separator = strpos($line, ':');
-                    if ($separator === false || $separator === 0) {
-                        return 0;
-                    }
-                    $name = strtolower(substr($line, 0, $separator));
-                    $headers[$name][] = trim(substr($line, $separator + 1));
-                }
+        ])) {
+            throw new RemoteJosePolicyException('Remote JOSE transport could not install pre-request admission.');
+        }
+    }
 
-                return $length;
+    /**
+     * @return array{non-empty-string, string, int, bool}
+     * @throws RemoteJosePolicyException
+     */
+    private function destination(UriInterface $uri): array
+    {
+        $scheme = match (strtolower($uri->getScheme())) {
+            'https' => 'https',
+            'http' => 'http',
+            default => throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL.'),
+        };
+        $host = strtolower(trim($uri->getHost(), '[]'));
+        $port = $uri->getPort() ?? ($scheme === 'https' ? 443 : 80);
+        $literal = filter_var($host, FILTER_VALIDATE_IP) !== false;
+        if ($host === '' || $port < 1 || $port > 65535 || $uri->getUserInfo() !== '' || $uri->getFragment() !== '') {
+            throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL without credentials or fragments.');
+        }
+        if (!$literal && (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
+            || preg_match('/(?:^|\.)[0-9]+\z/D', $host) === 1)) {
+            throw new RemoteJosePolicyException('Remote JOSE transport requires an unambiguous DNS hostname or IP literal.');
+        }
+
+        $authority = str_contains($host, ':') ? '[' . $host . ']' : $host;
+        $url = $scheme . '://' . $authority . ($uri->getPort() === null ? '' : ':' . $port) . $this->requestTarget($uri);
+
+        return [$url, $host, $port, $literal];
+    }
+
+    /**
+     * @throws RemoteJosePolicyException
+     * @throws KeyResolutionException
+     * @throws \Throwable
+     */
+    private function receive(CurlHandle $handle, ?RunwireExecutionContext $context, bool &$peerApproved, bool &$peerDenied): ResponseInterface
+    {
+        $headers = [];
+        $headerBytes = 0;
+        $body = '';
+        $limit = $this->maximumResponseBytes;
+        if (!curl_setopt_array($handle, [
+            CURLOPT_HEADERFUNCTION => static function (CurlHandle $connection, string $line) use (&$headers, &$headerBytes): int {
+                unset($connection);
+
+                return self::collectHeader($line, $headers, $headerBytes);
             },
-            CURLOPT_WRITEFUNCTION => static function (\CurlHandle $handle, string $chunk) use (&$body, $limit): int {
+            CURLOPT_WRITEFUNCTION => static function (CurlHandle $connection, string $chunk) use (&$body, $limit): int {
+                unset($connection);
                 $length = strlen($chunk);
                 if (strlen($body) + $length > $limit) {
                     return 0;
@@ -143,14 +227,10 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
 
                 return $length;
             },
-        ];
-        if (!$literal) {
-            $options[CURLOPT_RESOLVE] = [$host . ':' . $port . ':' . implode(',', $addresses)];
+        ])) {
+            throw new RemoteJosePolicyException('Remote JOSE transport could not install bounded response callbacks.');
         }
 
-        if (!curl_setopt_array($handle, $options)) {
-            throw new RemoteJosePolicyException('Remote JOSE transport could not install the required peer policy.');
-        }
         $result = curl_exec($handle);
         $context?->assertActive();
         if ($peerDenied || ($result !== false && !$peerApproved)) {
@@ -161,7 +241,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         }
 
         $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        if (!is_int($status) || $status < 100 || $status > 599) {
+        if ($status < 100 || $status > 599) {
             throw new KeyResolutionException('Remote JOSE transport returned an invalid HTTP status.');
         }
 
@@ -171,5 +251,19 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         }
 
         return $response->withBody($this->streams->createStream($body));
+    }
+
+    /** @throws RemoteJosePolicyException */
+    private function requestTarget(UriInterface $uri): string
+    {
+        $path = $uri->getPath();
+        $query = $uri->getQuery();
+        if (($path !== '' && !str_starts_with($path, '/'))
+            || preg_match('/[\x00-\x20\x7f?#\\\\]/', $path) === 1
+            || preg_match('/[\x00-\x20\x7f#\\\\]/', $query) === 1) {
+            throw new RemoteJosePolicyException('Remote JOSE request target is invalid.');
+        }
+
+        return ($path === '' ? '/' : $path) . ($query === '' ? '' : '?' . $query);
     }
 }

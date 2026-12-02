@@ -405,4 +405,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 | B02d | Fix namespace hosts accessibility and preserve independent listener diagnostics; align smoke and public-unicast style | Submitted; exact-head CI pending |
 
+| B02e | Separate validated HTTP origin/target construction, exact peer admission and bounded response collection; fixed media header values, no suppression | Submitted; exact-head CI pending |
+
+- Run 46864276582 reported transport complexity, callback/style, header/URL taint and native signature fixture issues. Reconstruct URL only from validated scheme, host, port and request target; reject ambiguous numeric hostnames and control/delimiter injection; retain independent DNS pin, actual connected peer and TLS verification. Header values selected from fixed JOSE media types, not untrusted concatenation. No static-analysis bypass or annotation hiding SSRF/file findings; verify remaining analyzer flow on new head.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
