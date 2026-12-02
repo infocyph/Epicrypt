@@ -453,4 +453,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - The previously introduced transport interface is unreleased. Pass the original approved URI as an additional argument; derive the actual cURL URL only from its validated components, and require equality with the PSR-17 request URI, Host and origin-form target. This prevents a factory or direct transport caller from substituting a different hostname that happens to resolve to the same approved address. Canonical URI strings must survive PSR-17 construction unchanged; documentation and test adapters updated. No taint directives or scanner exceptions. Independent listener regression covers authority substitution with no extra dispatch. Static certification still pending.
 
+| B07z | Remove redundant upper port check following native URL parsing | Submitted; hosted verification pending |
+
+- Run 46877984348: independent approved-peer HTTPS and documentation passed. PHPStan reports one impossible upper-bound comparison because parse_url rejects ports above 65535; retain explicit zero-port rejection. Psalm reports two flows: DNS answer to CURLOPT_RESOLVE and discovery JSON to CURLOPT_URL (file sink). Do not bypass taint analysis; native approved-peer and HTTP-only protocol enforcement remain enabled. Composer codeload HTTP 429 caused dependency setup failures in jobs 143449763533 and 143449763604; rerun on a clean hosted run. Full semantic review and certification remain open.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

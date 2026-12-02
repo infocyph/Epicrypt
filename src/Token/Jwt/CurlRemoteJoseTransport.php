@@ -195,7 +195,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         $host = strtolower(trim($parts['host'] ?? '', '[]'));
         $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
         $literal = filter_var($host, FILTER_VALIDATE_IP) !== false;
-        if ($host === '' || $port < 1 || $port > 65535 || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
+        if ($host === '' || $port < 1 || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
             throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL without credentials or fragments.');
         }
         if (!$literal && (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
