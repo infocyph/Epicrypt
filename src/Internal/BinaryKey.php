@@ -13,9 +13,9 @@ use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
 final class BinaryKey
 {
     /** @throws InvalidKeyException */
-    public static function decodeBase64UrlOrBinary(#[\SensitiveParameter] mixed $value, bool $isBinary, string $name = 'Key'): string
+    public static function decodeBase64UrlOrBinary(#[\SensitiveParameter] string $value, bool $isBinary, string $name = 'Key'): string
     {
-        if (!is_string($value) || $value === '') {
+        if ($value === '') {
             throw new InvalidKeyException(sprintf('%s must be a non-empty string.', $name));
         }
 
