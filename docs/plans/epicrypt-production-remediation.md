@@ -37,7 +37,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
 - [ ] B05 — IN PROGRESS (dependency refresh moved ahead of B01 at maintainer request) — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
 - [ ] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
-- [ ] B07 — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
+- [ ] B07 — IN PROGRESS — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
 - [ ] B08 — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
 - [ ] B09 — Full file-by-file semantic audit across Auth (105), Certificate (34), Crypto (10), DataProtection (8), Exception (26), Generate (9), Integration (1), Integrity (3), Internal (18), Password (14), Security (20), Token (43); include all tests, docs and workflows. Record findings, evidence and disposition. Review atomic durable stores, replay and worker isolation, bounded parsers, streaming, file publication, native crypto and key purpose isolation.
 - [ ] B10 — EPC-007: evaluate class/file/method reductions, repeated parsing and validation, allocations and I/O on actual hot paths; benchmark baseline vs candidate on matched GitHub-hosted workers; no speculative optimizations or security weakening.
@@ -96,5 +96,7 @@ Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), al
 | B06b | Apply 66 processor-reported Override attributes with exact source-context matches, no signature changes; 13 code files | Submitted; CI pending; remaining overrides and other processor findings not assumed resolved |
 
 | B06c | 20 additional exact-context interface overrides in core certificate, OAuth and test store implementations; explicit Pest PHPUnit TestCase binding in test directories | Submitted; CI pending; no analyzer exclusions |
+
+| B07a | Reduce remote JWKS load cognitive complexity without relaxing policy rejection; explicitly validate untrusted resolver output, including non-string values; harden dependency boundary test input types; share concrete mutable clock fixture instead of returning interface with hidden mutable properties | Submitted; CI pending; no weakening of test assertions |
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

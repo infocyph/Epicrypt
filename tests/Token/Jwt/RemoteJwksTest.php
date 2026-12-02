@@ -16,21 +16,12 @@ use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
-use Psr\Clock\ClockInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\SimpleCache\CacheInterface;
 
-function remoteJwksClock(int $timestamp): ClockInterface
+function remoteJwksClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        #[\Override]
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 function remoteJwksCache(): CacheInterface

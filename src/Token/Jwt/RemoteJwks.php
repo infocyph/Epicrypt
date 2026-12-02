@@ -80,9 +80,7 @@ final readonly class RemoteJwks
             [$jwks, $cachePolicy] = $this->fetch($context);
         } catch (Throwable $exception) {
             $context?->assertActive();
-            if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException) {
-                throw $exception;
-            }
+            $this->assertRefreshFailureMayUseStale($exception);
             if ($cached !== null && $cached['staleUntil'] > $this->currentTimestamp($context)) {
                 return $cached['jwks'];
             }
@@ -127,6 +125,14 @@ final readonly class RemoteJwks
         }
 
         return ['jwks' => ['keys' => $keys], 'freshUntil' => $entry['freshUntil'], 'staleUntil' => $entry['staleUntil']];
+    }
+
+    /** @throws CancelledException|RemoteJosePolicyException */
+    private function assertRefreshFailureMayUseStale(Throwable $exception): void
+    {
+        if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException) {
+            throw $exception;
+        }
     }
 
     private function currentTimestamp(?RunwireExecutionContext $context): int

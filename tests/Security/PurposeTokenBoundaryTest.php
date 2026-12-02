@@ -8,18 +8,10 @@ use Infocyph\Epicrypt\Security\CsrfTokenManager;
 use Infocyph\Epicrypt\Security\EmailVerificationToken;
 use Infocyph\Epicrypt\Security\PasswordResetToken;
 use Infocyph\Epicrypt\Security\RememberToken;
-use Psr\Clock\ClockInterface;
 
-function purposeTokenClock(int $timestamp): ClockInterface
+function purposeTokenClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@'.$this->timestamp);
-        }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 it('enforces the shared secret floor and positive bounded TTLs', function () {

@@ -9,18 +9,10 @@ use Infocyph\Epicrypt\Security\KeyRingEntry;
 use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Token\Payload\PurposeToken;
 use Infocyph\Epicrypt\Token\Payload\PurposeTokenFailureReason;
-use Psr\Clock\ClockInterface;
 
-function genericPurposeTokenClock(int $timestamp = 1_000): ClockInterface
+function genericPurposeTokenClock(int $timestamp = 1_000): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 it('issues Foundation-friendly purpose tokens with typed metadata', function () {

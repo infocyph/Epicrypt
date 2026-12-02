@@ -16,17 +16,9 @@ use Infocyph\Epicrypt\Token\Jwt\JwtReplayStoreInterface;
 use Infocyph\Epicrypt\Token\Jwt\SymmetricJwt;
 use Psr\Clock\ClockInterface;
 
-function replayBoundaryClock(int $timestamp): ClockInterface
+function replayBoundaryClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        #[\Override]
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 function expiringReplayStore(ClockInterface $clock): JwtReplayStoreInterface
