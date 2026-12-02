@@ -24,6 +24,10 @@ final class ProtectedPayload
 
     private const int VERSION = 2;
 
+    /**
+     * @throws DecryptionException
+     * @throws InvalidKeyException
+     */
     public static function decrypt(
         #[\SensitiveParameter]
         string $payload,
@@ -78,6 +82,11 @@ final class ProtectedPayload
         }
     }
 
+    /**
+     * @throws EncryptionException
+     * @throws InvalidKeyException
+     * @throws \JsonException
+     */
     public static function encrypt(
         #[\SensitiveParameter]
         string $plaintext,
@@ -138,6 +147,11 @@ final class ProtectedPayload
         );
     }
 
+    /**
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public static function keyId(
         string $payload,
         string $expectedDomain,
@@ -153,6 +167,7 @@ final class ProtectedPayload
         return self::decodeHeader($parts[1], $expectedDomain, $options, $algorithm)['kid'];
     }
 
+    /** @throws InvalidKeyException */
     private static function assertKey(#[\SensitiveParameter] string $key, ProtectionAlgorithm $algorithm): void
     {
         if (strlen($key) !== $algorithm->keyLength()) {
@@ -163,6 +178,7 @@ final class ProtectedPayload
         }
     }
 
+    /** @throws DecryptionException */
     private static function assertProtectedPayloadSize(#[\SensitiveParameter] string $payload): void
     {
         if ($payload === '' || strlen($payload) > self::MAX_PAYLOAD_BYTES) {
@@ -172,6 +188,9 @@ final class ProtectedPayload
 
     /**
      * @return array{v: int, domain: string, alg: string, kid: ?string, purpose: string, created_at: int, aad: string}
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     private static function decodeHeader(
         string $encodedHeader,

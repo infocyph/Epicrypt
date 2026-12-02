@@ -22,6 +22,7 @@ final readonly class PasswordGenerator
 
     private const string UPPER = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 
+    /** @throws InvalidPasswordException */
     public function generate(int $length = 16, PasswordPolicy $policy = new PasswordPolicy()): string
     {
         if ($length < $policy->minLength) {
@@ -72,6 +73,7 @@ final readonly class PasswordGenerator
         return implode('', $passwordChars);
     }
 
+    /** @throws InvalidPasswordException */
     private function pick(string $characters): string
     {
         if ($characters === '') {

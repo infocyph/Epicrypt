@@ -10,6 +10,8 @@ final class SecureSecretSerializer
 {
     /**
      * @return array<string, mixed>
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function deserialize(#[\SensitiveParameter] string $serialized): array
     {
@@ -18,6 +20,7 @@ final class SecureSecretSerializer
 
     /**
      * @param array<string, scalar|array<string, scalar>> $secret
+     * @throws \JsonException
      */
     public function serialize(#[\SensitiveParameter] array $secret): string
     {

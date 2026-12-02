@@ -23,6 +23,7 @@ final readonly class EnvelopeProtector
 
     private const int MAX_PLAINTEXT_BYTES = 8 * 1024 * 1024;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private ClockInterface $clock = new SystemClock(),
         private ProtectionAlgorithm $algorithm = ProtectionAlgorithm::XCHACHA20_POLY1305,
@@ -35,12 +36,19 @@ final readonly class EnvelopeProtector
         }
     }
 
+    /** @throws ConfigurationException */
     public static function create(
         ProtectionAlgorithm $algorithm = ProtectionAlgorithm::XCHACHA20_POLY1305,
     ): self {
         return new self(algorithm: $algorithm);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protect(
         #[\SensitiveParameter]
         string $plaintext,
@@ -51,6 +59,12 @@ final readonly class EnvelopeProtector
         return $this->protectResult($plaintext, $masterKey, $options)->value;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectResult(
         #[\SensitiveParameter]
         string $plaintext,
@@ -61,6 +75,12 @@ final readonly class EnvelopeProtector
         return $this->protectWithBinaryKeyResult($plaintext, Base64Url::decode($masterKey), $options);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectWithBinaryKeyResult(
         #[\SensitiveParameter]
         string $plaintext,
@@ -106,6 +126,12 @@ final readonly class EnvelopeProtector
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectWithKeyRing(
         #[\SensitiveParameter]
         string $plaintext,
@@ -126,6 +152,12 @@ final readonly class EnvelopeProtector
         );
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function unprotect(
         #[\SensitiveParameter]
         string $payload,
@@ -136,6 +168,12 @@ final readonly class EnvelopeProtector
         return $this->unprotectResult($payload, $masterKey, $options)->value;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function unprotectResult(
         #[\SensitiveParameter]
         string $payload,
@@ -146,6 +184,12 @@ final readonly class EnvelopeProtector
         return $this->unprotectWithBinaryKeyResult($payload, Base64Url::decode($masterKey), $options);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function unprotectWithBinaryKeyResult(
         #[\SensitiveParameter]
         string $payload,
@@ -189,6 +233,12 @@ final readonly class EnvelopeProtector
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function unprotectWithKeyRing(
         #[\SensitiveParameter]
         string $payload,

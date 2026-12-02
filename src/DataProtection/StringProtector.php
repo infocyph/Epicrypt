@@ -17,6 +17,7 @@ final readonly class StringProtector
 {
     private const string DOMAIN = 'string';
 
+    /** @throws ConfigurationException */
     public function __construct(
         private ClockInterface $clock = new SystemClock(),
         private ProtectionAlgorithm $algorithm = ProtectionAlgorithm::XCHACHA20_POLY1305,
@@ -29,12 +30,19 @@ final readonly class StringProtector
         }
     }
 
+    /** @throws ConfigurationException */
     public static function create(
         ProtectionAlgorithm $algorithm = ProtectionAlgorithm::XCHACHA20_POLY1305,
     ): self {
         return new self(algorithm: $algorithm);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protect(
         #[\SensitiveParameter]
         string $plaintext,
@@ -45,6 +53,12 @@ final readonly class StringProtector
         return $this->protectResult($plaintext, $key, $options)->value;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectResult(
         #[\SensitiveParameter]
         string $plaintext,
@@ -55,6 +69,11 @@ final readonly class StringProtector
         return $this->protectWithBinaryKeyResult($plaintext, Base64Url::decode($key), $options);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectWithBinaryKey(
         #[\SensitiveParameter]
         string $plaintext,
@@ -65,6 +84,11 @@ final readonly class StringProtector
         return $this->protectWithBinaryKeyResult($plaintext, $key, $options)->value;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectWithBinaryKeyResult(
         #[\SensitiveParameter]
         string $plaintext,
@@ -82,6 +106,12 @@ final readonly class StringProtector
         );
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function protectWithKeyRing(
         #[\SensitiveParameter]
         string $plaintext,
@@ -102,6 +132,11 @@ final readonly class StringProtector
         );
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function unprotect(
         #[\SensitiveParameter]
         string $payload,
@@ -112,6 +147,11 @@ final readonly class StringProtector
         return $this->unprotectResult($payload, $key, $options)->value;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function unprotectResult(
         #[\SensitiveParameter]
         string $payload,
@@ -122,6 +162,10 @@ final readonly class StringProtector
         return $this->unprotectWithBinaryKeyResult($payload, Base64Url::decode($key), $options);
     }
 
+    /**
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function unprotectWithBinaryKey(
         #[\SensitiveParameter]
         string $payload,
@@ -132,6 +176,10 @@ final readonly class StringProtector
         return $this->unprotectWithBinaryKeyResult($payload, $key, $options)->value;
     }
 
+    /**
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function unprotectWithBinaryKeyResult(
         #[\SensitiveParameter]
         string $payload,
@@ -142,6 +190,12 @@ final readonly class StringProtector
         return ProtectedPayload::decrypt($payload, $key, self::DOMAIN, $options, $this->algorithm);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
+     */
     public function unprotectWithKeyRing(
         #[\SensitiveParameter]
         string $payload,

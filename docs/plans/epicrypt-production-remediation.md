@@ -208,4 +208,10 @@ Verified [46845073509](https://github.com/infocyph/Epicrypt/actions/runs/4684507
 
 TYPE-01/COMPAT-04/FLOW-02: distinguish key, nonce, ciphertext, configuration and operational failures; no executable-code changes or analyzer policy changes.
 
+Verified [46848823817](https://github.com/infocyph/Epicrypt/actions/runs/46848823817) at 99935da: 31 passed, 6 skipped, 3 analysis failures; PHPStan passes, Psalm 666 (-42 net; 532 missing throws). New caller reports exposed by accurate primitive contracts are pending.
+
+| B08s | Protected payload/envelope/string protection, password and wrapped-secret exception propagation (64 previous direct findings); preserve serialization and crypto behavior | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: document existing wrapping and decoding failure boundaries; no executable changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -11,6 +11,7 @@ final readonly class PasswordHasher
 {
     public function __construct(private PasswordHashOptions $options = new PasswordHashOptions()) {}
 
+    /** @throws PasswordHashException */
     public function hashPassword(#[\SensitiveParameter] string $password): string
     {
         $this->assertPasswordSupported($password);
@@ -44,6 +45,7 @@ final readonly class PasswordHasher
         return new PasswordVerificationResult(true, $this->needsRehash($hash));
     }
 
+    /** @throws PasswordHashException */
     public function verifyAndRehash(
         #[\SensitiveParameter]
         string $password,
@@ -71,6 +73,7 @@ final readonly class PasswordHasher
         return password_verify($password, $hash);
     }
 
+    /** @throws PasswordHashException */
     private function assertPasswordSupported(#[\SensitiveParameter] string $password): void
     {
         if ($this->options->algorithm === PasswordHashAlgorithm::BCRYPT && strlen($password) > 72) {
