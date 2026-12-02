@@ -104,3 +104,19 @@ it('serializes and wraps recoverable secrets with explicit key formats and exact
     $binaryWrapped = $manager->wrapWithBinaryKey('raw-key-value', $binary);
     expect($manager->unwrapWithBinaryKey($binaryWrapped, $binary))->toBe('raw-key-value');
 });
+
+it('rejects malformed wrapped-secret nonce and ciphertext lengths before native decryption', function () {
+    $manager = new WrappedSecretManager();
+    $key = random_bytes(32);
+    $wrapped = $manager->wrapWithBinaryKey('value', $key);
+    $parts = explode('.', $wrapped);
+    $shortNonce = $parts;
+    $shortNonce[3] = 'YQ';
+    $shortCiphertext = $parts;
+    $shortCiphertext[4] = 'YQ';
+
+    expect(fn () => $manager->unwrapWithBinaryKey(implode('.', $shortNonce), $key))->toThrow(SecretProtectionException::class)
+        ->and(fn () => $manager->unwrapWithBinaryKey(implode('.', $shortCiphertext), $key))->toThrow(SecretProtectionException::class)
+        ->and($manager->unwrapWithBinaryKey($wrapped, $key))->toBe('value')
+        ->and($manager->unwrapWithBinaryKey($manager->wrapWithBinaryKey('', $key), $key))->toBe('');
+});

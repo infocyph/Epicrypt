@@ -169,8 +169,12 @@ in a secret manager, separate from the database.
    $secret = $serializer->deserialize($manager->unwrap($wrapped, $masterSecret));
 
 Use ``KeyRing`` with ``KeyPurpose::SECRET_WRAPPING`` for managed master-secret
-rotation. KeyRing-wrapped values always carry an authenticated ``kid``;
-unwrapping never scans the ring when it is missing or unknown. The first key in
+rotation. KeyRing-wrapped values carry a ``kid`` used only as a routing hint;
+unwrapping never scans the ring when it is missing or unknown. The existing
+``eps2`` SecretBox format authenticates the encrypted secret, not the external
+key identifier. Do not reuse identical master keys under different identifiers
+or trust the routing hint as independently authenticated metadata. Use
+:doc:`data-protection` for authenticated purpose and key-id metadata. The first key in
 a manually ordered migration list is the primary and later keys are reported
 as fallbacks. Use ``wrapWithBinaryKey()``/``unwrapWithBinaryKey()`` and the
 ``*BinaryKey*`` rotation methods only when the caller truly owns raw 32-byte

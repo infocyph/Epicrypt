@@ -172,11 +172,14 @@ final class WrappedSecretManager
         $payload = $this->parseWrappedPayload($wrappedSecret);
         $key = $this->decodeMasterSecret($masterSecret, true);
 
-        $plaintext = sodium_crypto_secretbox_open(
-            Base64Url::decode($payload['ciphertext']),
-            Base64Url::decode($payload['nonce']),
-            $key,
-        );
+        $nonce = Base64Url::decode($payload['nonce']);
+        $ciphertext = Base64Url::decode($payload['ciphertext']);
+        if (strlen($nonce) !== SODIUM_CRYPTO_SECRETBOX_NONCEBYTES
+            || strlen($ciphertext) < SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
+            throw new SecretProtectionException('Invalid wrapped secret nonce or ciphertext length.');
+        }
+
+        $plaintext = sodium_crypto_secretbox_open($ciphertext, $nonce, $key);
 
         if ($plaintext === false) {
             throw new SecretProtectionException('Secret unwrap failed.');

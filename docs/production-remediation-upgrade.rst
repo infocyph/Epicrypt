@@ -52,6 +52,10 @@ Security boundary changes
 * KeyRing-backed signing requires the eligible active key. Fallback keys
   remain available for verification only. Raw-array signing remains
   unchanged.
+* Wrapped-secret nonce and ciphertext lengths are checked before native
+  SecretBox decryption. The existing eps2 key identifier is a routing hint,
+  not independently authenticated metadata; use authenticated data protection
+  when that property is required.
 * PKI chain verification distinguishes native denial from operational
   failure. Provide exactly one certificate per trust or intermediate
   list entry. Staging writes must be complete; extension configuration
