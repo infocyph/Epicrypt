@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Smoke;
+
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Infocyph\Epicrypt\Certificate\CertificateChainVerifier;
@@ -9,6 +11,7 @@ use Infocyph\Epicrypt\Certificate\CertificateOptions;
 use Infocyph\Epicrypt\Certificate\Enum\CertificatePurpose;
 use Infocyph\Epicrypt\Certificate\OpenSSL\Support\OpenSslExtensionConfig;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use RuntimeException;
 
 /** @throws RuntimeException */
 function pkiReadFixture(string $name): string
