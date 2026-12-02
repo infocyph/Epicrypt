@@ -20,6 +20,9 @@ use Infocyph\Epicrypt\Auth\Oidc\OpenIdPrompt;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 use Psr\Clock\ClockInterface;
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oidcPhaseFClient(): OAuthClient
 {
     return new OAuthClient(

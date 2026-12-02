@@ -35,7 +35,10 @@ function phaseDClock(int $timestamp): ClockInterface
     };
 }
 
-/** @return array{OAuthAuthorizationCodeIssuer, OAuthAuthorizationCodeConsumer, InMemoryOAuthAuthorizationStore, ClockInterface, string} */
+/**
+ * @return array{OAuthAuthorizationCodeIssuer, OAuthAuthorizationCodeConsumer, InMemoryOAuthAuthorizationStore, ClockInterface, string}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function phaseDCodeLifecycle(?InMemoryAuthorizationCodeStore $codeStore = null): array
 {
     $clock = phaseDClock(1_700_000_000);
@@ -60,6 +63,9 @@ function phaseDCodeLifecycle(?InMemoryAuthorizationCodeStore $codeStore = null):
     return [$issuer, $consumer, $authorizationStore, $clock, $verifier];
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function phaseDCodeRequest(string $verifier): OAuthAuthorizationRequest
 {
     return new OAuthAuthorizationRequest(

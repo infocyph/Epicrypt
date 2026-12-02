@@ -30,6 +30,9 @@ function oauthRefreshArtifactClock(int $timestamp): ClockInterface
     };
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthRefreshArtifactRing(string $key, KeyStatus $status = KeyStatus::ACTIVE): KeyRing
 {
     return new KeyRing([
@@ -40,7 +43,10 @@ function oauthRefreshArtifactRing(string $key, KeyStatus $status = KeyStatus::AC
     ], oauthRefreshArtifactClock(2_000));
 }
 
-/** @param list<string> $scopes */
+/**
+ * @param list<string> $scopes
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthRefreshArtifactGrant(int $expiresAt, array $scopes = ['orders:read', 'orders:write']): RefreshTokenGrant
 {
     return new RefreshTokenGrant(

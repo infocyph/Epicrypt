@@ -280,4 +280,8 @@ TYPE-01/BENCH: 43 exception annotations for existing benchmark methods and setup
 
 TYPE-01/TEST: 37 method-level exception annotations on test helper functions, mapped to actual diagnostic sites from run 46851380942. No test cases, fixtures, or execution logic changed.
 
+| B08aj | Authorization code, client assertion, refresh, OIDC and PAT test helper contracts | Submitted; CI pending |
+
+TYPE-01/TEST: 21 method-level exception annotations on 10 test files. Preserve fixture execution and all assertions. Existing report sites from run 46851380942 mapped to named function boundaries.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

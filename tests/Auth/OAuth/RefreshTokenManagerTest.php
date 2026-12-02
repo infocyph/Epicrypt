@@ -22,6 +22,9 @@ function oauthRefreshManagerClock(int $timestamp): \Infocyph\Epicrypt\Tests\Supp
     return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthRefreshManagerGrant(int $expiresAt, string $authorizationId = 'authorization-1'): RefreshTokenGrant
 {
     return new RefreshTokenGrant(
@@ -30,6 +33,9 @@ function oauthRefreshManagerGrant(int $expiresAt, string $authorizationId = 'aut
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthRefreshManagerArtifact(string $key, ClockInterface $clock): RefreshTokenArtifact
 {
     return new RefreshTokenArtifact(

@@ -30,6 +30,9 @@ function oauthAuthorizationCodeClock(int $timestamp): ClockInterface
     };
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthAuthorizationCodeRing(string $key, KeyStatus $status = KeyStatus::ACTIVE): KeyRing
 {
     return new KeyRing([

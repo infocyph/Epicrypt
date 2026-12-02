@@ -13,6 +13,9 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthClientType;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthErrorCode;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthGrantType;
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function phaseDAuthorizationClient(): OAuthClient
 {
     return new OAuthClient(
@@ -27,6 +30,9 @@ function phaseDAuthorizationClient(): OAuthClient
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function phaseDAuthorizationRequest(): OAuthAuthorizationRequest
 {
     return new OAuthAuthorizationRequest(

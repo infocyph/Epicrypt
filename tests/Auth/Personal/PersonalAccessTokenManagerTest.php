@@ -25,6 +25,10 @@ function patClock(int $timestamp = 1_700_000_000): MutableClock
     return new MutableClock($timestamp);
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ */
 function patSigningKeys(KeyPurpose $purpose = KeyPurpose::API_PERSONAL_TOKEN_SIGNING): AsymmetricSigningKeySet
 {
     $issuer = 'https://issuer.example.test';

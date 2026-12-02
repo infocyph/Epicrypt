@@ -33,7 +33,11 @@ function oauthAssertionClock(int $timestamp): ClockInterface
     };
 }
 
-/** @return array{OAuthClient, string, string, int} */
+/**
+ * @return array{OAuthClient, string, string, int}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ */
 function oauthAssertionFixture(): array
 {
     $pair = KeyPairGenerator::ec()->generate();
@@ -59,6 +63,9 @@ function oauthAssertionFixture(): array
 
 /** @param array<string, mixed> $overrides 
  * @param array<string, mixed> $headers
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+ * @throws \JsonException
  */
 function oauthSignedAssertion(string $privateKey, string $audience, int $now, array $overrides = [], bool $withKid = true, array $headers = []): string
 {

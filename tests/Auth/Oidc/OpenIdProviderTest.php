@@ -55,6 +55,10 @@ function oidcProviderSubjects(): OpenIdSubjectIdentifierProviderInterface
     };
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ */
 function oidcProviderSigningKeys(KeyPurpose $purpose = KeyPurpose::OIDC_ID_TOKEN_SIGNING): AsymmetricSigningKeySet
 {
     $issuer = 'https://issuer.example.test';
@@ -75,6 +79,9 @@ function oidcProviderSigningKeys(KeyPurpose $purpose = KeyPurpose::OIDC_ID_TOKEN
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oidcProviderAuthorizationCode(ClockInterface $clock): AuthorizationCode
 {
     return AuthorizationCode::issue(

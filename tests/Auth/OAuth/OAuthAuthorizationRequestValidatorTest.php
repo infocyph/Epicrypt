@@ -13,7 +13,10 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthErrorCode;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthGrantType;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 
-/** @param list<string> $audiences */
+/**
+ * @param list<string> $audiences
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function authorizationClient(array $audiences = ['orders-api']): OAuthClient
 {
     return new OAuthClient(
