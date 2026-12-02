@@ -204,3 +204,17 @@ it('rejects compact JWS inputs with surplus delimiter fields', function () {
         ->and($verifier->verifyCompact($valid . '.extra'))->toBeFalse()
         ->and($verifier->verifyCompact($valid . str_repeat('.', 100_000)))->toBeFalse();
 });
+
+it('rejects a present null JWS key identifier without requiring an identifier', function () {
+    $key = random_bytes(32);
+    $signer = Jws::signer($key, SymmetricJwtAlgorithm::HS256);
+    $verifier = Jws::verifier($key, SymmetricJwtAlgorithm::HS256);
+    $header = sodium_bin2base64('{"alg":"HS256","kid":null}', SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    $payload = sodium_bin2base64('payload', SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    $input = $header . '.' . $payload;
+    $signature = sodium_bin2base64(hash_hmac('sha256', $input, $key, true), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+
+    expect($verifier->verifyCompact($input . '.' . $signature))->toBeFalse()
+        ->and($verifier->verifyCompact($signer->signCompact('payload')))->toBeTrue()
+        ->and(fn () => $signer->signCompact('payload', ['kid' => null]))->toThrow(ConfigurationException::class);
+});

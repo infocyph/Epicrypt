@@ -151,7 +151,7 @@ final readonly class OAuthClientAssertionValidator
             return null;
         }
         $keyId = $header['kid'] ?? null;
-        if ($keyId !== null && (!is_string($keyId) || !JosePolicy::isKeyId($keyId))) {
+        if (array_key_exists('kid', $header) && (!is_string($keyId) || !JosePolicy::isKeyId($keyId))) {
             return null;
         }
         if (array_key_exists('typ', $header) && $header['typ'] !== 'JWT') {

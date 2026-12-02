@@ -304,8 +304,8 @@ it('returns precise failures for temporal and identity policy boundaries', funct
 it('rejects malformed compact JSON and missing registered claims', function () {
     $key = random_bytes(64);
     $encode = static fn(string $value): string => sodium_bin2base64($value, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
-    $token = static function (string $payloadJson) use ($key, $encode): string {
-        $header = $encode('{"alg":"HS512","typ":"at+jwt"}');
+    $token = static function (string $payloadJson, string $headerJson = '{"alg":"HS512","typ":"at+jwt"}') use ($key, $encode): string {
+        $header = $encode($headerJson);
         $payload = $encode($payloadJson);
         $signature = hash_hmac('sha512', $header . '.' . $payload, $key, true);
 
@@ -355,6 +355,9 @@ it('rejects malformed compact JSON and missing registered claims', function () {
         ->and($verifier->verifyResult($token($invalidUtf8))->failureReason)->toBe(JwtFailureReason::MALFORMED)
         ->and($verifier->verifyResult($token($nestedDuplicate))->failureReason)->toBe(JwtFailureReason::MALFORMED)
         ->and($verifier->verify($token($repeatedAcrossObjects)))->toBeTrue()
+        ->and($verifier->verifyResult($token($repeatedAcrossObjects, '{"alg":"HS512","typ":"at+jwt","kid":null}'))->failureReason)->toBe(JwtFailureReason::MALFORMED)
+        ->and($verifier->verifyResult($token($repeatedAcrossObjects, '{"alg":"HS512","typ":"at+jwt","crit":null}'))->failureReason)->toBe(JwtFailureReason::MALFORMED)
+        ->and($verifier->verifyResult($token($repeatedAcrossObjects, '{"alg":"HS512","typ":"at+jwt","cty":null}'))->failureReason)->toBe(JwtFailureReason::MALFORMED)
         ->and($verifier->verifyResult('not.base64url.token')->failureReason)->toBe(JwtFailureReason::MALFORMED);
 });
 

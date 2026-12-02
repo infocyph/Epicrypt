@@ -367,10 +367,10 @@ final readonly class OAuthAccessTokenService
         $scopes = $scopeClaim === '' ? [] : AuthProtocolPolicy::normalizeScopes(explode(' ', $scopeClaim), 'OAuth access-token scopes');
 
         $authorizationId = $claims['authorization_id'] ?? null;
-        if ($authorizationId !== null) {
-            if (!is_string($authorizationId)) {
-                throw new ConfigurationException('OAuth access-token authorization ID is invalid.');
-            }
+        if (array_key_exists('authorization_id', $claims) && !is_string($authorizationId)) {
+            throw new ConfigurationException('OAuth access-token authorization ID is invalid.');
+        }
+        if (is_string($authorizationId)) {
             AuthProtocolPolicy::assertText($authorizationId, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'OAuth access-token authorization ID');
         }
 

@@ -367,7 +367,7 @@ final readonly class Jws
         if ($this->keyId !== null && ($protected['kid'] ?? null) !== $this->keyId) {
             throw new ConfigurationException('JWS kid does not match the configured verifier.');
         }
-        if (isset($protected['kid']) && (!is_string($protected['kid']) || !JosePolicy::isKeyId($protected['kid']))) {
+        if (array_key_exists('kid', $protected) && (!is_string($protected['kid']) || !JosePolicy::isKeyId($protected['kid']))) {
             throw new ConfigurationException('JWS kid is invalid.');
         }
 
@@ -392,7 +392,7 @@ final readonly class Jws
         if (isset($protectedHeaders['alg']) && $protectedHeaders['alg'] !== $this->algorithm->value) {
             throw new ConfigurationException('JWS alg does not match the configured signer.');
         }
-        if (isset($protectedHeaders['kid'])
+        if (array_key_exists('kid', $protectedHeaders)
             && (!is_string($protectedHeaders['kid']) || !JosePolicy::isKeyId($protectedHeaders['kid']))) {
             throw new ConfigurationException('JWS kid is invalid.');
         }

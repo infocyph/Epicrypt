@@ -234,10 +234,10 @@ final readonly class SymmetricJwt
         if ($this->policy?->acceptsType($header['typ']) !== true) {
             return JwtFailureReason::INVALID_TYPE;
         }
-        if (isset($header['cty']) || isset($header['crit'])) {
+        if (array_key_exists('cty', $header) || array_key_exists('crit', $header)) {
             return JwtFailureReason::MALFORMED;
         }
-        if (isset($header['kid']) && (!is_string($header['kid']) || preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $header['kid']) !== 1)) {
+        if (array_key_exists('kid', $header) && (!is_string($header['kid']) || preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $header['kid']) !== 1)) {
             return JwtFailureReason::MALFORMED;
         }
 

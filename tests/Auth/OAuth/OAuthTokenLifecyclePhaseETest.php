@@ -45,6 +45,7 @@ use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryRefreshTokenStore;
 use Infocyph\Epicrypt\Tests\Support\MutableClock;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Jws;
 use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Psr\Clock\ClockInterface;
 
@@ -515,4 +516,20 @@ it('does not issue an access token against a mismatched authorization identity',
         $authorization->scopes,
         'requested-authorization',
     ))->toThrow(ConfigurationException::class);
+});
+
+it('rejects a present null authorization identity in a signed access token', function () {
+    $fixture = phaseEFixture();
+    $service = new OAuthAccessTokenService($fixture['signingKeys'], $fixture['authorizations'], clock: $fixture['clock']);
+    $issue = $service->issue('user-1', 'client-1', [$fixture['audience']], []);
+    $claims = $issue->claims->toArray();
+    $claims['authorization_id'] = null;
+    $token = Jws::signer(
+        $fixture['signingKeys']->privateKey(),
+        AsymmetricJwtAlgorithm::EDDSA,
+        $fixture['signingKeys']->activeKeyId,
+    )->signCompact(json_encode($claims, JSON_THROW_ON_ERROR), ['typ' => 'at+jwt']);
+
+    expect($service->validate($issue->token, $fixture['audience'])->valid())->toBeTrue()
+        ->and($service->validate($token, $fixture['audience'])->valid())->toBeFalse();
 });

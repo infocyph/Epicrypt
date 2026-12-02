@@ -625,4 +625,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - AsymmetricSigningKeySet previously validated active-key eligibility only at construction, allowing a retained signing set to return expired private material. Reuse its existing exact active-purpose/algorithm/issuer/identity check on signing-material retrieval; preserve typed readiness failure. PersonalAccessTokenManager now signs before committing the corresponding record, matching access-token issuance; no record is written for signing failure. Retain bounded uniqueness retries and absolute expiration. Added deterministic clock tests for expired signing keys and absence of orphan records. CORE-01 / SEC / DATA / OPS: explicit key lifetime, failure-safe persistence, no changes to wire format. Expired-key retrieval now intentionally fails closed. No performance claim; new CI required.
 
+| B09e4 | Reject explicitly null JOSE headers and authorization identity | Submitted; hosted verification pending |
+
+- Reviewed symmetric/asymmetric JWT header validation, JWS signing and verification, client assertion headers and access-token state. Use key presence rather than isset for prohibited headers and optional typed identifiers. Signed negative controls for JWS/JWT and access-token state alongside valid absent-field controls. Updated migration guide for strict headers and key lifetime/PAT ordering. CORE-01 / TYPE / SEC: no implicit null-to-absent conversion at security boundary. No format or algorithm change. Exact-head CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

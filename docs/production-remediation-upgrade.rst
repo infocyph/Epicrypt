@@ -54,6 +54,12 @@ Security boundary changes
   signed payloads may still omit expiry but cannot be used before issuance.
   Multi-key verification preserves authenticated expiration regardless of
   candidate order.
+* Present null JOSE key identifiers, prohibited JWT headers and OAuth
+  authorization identifiers are rejected. Omitted optional identifiers
+  remain supported where the profile allows them.
+* Long-lived signing sets recheck active key eligibility before releasing
+  private signing material. Expired keys require replacement; PAT state is
+  persisted only after signing succeeds.
 * Present null JWK metadata or certificate thumbprints are invalid. X.509
   JWK binding requires canonical Base64 and exactly one DER certificate per
   entry. Binding is not a replacement for certificate-chain validation.
