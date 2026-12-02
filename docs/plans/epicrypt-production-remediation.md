@@ -435,4 +435,10 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 | B12b | Fix Sphinx migration section underline reported by run 46875455477 | Submitted; documentation CI pending |
 
+| B09a1 | Review OAuth authorization, refresh, access token and durable store contracts; fix issuance clock race | Submitted; exact-head CI pending |
+
+- Inspected AuthProtocolPolicy, OAuthAuthorizationRequestValidator, OAuthAuthorizationCodeConsumer/Issuer, RefreshTokenManager/StoreInterface, OAuthAccessTokenService/StatusStoreInterface, OAuthAuthorizationStoreInterface, AuthorizationCodeStoreInterface, OAuthAuthorizationRecord and JWT claim/policy/validator temporal contracts. OAuthAccessTokenService previously sampled TTL before authoritative store lookup, then sampled the clock again inside JwtClaims::issue; a slow lookup or uniqueness retry could produce an exp after authorization expiration, which the validator rejects. Recheck authorization on each issuance attempt, sample once after lookup and construct claims with a capped absolute expiry, preserving random JTI and claim validation. Add deterministic clock-advancing store regression and reject expiry during lookup. Full Auth module and other file-by-file review remain open. No performance optimization claimed.
+
+- Consumer fixture corrections: [experiment commit 3f6e5a6](https://github.com/infocyph/infbyte-app-experiment/commit/3f6e5a62d7cf5646933e94040df953c9bdff03b8) corrects RFC 8032 seed and exact Foundation invalid_scope exception handling, preserving negative controls. Published-package retest pending; PAT transaction remains Foundation-owned.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

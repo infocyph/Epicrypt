@@ -11,7 +11,9 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenService;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationApproval;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeConsumer;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeIssuer;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequest;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationServerMetadata;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationMethod;
@@ -29,6 +31,7 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthTokenEndpoint;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthTokenTypeHint;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenManager;
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
@@ -39,6 +42,7 @@ use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthAccessTokenStatusStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthAuthorizationStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryRefreshTokenStore;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Psr\Clock\ClockInterface;
@@ -401,4 +405,46 @@ it('publishes purpose-scoped JWKS and capability-accurate RFC 8414 metadata', fu
         ->and($metadata['authorization_response_iss_parameter_supported'])->toBeTrue()
         ->and($metadata['dpop_signing_alg_values_supported'])->toBe(['ES256'])
         ->and($metadata['introspection_endpoint_auth_methods_supported'])->not->toContain('none');
+});
+
+it('caps access-token claims at the authoritative authorization expiry after a slow lookup', function () {
+    $fixture = phaseEFixture();
+    $clock = new MutableClock($fixture['now']);
+    $authorization = new OAuthAuthorizationRecord(
+        'slow-authorization',
+        'user-1',
+        $fixture['client']->clientId,
+        ['orders:read'],
+        [$fixture['audience']],
+        $fixture['now'],
+        $fixture['now'] + 30,
+    );
+    $store = $this->createMock(OAuthAuthorizationStoreInterface::class);
+    $store->method('find')->with($authorization->authorizationId)->willReturnCallback(
+        static function () use ($clock, $authorization): OAuthAuthorizationRecord {
+            $clock->timestamp += 5;
+
+            return $authorization;
+        },
+    );
+    $service = new OAuthAccessTokenService($fixture['signingKeys'], $store, clock: $clock);
+
+    $issue = $service->issue(
+        $authorization->subject,
+        $authorization->clientId,
+        $authorization->audiences,
+        $authorization->scopes,
+        $authorization->authorizationId,
+    );
+    expect($issue->claims->issuedAt)->toBe($fixture['now'] + 5)
+        ->and($issue->claims->expiresAt)->toBe($authorization->expiresAt);
+
+    $clock->timestamp = $authorization->expiresAt - 5;
+    expect(fn () => $service->issue(
+        $authorization->subject,
+        $authorization->clientId,
+        $authorization->audiences,
+        $authorization->scopes,
+        $authorization->authorizationId,
+    ))->toThrow(ConfigurationException::class);
 });
