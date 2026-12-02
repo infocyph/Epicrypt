@@ -15,6 +15,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-filter": "*",
         "ext-hash": "*",
         "ext-json": "*",
         "ext-openssl": "*",
@@ -26,6 +27,7 @@
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
+        "ext-tokenizer": "*",
         "infocyph/pathwise": "^4.3",
         "infocyph/phpforge": "dev-main@dev",
         "infocyph/runwire": "^4.0.1",

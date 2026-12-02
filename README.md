@@ -35,7 +35,8 @@ composer require infocyph/epicrypt
 ## Requirements
 
 - PHP `>=8.4`
-- `ext-sodium`, `ext-openssl`, `ext-json`, `ext-hash`
+- `ext-sodium`, `ext-openssl`, `ext-json`, `ext-hash`, `ext-filter`
+- Development and documentation snippet checks also require `ext-tokenizer`.
 
 Runwire is optional. Install `infocyph/runwire:^4.0.1` only when forwarding a
 host-owned runtime, request and active scope into Epicrypt operations. The

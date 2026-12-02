@@ -164,4 +164,8 @@ TYPE-01/COMPAT-04/FLOW-02: tests are package-owned internal consumers; use their
 
 | B08g | Align remote JWKS, signed-payload temporal and refresh lifecycle tests with package-owned namespaces (67 prior internal-access findings); import all native class references explicitly | Submitted; CI pending; production internal visibility and all tests unchanged |
 
+| B08h | Declare actual runtime ext-filter dependency and development-only ext-tokenizer; align README, reusable CI inputs, custom setups and production-minimal extension check (17 prior missing-extension findings) | Submitted; verify clean install and no-php.ini smoke test |
+
+No new optional framework dependency. ext-filter is called by production URI, email and IP validators; ext-tokenizer is used by documentation snippet syntax tests. Keep tokenizer outside the runtime-only dependency contract. FLOW-02/TYPE-01: fix manifest/operational contract, not detector configuration.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
