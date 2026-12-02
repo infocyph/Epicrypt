@@ -19,7 +19,7 @@ final class InMemoryPersonalAccessTokenUsageStore implements PersonalAccessToken
         string $subject,
         int $usedAt,
         int $minimumIntervalSeconds,
-    ): ?int {
+    ): int {
         $key = $this->key($tokenId, $subject);
         $previous = $this->used[$key] ?? null;
         if ($previous !== null && ($usedAt - $previous) < $minimumIntervalSeconds) {

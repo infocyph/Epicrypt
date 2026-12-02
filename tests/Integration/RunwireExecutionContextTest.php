@@ -418,7 +418,8 @@ it('rejects cancellation during the final EOF read for hashing and verification'
                 throw new RuntimeException('Missing stream wrapper context.');
             }
             $options = stream_context_get_options($this->context);
-            $request = $options['epicryptcanceleof']['request'] ?? null;
+            $wrapperOptions = $options['epicryptcanceleof'] ?? null;
+            $request = is_array($wrapperOptions) ? ($wrapperOptions['request'] ?? null) : null;
             if (!$request instanceof RequestContext) {
                 throw new RuntimeException('Missing cancellation fixture request.');
             }

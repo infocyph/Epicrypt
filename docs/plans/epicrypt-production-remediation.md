@@ -146,4 +146,8 @@ COMPAT-04 / TYPE-02: precise exception contract annotations derived from existin
 
 | B08c | Document precise OAuth scope/client, access-token, authorization-code and refresh-token exception contracts from reviewed throw sites; target 75 previous MissingThrowsDocblock diagnostics | Submitted; CI pending; no runtime changes or suppression |
 
+| B07i | Final PHPStan queue part 1: typed artifact closures, native fixture boundaries, callback throw contract, unused benchmark setup, benchmark success check and precise in-memory return type | Submitted; CI pending |
+
+Verified baseline: [46839748032](https://github.com/infocyph/Epicrypt/actions/runs/46839748032) at 04dbb69; only three analysis jobs failed. PHP 8.5 reports PHPStan 34, Psalm 1340. EXEC-02/FLOW-02/TYPE-01: preserve existing assertions and callback cancellation/exception propagation, no detector exemptions. Remaining PHPStan issues are below the usual batch size and will be closed in logical groups.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -44,7 +44,10 @@ it('syntax checks every complete PHP documentation example', function () {
             }
 
             try {
-                token_get_all($source, TOKEN_PARSE);
+                $tokens = token_get_all($source, TOKEN_PARSE);
+                if ($tokens === []) {
+                    throw new RuntimeException('PHP snippet produced no tokens.');
+                }
             } catch (ParseError $error) {
                 throw new RuntimeException(
                     sprintf('%s:%d contains invalid PHP: %s', $document, $line + 1, $error->getMessage()),

@@ -47,7 +47,10 @@ function authBenchEdDsaPair(): array
     ];
 }
 
-/** @param Closure(): void $operation @return array{iterations:int,total_ms:float,us_per_operation:float} */
+/**
+ * @param Closure(): void $operation
+ * @return array{iterations: int, total_ms: float, us_per_operation: float}
+ */
 function authBenchMeasure(int $iterations, Closure $operation): array
 {
     $started = hrtime(true);
@@ -198,7 +201,7 @@ $fallbackToken = AsymmetricJwt::issuer($fallback['private'], 'at+jwt', 'access-f
         ['client_id' => AUTH_BENCH_CLIENT, 'scope' => ['orders:read']],
     ),
 );
-if (!$fallbackVerifier->verify($fallbackToken)) {
+if (!$fallbackVerifier->verifyResult($fallbackToken)->valid) {
     throw new RuntimeException('Fallback-key verification benchmark prerequisite failed.');
 }
 

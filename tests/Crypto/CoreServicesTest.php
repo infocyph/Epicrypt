@@ -91,7 +91,7 @@ it('rejects malformed encoded and binary MAC keys with stable error taxonomy', f
 
     try {
         $macService->generate('message', 'short');
-        test()->fail('Malformed encoded MAC key was accepted.');
+        \PHPUnit\Framework\Assert::fail('Malformed encoded MAC key was accepted.');
     } catch (InvalidKeyException $exception) {
         expect($exception->getCode())->toBe(0)
             ->and($exception->getPrevious())->toBeInstanceOf(InvalidKeyException::class);

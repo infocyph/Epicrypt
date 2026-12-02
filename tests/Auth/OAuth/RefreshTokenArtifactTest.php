@@ -112,7 +112,7 @@ it('rejects refresh-token type substitution, expiry, and mutated profile claims'
     expect(fn () => $expired->decrypt($issue->token))->toThrow(ExpiredTokenException::class)
         ->and($expired->decryptForStateResolution($issue->token)->tokenId)->toBe($issue->claims->tokenId);
 
-    /** @var \Closure(array<string, mixed>): string $encrypt */
+    /** @param array<string, mixed> $claims */
     $encrypt = static fn(array $claims): string => new Jwe($key, keyId: 'oauth-refresh-v1')->encryptCompact(
         Json::encode($claims), ['typ' => AuthTokenClass::OAUTH_REFRESH_TOKEN->joseType()],
     );

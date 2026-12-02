@@ -108,7 +108,7 @@ it('rejects JWS EC keys whose curve does not match the selected algorithm', func
         throw new RuntimeException('Unable to export EC fixture private key.');
     }
     $details = openssl_pkey_get_details($key);
-    if ($details === false) {
+    if ($details === false || !is_string($details['key'] ?? null)) {
         throw new RuntimeException('Unable to export EC fixture public key.');
     }
     $public = $details['key'];
@@ -131,7 +131,7 @@ it('round trips JWS with each matching JOSE EC curve', function (string $curve, 
         throw new RuntimeException('Unable to export EC fixture private key.');
     }
     $details = openssl_pkey_get_details($key);
-    if ($details === false) {
+    if ($details === false || !is_string($details['key'] ?? null)) {
         throw new RuntimeException('Unable to export EC fixture public key.');
     }
     $public = $details['key'];

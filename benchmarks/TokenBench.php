@@ -43,8 +43,6 @@ final class TokenBench
 
     private KeyRing $ring;
 
-    private SymmetricJwt $ringVerifier;
-
     /** @var array<string, SymmetricJwt> */
     private array $symmetricIssuers = [];
 
@@ -99,10 +97,6 @@ final class TokenBench
         $this->ring = new KeyRing([
             new KeyRingEntry('active', $key, KeyStatus::ACTIVE, KeyPurpose::JWT_SIGNING, 'HS512', issuer: 'benchmark'),
         ]);
-        $this->ringVerifier = SymmetricJwt::verifier(
-            $this->ring,
-            JwtPolicy::accessToken('benchmark', 'api'),
-        );
         $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
         $this->jwks = new Jwks();
         $this->jwkSet = ['keys' => [

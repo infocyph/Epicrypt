@@ -106,6 +106,7 @@ it('retains replay state through acceptance for single-use token policies', func
         'reset' => JwtPolicy::passwordReset('issuer', 'web'),
         'email' => JwtPolicy::emailVerification('issuer', 'web'),
         'action' => JwtPolicy::singleUseAction('issuer', 'web'),
+        default => throw new InvalidArgumentException('Unexpected replay fixture purpose.'),
     };
     $policy = new JwtPolicy('issuer', 'web', $base->expectedType, leewaySeconds: $leeway, replayMode: JwtReplayMode::SINGLE_USE);
     $claims = new JwtClaims('issuer', 'user', ['web'], 1010, 1000, 1000, 'replay-' . $purpose);

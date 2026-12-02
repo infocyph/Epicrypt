@@ -204,7 +204,7 @@ final class StreamIO
      * @template TResult
      * @param \Closure(resource): TResult $operation
      * @return TResult
-     * @throws FileAccessException
+     * @throws \Throwable File access failures or exceptions propagated by the caller's operation.
      */
     public static function withReadableLocalFile(string $path, \Closure $operation): mixed
     {
