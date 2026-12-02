@@ -18,6 +18,7 @@ final readonly class OAuthAuthorizationRecord
     /**
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $authorizationId,
@@ -70,6 +71,7 @@ final readonly class OAuthAuthorizationRecord
             && $grant->expiresAt <= $this->expiresAt;
     }
 
+    /** @throws ConfigurationException */
     public function revoked(int $revokedAt): self
     {
         if ($this->revokedAt !== null) {

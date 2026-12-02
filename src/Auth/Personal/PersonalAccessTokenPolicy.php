@@ -13,6 +13,7 @@ final readonly class PersonalAccessTokenPolicy
 
     public const int MAXIMUM_LIFETIME_SECONDS = 31_536_000;
 
+    /** @throws ConfigurationException */
     public function __construct(
         public string $audience,
         public int $defaultLifetimeSeconds = self::DEFAULT_LIFETIME_SECONDS,
@@ -36,6 +37,7 @@ final readonly class PersonalAccessTokenPolicy
         }
     }
 
+    /** @throws ConfigurationException */
     public function expiresAt(int $issuedAt, ?int $requestedExpiresAt = null): int
     {
         $expiresAt = $requestedExpiresAt ?? ($issuedAt + $this->defaultLifetimeSeconds);

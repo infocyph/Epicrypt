@@ -12,7 +12,10 @@ final readonly class OAuthAuthorizationInteraction
     /** @var list<string> */
     public array $authenticationMethods;
 
-    /** @param array<array-key, mixed> $authenticationMethods */
+    /**
+     * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
+     */
     private function __construct(
         public OAuthAuthorizationRequest $request,
         public OAuthClient $client,
@@ -67,6 +70,7 @@ final readonly class OAuthAuthorizationInteraction
         }
     }
 
+    /** @throws ConfigurationException */
     public static function authenticationRequired(
         OAuthAuthorizationRequest $request,
         OAuthClient $client,
@@ -78,7 +82,10 @@ final readonly class OAuthAuthorizationInteraction
         );
     }
 
-    /** @param array<array-key, mixed> $authenticationMethods */
+    /**
+     * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
+     */
     public static function authorizationDecisionRequired(
         OAuthAuthorizationRequest $request,
         OAuthClient $client,
@@ -98,6 +105,7 @@ final readonly class OAuthAuthorizationInteraction
         );
     }
 
+    /** @throws ConfigurationException */
     public function accessDenied(): OAuthProtocolError
     {
         if ($this->requirement !== OAuthAuthorizationInteractionRequirement::AUTHORIZATION_DECISION) {

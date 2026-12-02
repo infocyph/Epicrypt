@@ -18,6 +18,7 @@ final readonly class OAuthAuthorizationRequest
     /**
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $clientId,

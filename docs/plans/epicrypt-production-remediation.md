@@ -228,4 +228,8 @@ TYPE-01/COMPAT-04: existing native error and cleanup behavior unchanged; broad T
 
 TYPE-01/COMPAT-04: describe implementation failure contracts at the interface and forwarding boundaries; preserve native key validation and key erasure. B08u CI pending.
 
+| B08w | OAuth authorization, consent and client records, refresh-token claims and personal-token record/policy exception contracts (61 prior diagnostics); no validation or persistence changes | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: preserve authorization scope, lifetime, revocation and identity validation. B08u/v CI pending; no reduction assumed until verified.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

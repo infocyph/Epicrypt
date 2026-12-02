@@ -13,6 +13,7 @@ final readonly class RefreshTokenArtifactClaims
 
     private const string TOKEN_USE = 'refresh_token';
 
+    /** @throws ConfigurationException */
     public function __construct(
         public string $issuer,
         public string $tokenId,
