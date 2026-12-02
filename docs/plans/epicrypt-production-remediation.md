@@ -388,4 +388,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Original consumer workload at c5c5efa qa/workloads/ecosystem-contracts.php:156 uses encrypted RSA CA/leaf and directly trusted root. Add same positive chain and foreign-root/wrong-purpose negative controls. Reject multiple PEM blocks hidden inside one trust/leaf input, canonicalize before duplicate fingerprinting, surface cleanup failures; retain portable parser and native boolean/operational return semantics. No actual private keys written by verifier. Staging-failure and expiry/tamper evidence still pending.
 
+| B03c | Independent OpenSSL expiry, tamper and partial staging-write fault injection | Submitted; CI pending |
+
+- Real OpenSSL CLI fixtures generated within hosted private temporary directory; valid direct chain, explicitly expired leaf and signature tamper controls, and OS file-size limit forces partial intermediate bundle write after trust staging. Verify both staging directories are empty after successful/failed runs. No production test seam or assertion weakening. Original encrypted-key consumer regression is separately covered by B03b.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

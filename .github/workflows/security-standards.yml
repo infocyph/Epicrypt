@@ -89,6 +89,55 @@ jobs:
           grep -Fq 'uses: infocyph/phpforge/.github/workflows/release.yml@main' .github/workflows/security-standards.yml
       - name: Install development and QA dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Independently verify PKI expiry tamper and staging cleanup
+        shell: bash
+        run: |
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/epicrypt-pki.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          mkdir staging
+          openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj '/CN=Lab Root' \
+            -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+            -keyout root.key -out root.pem 2>/dev/null
+          openssl req -new -newkey rsa:2048 -nodes -subj '/CN=service.example.test' \
+            -keyout leaf.key -out leaf.csr 2>/dev/null
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > leaf.ext
+          openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -set_serial 1 -days 2 -extfile leaf.ext -out leaf.pem
+          touch index.txt
+          printf '%s\n' 02 > serial
+          cat > ca.cnf <<'EOF'
+          [ca]
+          default_ca=local
+          [local]
+          database=index.txt
+          serial=serial
+          new_certs_dir=.
+          certificate=root.pem
+          private_key=root.key
+          default_md=sha256
+          policy=policy
+          x509_extensions=leaf
+          [policy]
+          commonName=supplied
+          [leaf]
+          basicConstraints=critical,CA:FALSE
+          keyUsage=critical,digitalSignature,keyEncipherment
+          extendedKeyUsage=serverAuth
+          EOF
+          openssl ca -batch -notext -config ca.cnf -in leaf.csr -out expired.pem -startdate 20000101000000Z -enddate 20000102000000Z
+          for n in 1 2 3; do
+            openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=Intermediate $n" \
+              -addext 'basicConstraints=critical,CA:TRUE' -keyout "intermediate$n.key" -out "intermediate$n.pem" 2>/dev/null
+          done
+          php -d "sys_temp_dir=$work/staging" "$GITHUB_WORKSPACE/tests/Smoke/pki-staging.php" verify
+          test -z "$(find staging -type f -print -quit)"
+          (
+            trap '' XFSZ
+            ulimit -f 2
+            php -d "sys_temp_dir=$work/staging" "$GITHUB_WORKSPACE/tests/Smoke/pki-staging.php" staging
+          )
+          test -z "$(find staging -type f -print -quit)"
       - name: Apply PHPForge processors without changing committed sources
         run: |
           composer ic:process
