@@ -79,7 +79,11 @@ it('rejects tampered signed payloads', function () {
     $codec = new SignedPayloadCodec(SIGNED_PAYLOAD_TEST_SECRET);
     $token = $codec->issue(['sub' => 'user-1'], time() + 600);
 
-    [$encodedHeader, $encodedPayload, $signature] = explode('.', $token, 3);
+    $parts = explode('.', $token, 3);
+    if (count($parts) !== 3) {
+        throw new RuntimeException('Expected a three-part signed payload.');
+    }
+    [$encodedHeader, $encodedPayload, $signature] = $parts;
 
     $payload = Json::decodeToArray(Base64Url::decode($encodedPayload));
     $payload['sub'] = 'user-2';

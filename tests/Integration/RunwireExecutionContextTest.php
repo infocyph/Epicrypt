@@ -52,7 +52,7 @@ it('rejects missing lifecycle integrity, wrong PID, invalid intervals, and repla
     expect(fn () => new RunwireExecutionContext($runtime, checkpointEvery: 0))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new RunwireExecutionContext($runtime, checkpointEvery: 1_000_001))->toThrow(InvalidArgumentException::class);
 
-    $otherRuntime = RuntimeContext::fromCapabilities($runtime->capabilities, 'standalone', pid: getmypid() + 1);
+    $otherRuntime = RuntimeContext::fromCapabilities($runtime->capabilities, 'standalone', pid: $runtime->pid + 1);
     expect(fn () => new RunwireExecutionContext($otherRuntime))->toThrow(LogicException::class);
     expect(fn () => new RunwireExecutionContext($runtime, RequestContext::create(RuntimeContext::standalone())))
         ->toThrow(LogicException::class);
@@ -101,8 +101,8 @@ it('forwards one borrowed context through direct and intermediary stream operati
         rewind($restored);
         $digest = hash('sha256', str_repeat('runwire-borrowed', 1000));
         expect((new FileHasher())->verifyStream($restored, $digest, context: $context))->toBeTrue();
-        expect(is_resource($source))->toBeTrue()
-            ->and(is_resource($restored))->toBeTrue()
+        expect(get_resource_type($source))->toBe('stream')
+            ->and(get_resource_type($restored))->toBe('stream')
             ->and($request->completed())->toBeFalse();
     } finally {
         fclose($source);
@@ -135,7 +135,7 @@ it('does not publish or replace a local output for an already cancelled borrowed
             context: $context,
         ))->toThrow(CancelledException::class);
         expect(file_get_contents($target))->toBe('previous-output')
-            ->and(glob($directory . '/.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . '/.epicrypt-*'))->toBe([]);
     } finally {
         unlink($source);
         unlink($target);
@@ -282,7 +282,7 @@ it('rejects cancellation after a staged write and before atomic publication', fu
             static fn() => $context->assertActive(),
         ))->toThrow(CancelledException::class);
         expect(file_get_contents($target))->toBe('previous-content')
-            ->and(glob($directory . '/.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . '/.epicrypt-*'))->toBe([]);
     } finally {
         unlink($target);
         rmdir($directory);
@@ -407,7 +407,7 @@ it('rejects cancellation during the final EOF read for hashing and verification'
     $request = RequestContext::create($runtime);
     $context = new RunwireExecutionContext($runtime, $request);
     $wrapper = new class {
-        public mixed $context;
+        public mixed $context = null;
 
         private bool $ended = false;
 
@@ -458,7 +458,7 @@ it('rejects cancellation during the final EOF read for hashing and verification'
         expect(fn () => $verify
             ? $hasher->verifyStream($stream, $digest, context: $context)
             : $hasher->hashStream($stream, context: $context))->toThrow(CancelledException::class);
-        expect(is_resource($stream))->toBeTrue();
+        expect(get_resource_type($stream))->toBe('stream');
     } finally {
         fclose($stream);
         stream_wrapper_unregister('epicryptcanceleof');
@@ -575,7 +575,7 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
         public function __construct(private RequestContext $request) {}
 
         #[\Override]
-        public function resolve(string $hostname): array
+        public function resolve(string $hostname): never
         {
             unset($hostname);
             $this->request->cancel(CancellationReason::HOST_CANCELLED);

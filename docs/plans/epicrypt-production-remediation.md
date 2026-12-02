@@ -256,4 +256,8 @@ TYPE-01/COMPAT-04: differentiate configuration, malformed token, signature encod
 
 CI on ea73a9c: [46851380942](https://github.com/infocyph/Epicrypt/actions/runs/46851380942), 31 passed, 3 analysis failures, 6 previously deferred/skipped; Psalm 532 (649 prior), PHPStan 2 (EdDSA). B08ac explicitly checks non-empty raw keys, retains exact length checks, and aligns private URI shape annotations. No gate changes.
 
+| B08ad | Fixture failure handling, permission verification, resource ownership, throwing resolvers, token shape and persistent-host environment parsing | Submitted; CI pending |
+
+TYPE-01/TEST: directory enumeration failure now fails rather than passing empty results; permission reads are explicitly checked; stream ownership still asserted; throwing resolver return types are precise. No production changes or test removals.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

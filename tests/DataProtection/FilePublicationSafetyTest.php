@@ -20,7 +20,11 @@ function filePublicationSafetyDirectory(): string
 
 function removeFilePublicationSafetyDirectory(string $directory): void
 {
-    foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $path) {
+    $paths = glob($directory . DIRECTORY_SEPARATOR . '*');
+    if ($paths === false) {
+        throw new RuntimeException('Unable to enumerate file-publication test directory.');
+    }
+    foreach ($paths as $path) {
         if (is_file($path) || is_link($path)) {
             unlink($path);
         }
@@ -51,12 +55,17 @@ it('publishes local outputs safely with restrictive POSIX permissions', function
         clearstatcache(true, $restored);
 
         if (PHP_OS_FAMILY !== 'Windows') {
-            expect(fileperms($protected) & 0777)->toBe(0600)
-                ->and(fileperms($restored) & 0777)->toBe(0600);
+            $protectedPermissions = fileperms($protected);
+            $restoredPermissions = fileperms($restored);
+            if ($protectedPermissions === false || $restoredPermissions === false) {
+                throw new RuntimeException('Unable to read published file permissions.');
+            }
+            expect($protectedPermissions & 0777)->toBe(0600)
+                ->and($restoredPermissions & 0777)->toBe(0600);
         }
 
         expect(file_get_contents($restored))->toBe("APP_ENV=production\nSECRET=value\n")
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
@@ -81,7 +90,7 @@ it('atomically replaces an existing destination after successful publication', f
         $protector->unprotect($protected, $restored, $key, $options);
 
         expect(file_get_contents($restored))->toBe("SECRET=current-value\n")
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
@@ -106,7 +115,7 @@ it('preserves an existing destination and removes staging files after failed dec
         expect(fn () => $protector->unprotect($protected, $target, $wrongKey, $options))
             ->toThrow(DecryptionException::class)
             ->and(file_get_contents($target))->toBe("SECRET=previous-value\n")
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
@@ -128,7 +137,7 @@ it('preserves an existing destination and removes staging files after failed pro
         expect(fn () => $protector->protect($plaintext, $target, $invalidKey, $options))
             ->toThrow(InvalidKeyException::class)
             ->and(file_get_contents($target))->toBe('previous-protected-value')
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
