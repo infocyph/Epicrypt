@@ -48,7 +48,7 @@ final class VersionedPayload
 
     public static function parse(#[\SensitiveParameter] string $payload, string $expectedVersion, int $partCount): ?VersionedPayloadResult
     {
-        $segments = explode('.', $payload);
+        $segments = explode('.', $payload, $partCount + 2);
 
         if (count($segments) === ($partCount + 1) && $segments[0] === $expectedVersion) {
             $versionedParts = array_slice($segments, 1);

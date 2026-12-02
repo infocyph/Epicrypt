@@ -115,3 +115,13 @@ it('matches the RFC 8032 Ed25519 empty-message vector and rejects tampering', fu
         ->and($signer->verifyWithBinaryKey('', $encoded, $public))->toBeTrue()
         ->and($signer->verifyWithBinaryKey('x', $encoded, $public))->toBeFalse();
 });
+
+it('rejects excess primitive payload segments without unbounded delimiter allocation', function () {
+    $key = random_bytes(32);
+    $cipher = new SecretBoxCipher();
+    $valid = $cipher->encryptWithBinaryKey('message', $key);
+
+    expect($cipher->decryptWithBinaryKey($valid, $key))->toBe('message')
+        ->and(fn () => $cipher->decryptWithBinaryKey($valid . '.extra', $key))->toThrow(DecryptionException::class)
+        ->and(fn () => $cipher->decryptWithBinaryKey($valid . str_repeat('.', 100_000), $key))->toThrow(DecryptionException::class);
+});
