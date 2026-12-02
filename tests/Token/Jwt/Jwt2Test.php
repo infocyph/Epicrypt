@@ -101,6 +101,7 @@ it('uses atomic replay consumption after successful validation', function () {
         /** @var array<string, true> */
         private array $consumed = [];
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             if ($expiresAt < 1) {
@@ -115,6 +116,7 @@ it('uses atomic replay consumption after successful validation', function () {
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $namespace === '' || $tokenId === '' || $expiresAt < 1;
@@ -136,6 +138,7 @@ it('checks denylisted JWTs without consuming ordinary repeatable access tokens',
 
         public int $consumed = 0;
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             if ($namespace === '' || $tokenId === '' || $expiresAt < 1) {
@@ -146,6 +149,7 @@ it('checks denylisted JWTs without consuming ordinary repeatable access tokens',
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $expiresAt < 1 || isset($this->revoked[$namespace."\0".$tokenId]);
@@ -178,6 +182,7 @@ it('checks denylisted JWTs without consuming ordinary repeatable access tokens',
 
 it('enforces temporal boundaries and normalizes scope', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@2000');
@@ -253,6 +258,7 @@ it('supports generic JWT claim shapes and the strict OAuth access-token profile'
 
 it('returns precise failures for temporal and identity policy boundaries', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@2000');

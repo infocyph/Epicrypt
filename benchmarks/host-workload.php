@@ -73,6 +73,7 @@ try {
             /** @var array<string, mixed> */
             private array $entries = [];
 
+            #[\Override]
             public function clear(): bool
             {
                 $this->entries = [];
@@ -80,6 +81,7 @@ try {
                 return true;
             }
 
+            #[\Override]
             public function delete(string $key): bool
             {
                 unset($this->entries[$key]);
@@ -87,6 +89,7 @@ try {
                 return true;
             }
 
+            #[\Override]
             public function deleteMultiple(iterable $keys): bool
             {
                 foreach ($keys as $key) {
@@ -96,11 +99,13 @@ try {
                 return true;
             }
 
+            #[\Override]
             public function get(string $key, mixed $default = null): mixed
             {
                 return $this->entries[$key] ?? $default;
             }
 
+            #[\Override]
             public function getMultiple(iterable $keys, mixed $default = null): iterable
             {
                 foreach ($keys as $key) {
@@ -108,11 +113,13 @@ try {
                 }
             }
 
+            #[\Override]
             public function has(string $key): bool
             {
                 return array_key_exists($key, $this->entries);
             }
 
+            #[\Override]
             public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
             {
                 unset($ttl);
@@ -122,6 +129,7 @@ try {
             }
 
             /** @param iterable<string, mixed> $values */
+            #[\Override]
             public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
             {
                 foreach ($values as $key => $value) {
@@ -134,6 +142,7 @@ try {
         $client = new class implements ClientInterface {
             public int $requests = 0;
 
+            #[\Override]
             public function sendRequest(RequestInterface $request): ResponseInterface
             {
                 unset($request);
@@ -148,6 +157,7 @@ try {
             }
         };
         $resolver = new class implements RemoteJoseHostResolverInterface {
+            #[\Override]
             public function resolve(string $hostname): array
             {
                 unset($hostname);

@@ -21,6 +21,7 @@ function replayBoundaryClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(public int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -36,6 +37,7 @@ function expiringReplayStore(ClockInterface $clock): JwtReplayStoreInterface
 
         public function __construct(private ClockInterface $clock) {}
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             $now = $this->clock->now()->getTimestamp();
@@ -145,6 +147,7 @@ it('does not consume replay state for rejected JWT signatures or claims', functi
     $store = new class implements JwtReplayStoreInterface {
         public int $attempts = 0;
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -153,6 +156,7 @@ it('does not consume replay state for rejected JWT signatures or claims', functi
             return $this->attempts === 1;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -182,6 +186,7 @@ it('saturates single-use retention at the maximum integer expiry', function () {
     $store = new class implements JwtReplayStoreInterface {
         public ?int $deadline = null;
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId);

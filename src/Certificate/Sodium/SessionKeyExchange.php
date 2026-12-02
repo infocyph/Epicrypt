@@ -21,6 +21,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return new DirectionalSessionKeys($receive, $transmit);
     }
 
+    #[\Override]
     public function deriveSharedSecret(
         #[\SensitiveParameter]
         string $privateKey,
@@ -29,6 +30,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return $this->derive($privateKey, $publicKey, false);
     }
 
+    #[\Override]
     public function deriveSharedSecretFromBinaryKeys(
         #[\SensitiveParameter]
         string $privateKey,

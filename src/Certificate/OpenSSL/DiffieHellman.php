@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final class DiffieHellman implements KeyExchangeInterface
 {
+    #[\Override]
     public function deriveSharedSecret(
         #[\SensitiveParameter]
         string $privateKey,
@@ -18,6 +19,7 @@ final class DiffieHellman implements KeyExchangeInterface
         return $this->derive($privateKey, $publicKey);
     }
 
+    #[\Override]
     public function deriveSharedSecretFromBinaryKeys(
         #[\SensitiveParameter]
         string $privateKey,

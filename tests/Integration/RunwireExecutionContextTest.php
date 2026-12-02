@@ -156,6 +156,7 @@ it('does not return stale JWKS when host cancellation occurs during HTTP refresh
         'staleUntil' => 1200,
     ]);
     $resolver = new class implements RemoteJoseHostResolverInterface {
+        #[\Override]
         public function resolve(string $hostname): array
         {
             unset($hostname);
@@ -164,6 +165,7 @@ it('does not return stale JWKS when host cancellation occurs during HTTP refresh
         }
     };
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@1000');
@@ -447,6 +449,7 @@ it('preserves borrowed cancellation from every JWKS cache operation', function (
         'Cache-Control' => $operation === 'delete' ? 'no-store' : 'max-age=60',
     ], '{"keys":[]}'));
     $resolver = new class implements RemoteJoseHostResolverInterface {
+        #[\Override]
         public function resolve(string $hostname): array
         {
             unset($hostname);
@@ -498,6 +501,7 @@ it('preserves cancellation during clock reads before returning cached JWKS', fun
 
         public function __construct(private RequestContext $request, private int $cancelOnRead, private int $timestamp, private bool $clockFails) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             if (++$this->reads === $this->cancelOnRead) {
@@ -531,6 +535,7 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
     $resolver = new class($cancelled) implements RemoteJoseHostResolverInterface {
         public function __construct(private RequestContext $request) {}
 
+        #[\Override]
         public function resolve(string $hostname): array
         {
             unset($hostname);

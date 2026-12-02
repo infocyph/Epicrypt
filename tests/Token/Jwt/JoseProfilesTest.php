@@ -19,6 +19,7 @@ function joseProfileClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -32,6 +33,7 @@ function joseReplayStore(): JwtReplayStoreInterface
         /** @var array<string, true> */
         private array $seen = [];
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             $key = $namespace."\0".$tokenId;
@@ -43,6 +45,7 @@ function joseReplayStore(): JwtReplayStoreInterface
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $expiresAt > 0 && isset($this->seen['revoked' . "\0" . $namespace . "\0" . $tokenId]);
@@ -78,6 +81,7 @@ it('issues and validates replay-safe DPoP proofs with token binding', function (
         /** @var array<string, true> */
         private array $seen = [];
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             if ($expiresAt <= 0) {
@@ -92,6 +96,7 @@ it('issues and validates replay-safe DPoP proofs with token binding', function (
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $namespace === '' || $tokenId === '' || $expiresAt < 1;

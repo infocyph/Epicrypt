@@ -33,6 +33,7 @@ function oidcProviderClock(int $timestamp = 1_700_000_100): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -43,6 +44,7 @@ function oidcProviderClock(int $timestamp = 1_700_000_100): ClockInterface
 function oidcProviderSubjects(): OpenIdSubjectIdentifierProviderInterface
 {
     return new class implements OpenIdSubjectIdentifierProviderInterface {
+        #[\Override]
         public function subject(string $principalId, string $clientId): string
         {
             return hash('sha256', $clientId . "\0" . $principalId);
@@ -172,6 +174,7 @@ it('adds id_token only to authorization-code responses carrying openid', functio
 
 it('projects bounded UserInfo claims while keeping sub provider-owned', function () {
     $claims = new class implements OpenIdClaimsProviderInterface {
+        #[\Override]
         public function claims(string $principalId, string $clientId, array $scopes): array
         {
             if ($principalId !== 'principal-1' || $clientId !== 'oidc-client') {
@@ -189,6 +192,7 @@ it('projects bounded UserInfo claims while keeping sub provider-owned', function
         ->and($result['sub'])->not->toBe('principal-1');
 
     $badClaims = new class implements OpenIdClaimsProviderInterface {
+        #[\Override]
         public function claims(string $principalId, string $clientId, array $scopes): array
         {
             return $principalId === 'principal-1' && $clientId === 'oidc-client' && $scopes === ['openid']

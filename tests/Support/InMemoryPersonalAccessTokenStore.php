@@ -22,6 +22,7 @@ final class InMemoryPersonalAccessTokenStore implements PersonalAccessTokenStore
         }
     }
 
+    #[\Override]
     public function create(PersonalAccessTokenRecord $record): bool
     {
         if ($this->createConflictsRemaining > 0) {
@@ -36,11 +37,13 @@ final class InMemoryPersonalAccessTokenStore implements PersonalAccessTokenStore
         return true;
     }
 
+    #[\Override]
     public function find(string $tokenId): ?PersonalAccessTokenRecord
     {
         return $this->records[$tokenId] ?? null;
     }
 
+    #[\Override]
     public function listForSubject(string $subject, int $limit = 100): array
     {
         if (!AuthProtocolPolicy::validText($subject, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES)
@@ -62,6 +65,7 @@ final class InMemoryPersonalAccessTokenStore implements PersonalAccessTokenStore
         return array_slice($records, 0, $limit);
     }
 
+    #[\Override]
     public function revoke(string $tokenId, string $subject, int $revokedAt): ?PersonalAccessTokenRecord
     {
         $record = $this->records[$tokenId] ?? null;
@@ -74,6 +78,7 @@ final class InMemoryPersonalAccessTokenStore implements PersonalAccessTokenStore
         return $record;
     }
 
+    #[\Override]
     public function revokeAll(string $subject, int $revokedAt): int
     {
         $revoked = 0;

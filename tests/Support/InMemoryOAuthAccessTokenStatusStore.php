@@ -12,6 +12,7 @@ final class InMemoryOAuthAccessTokenStatusStore implements OAuthAccessTokenStatu
     /** @var array<string, OAuthAccessTokenStatusRecord> */
     private array $records = [];
 
+    #[\Override]
     public function create(OAuthAccessTokenStatusRecord $record): bool
     {
         $key = self::key($record->issuer, $record->tokenId);
@@ -23,11 +24,13 @@ final class InMemoryOAuthAccessTokenStatusStore implements OAuthAccessTokenStatu
         return true;
     }
 
+    #[\Override]
     public function find(string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
     {
         return $this->records[self::key($issuer, $tokenId)] ?? null;
     }
 
+    #[\Override]
     public function revoke(string $issuer, string $tokenId, int $revokedAt): ?OAuthAccessTokenStatusRecord
     {
         $key = self::key($issuer, $tokenId);

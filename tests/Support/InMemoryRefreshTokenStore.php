@@ -27,6 +27,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         }
     }
 
+    #[\Override]
     public function create(RefreshTokenRecord $record): bool
     {
         if ($this->createConflictsRemaining > 0) {
@@ -46,6 +47,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return true;
     }
 
+    #[\Override]
     public function inspect(RefreshTokenRecord $record, int $now): RefreshTokenInspectionStatus
     {
         $entry = $this->records[$record->tokenId] ?? null;
@@ -66,6 +68,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return RefreshTokenInspectionStatus::ACTIVE;
     }
 
+    #[\Override]
     public function revokeFamily(string $tokenId, int $revokedAt): bool
     {
         if ($revokedAt < 1 || !isset($this->records[$tokenId])) {
@@ -76,6 +79,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return true;
     }
 
+    #[\Override]
     public function revokeAuthorization(string $authorizationId, int $revokedAt): int
     {
         if ($revokedAt < 1) {
@@ -92,6 +96,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return count($families);
     }
 
+    #[\Override]
     public function rotate(
         RefreshTokenRecord $current,
         RefreshTokenRecord $replacement,

@@ -25,6 +25,7 @@ function remoteJwksClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(public int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -38,11 +39,13 @@ function remoteJwksCache(): CacheInterface
         /** @var array<string, mixed> */
         public array $values = [];
 
+        #[\Override]
         public function get(string $key, mixed $default = null): mixed
         {
             return $this->values[$key] ?? $default;
         }
 
+        #[\Override]
         public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
         {
             unset($ttl);
@@ -51,6 +54,7 @@ function remoteJwksCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function delete(string $key): bool
         {
             unset($this->values[$key]);
@@ -90,6 +94,7 @@ function remoteJwksCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function has(string $key): bool
         {
             return array_key_exists($key, $this->values);
@@ -110,6 +115,7 @@ function remoteJwksResolver(array $answers = []): RemoteJoseHostResolverInterfac
         /** @param array<string, list<string>> $answers */
         public function __construct(private array $answers) {}
 
+        #[\Override]
         public function resolve(string $hostname): array
         {
             return $this->answers[$hostname] ?? [];
@@ -276,6 +282,7 @@ it('re-resolves before every outbound request and fails a rebinding attempt clos
     $resolver = new class implements RemoteJoseHostResolverInterface {
         public int $calls = 0;
 
+        #[\Override]
         public function resolve(string $hostname): array
         {
             unset($hostname);
@@ -519,6 +526,7 @@ function remoteJwksStrictCache(): CacheInterface
             }
         }
 
+        #[\Override]
         public function get(string $key, mixed $default = null): mixed
         {
             $this->assertKey($key);
@@ -526,6 +534,7 @@ function remoteJwksStrictCache(): CacheInterface
             return $this->values[$key] ?? $default;
         }
 
+        #[\Override]
         public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
         {
             unset($ttl);
@@ -535,6 +544,7 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function delete(string $key): bool
         {
             $this->assertKey($key);
@@ -575,6 +585,7 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function has(string $key): bool
         {
             $this->assertKey($key);

@@ -93,4 +93,6 @@ Initial PR-only CI [run 46831832853](https://github.com/infocyph/Epicrypt/action
 
 Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), all three analysis jobs failed (PHP 8.5: PHPStan 471, Psalm 1599). Earlier 46832840907 release acceptance shows processor introducing invalid parentheses in both metadata classes, and host benchmark candidate/borrowed/c1 fails measured spread >5%. No threshold weakening. EXEC-01/02/03: preserve protocol validation, security boundary and hosted verification; FLOW-02: source-level quality repairs, not suppressions.
 
+| B06b | Apply 66 processor-reported Override attributes with exact source-context matches, no signature changes; 13 code files | Submitted; CI pending; remaining overrides and other processor findings not assumed resolved |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

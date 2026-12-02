@@ -12,6 +12,7 @@ final class InMemoryOAuthAuthorizationStore implements OAuthAuthorizationStoreIn
     /** @var array<string, OAuthAuthorizationRecord> */
     private array $records = [];
 
+    #[\Override]
     public function create(OAuthAuthorizationRecord $record): bool
     {
         if (isset($this->records[$record->authorizationId])) {
@@ -22,11 +23,13 @@ final class InMemoryOAuthAuthorizationStore implements OAuthAuthorizationStoreIn
         return true;
     }
 
+    #[\Override]
     public function find(string $authorizationId): ?OAuthAuthorizationRecord
     {
         return $this->records[$authorizationId] ?? null;
     }
 
+    #[\Override]
     public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
     {
         $record = $this->records[$authorizationId] ?? null;
