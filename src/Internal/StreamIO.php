@@ -51,6 +51,7 @@ final class StreamIO
     }
 
     /**
+     * @param mixed $stream Untrusted stream input validated at runtime.
      * @return resource
      * @throws FileAccessException
      */
@@ -238,6 +239,7 @@ final class StreamIO
     }
 
     /**
+     * @param mixed $stream Untrusted stream input validated at runtime.
      * @return resource
      * @throws FileAccessException
      */

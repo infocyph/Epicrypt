@@ -132,8 +132,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             CURLOPT_FORBID_REUSE => true,
         ];
         if (!$literal) {
-            $addresses = array_map(static fn(string $peer): string => str_contains($peer, ':') ? '[' . $peer . ']' : $peer, $peers);
-            $options[CURLOPT_RESOLVE] = [$host . ':' . $port . ':' . implode(',', $addresses)];
+            $options[CURLOPT_RESOLVE] = [$this->resolveEntry($host, $port, $peers)];
         }
 
         if (!curl_setopt_array($handle, $options)) {
@@ -276,17 +275,48 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         return $response->withBody($this->streams->createStream($body));
     }
 
-    /** @throws RemoteJosePolicyException */
+    /**
+     * Only HTTP origin-form is permitted. This value cannot select a peer or add headers.
+     * @return non-empty-string
+     * @psalm-taint-escape ssrf
+     * @psalm-taint-escape header
+     * @throws RemoteJosePolicyException
+     */
     private function requestTarget(UriInterface $uri): string
     {
         $path = $uri->getPath();
         $query = $uri->getQuery();
-        if (($path !== '' && !str_starts_with($path, '/'))
-            || preg_match('/[\x00-\x20\x7f?#\\\\]/', $path) === 1
-            || preg_match('/[\x00-\x20\x7f#\\\\]/', $query) === 1) {
+        $target = ($path === '' ? '/' : $path) . ($query === '' ? '' : '?' . $query);
+        if (preg_match("#\\A/(?:[A-Za-z0-9._!$&'()*+,;=:@/\\x7e-]|%[0-9A-Fa-f]{2})*(?:\\?(?:[A-Za-z0-9._!$&'()*+,;=:@/?\\x7e-]|%[0-9A-Fa-f]{2})*)?\\z#D", $target) !== 1
+            || str_starts_with($target, '//') || str_contains($path, '?')) {
             throw new RemoteJosePolicyException('Remote JOSE request target is invalid.');
         }
 
-        return ($path === '' ? '/' : $path) . ($query === '' ? '' : '?' . $query);
+        return $target;
+    }
+
+    /**
+     * A resolve entry accepts a DNS name, bounded port and exclusively public numeric peers.
+     * The caller installs the matching pre-transmission connected-peer callback before execution.
+     * @param non-empty-list<string> $peers
+     * @return non-empty-string
+     * @psalm-taint-escape ssrf
+     * @psalm-taint-escape file
+     * @throws RemoteJosePolicyException
+     */
+    private function resolveEntry(string $host, int $port, array $peers): string
+    {
+        if (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== $host
+            || preg_match('/(?:^|\\.)(?:[0-9]+|0x[0-9a-f]+)\\.?\\z/Di', $host) === 1
+            || $port < 1 || $port > 65535) {
+            throw new RemoteJosePolicyException('Remote JOSE DNS pin is invalid.');
+        }
+
+        $addresses = array_map(
+            static fn(string $peer): string => str_contains($peer, ':') ? '[' . $peer . ']' : $peer,
+            PublicUnicastAddress::validatePeers($peers),
+        );
+
+        return $host . ':' . $port . ':' . implode(',', $addresses);
     }
 }

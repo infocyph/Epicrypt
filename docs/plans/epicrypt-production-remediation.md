@@ -417,4 +417,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46866099156 at 4356b37: 42 successes, 8 failures, 2 skips. PHPStan 2, Psalm 5; independent HTTPS fails on missing PHP constant. Preserve exact peer pin, TLS and no redirects/proxy, no taint suppression. Treat TLS handshake/certificate failures as policy denials. Preserve stream runtime validation. No assertion weakening. Performance issues remain open.
 
+| B02h | Model validated origin-form and DNS pin values at exact cURL option boundary; preserve mixed stream boundary | Submitted; hosted verification pending |
+
+- Run 46873584088: independent HTTPS job 143433850568 passed with IPv4/IPv6, TLS and zero private dispatch; QA 6/6 passed. PHPStan 1 and Psalm 4 taint reports; PHPForge processor inferred resource despite runtime mixed guard. Explicit mixed contract and non-empty origin-form; restrict path/query to RFC 3986 characters and complete percent triplets, reject network-path and ambiguous path delimiters. Narrow Psalm taint escape contracts describe only validated origin-form and DNS pin values; no raw URI declassification, global suppression, sink suppression or configuration change. Retain exact pre-request kernel peer comparison and isolated network regression. Independent active cancellation remains open.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
