@@ -114,3 +114,12 @@ it('rejects unsupported grant and redirect profiles', function () {
         ->and($refreshOnly)->toThrow(ConfigurationException::class)
         ->and($fragmentRedirect)->toThrow(ConfigurationException::class);
 });
+
+it('rejects bcrypt client secrets that exceed the native 72-byte boundary', function () {
+    $plaintext = str_repeat('a', 72);
+    $secret = OAuthClientSecret::fromHash(password_hash($plaintext, PASSWORD_BCRYPT, ['cost' => 4]));
+
+    expect($secret->verify($plaintext))->toBeTrue()
+        ->and($secret->verify($plaintext . 'suffix'))->toBeFalse()
+        ->and($secret->verify(str_repeat('b', 72)))->toBeFalse();
+});

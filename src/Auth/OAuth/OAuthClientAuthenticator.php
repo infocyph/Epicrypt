@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Auth\OAuth;
 
+use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
+
 final readonly class OAuthClientAuthenticator
 {
     public function __construct(
@@ -63,8 +65,11 @@ final readonly class OAuthClientAuthenticator
 
     private function enabledClient(string $clientId): ?OAuthClient
     {
+        if (!AuthProtocolPolicy::validText($clientId, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES)) {
+            return null;
+        }
         $client = $this->clients->find($clientId);
 
-        return $client?->enabled === true ? $client : null;
+        return $client?->enabled === true && hash_equals($client->clientId, $clientId) ? $client : null;
     }
 }

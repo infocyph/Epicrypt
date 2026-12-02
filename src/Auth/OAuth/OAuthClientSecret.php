@@ -58,6 +58,10 @@ final readonly class OAuthClientSecret
             return false;
         }
 
+        if (str_starts_with($this->hash, '$2') && strlen($secret) > 72) {
+            return false;
+        }
+
         return password_verify($secret, $this->hash);
     }
 
