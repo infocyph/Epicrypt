@@ -16,7 +16,6 @@ final class OpenSslExtensionConfig
     /**
      * @param array<array-key, mixed> $distinguishedName
      * @throws ConfigurationException
-     * @throws Throwable
      */
     public static function createTempConfig(CertificateOptions $options, array $distinguishedName = []): string
     {
@@ -71,7 +70,13 @@ final class OpenSslExtensionConfig
 
     private static function literalConfigValue(string $value): string
     {
-        return '"' . strtr($value, ['\\' => '\\\\', '"' => '\\"', '(array $distinguishedName): string
+        return '"' . strtr($value, ['\\' => '\\\\', '"' => '\\"', '$' => '\\$']) . '"';
+    }
+
+    /**
+     * @param array<string, string> $distinguishedName
+     */
+    private static function resolveCommonName(array $distinguishedName): string
     {
         $commonName = $distinguishedName['commonName'] ?? $distinguishedName['CN'] ?? null;
         if (!is_string($commonName)) {
@@ -122,7 +127,6 @@ final class OpenSslExtensionConfig
     /**
      * @param list<string> $lines
      * @throws ConfigurationException
-     * @throws Throwable
      */
     private static function writeConfigFile(array $lines): string
     {
@@ -143,153 +147,7 @@ final class OpenSslExtensionConfig
                 unlink($tempFile);
             }
 
-            throw $exception;
+            throw new ConfigurationException('Unable to write OpenSSL extension config.', 0, $exception);
         }
-    }
-}
- => '\\(array $distinguishedName): string
-    {
-        $commonName = $distinguishedName['commonName'] ?? $distinguishedName['CN'] ?? null;
-        if (!is_string($commonName)) {
-            return 'localhost';
-        }
-
-        $trimmed = trim($commonName);
-
-        return $trimmed === '' ? 'localhost' : $trimmed;
-    }
-
-    /** @return list<string> */
-    private static function sanEntries(CertificateOptions $options): array
-    {
-        $entries = [];
-        foreach ($options->sanDns as $index => $dns) {
-            $entries[] = sprintf('DNS.%d=%s', $index + 1, $dns);
-        }
-        foreach ($options->sanIp as $index => $ip) {
-            $entries[] = sprintf('IP.%d=%s', $index + 1, $ip);
-        }
-        foreach ($options->sanEmail as $index => $email) {
-            $entries[] = sprintf('email.%d=%s', $index + 1, $email);
-        }
-
-        return $entries;
-    }
-
-    /**
-     * @param array<array-key, mixed> $distinguishedName
-     * @return array<string, string>
-     * @throws ConfigurationException
-     */
-    private static function validateDistinguishedName(array $distinguishedName): array
-    {
-        $validatedDistinguishedName = [];
-        foreach ($distinguishedName as $key => $value) {
-            if (!is_string($key) || !is_string($value)) {
-                throw new ConfigurationException('OpenSSL distinguished name values must be strings.');
-            }
-            self::assertConfigValue($value, 'distinguished name');
-            $validatedDistinguishedName[$key] = $value;
-        }
-
-        return $validatedDistinguishedName;
-    }
-
-    /**
-     * @param list<string> $lines
-     * @throws ConfigurationException
-     */
-    private static function writeConfigFile(array $lines): string
-    {
-        $tempFile = tempnam(sys_get_temp_dir(), 'epicrypt-openssl-');
-        if ($tempFile === false) {
-            throw new ConfigurationException('Unable to create OpenSSL extension config.');
-        }
-
-        if (file_put_contents($tempFile, implode(PHP_EOL, $lines) . PHP_EOL) === false) {
-            if (file_exists($tempFile)) {
-                unlink($tempFile);
-            }
-
-            throw new ConfigurationException('Unable to write OpenSSL extension config.');
-        }
-
-        return $tempFile;
-    }
-}
-]) . '"';
-    }
-
-    /**
-     * @param array<string, string> $distinguishedName
-     */
-    private static function resolveCommonName(array $distinguishedName): string
-    {
-        $commonName = $distinguishedName['commonName'] ?? $distinguishedName['CN'] ?? null;
-        if (!is_string($commonName)) {
-            return 'localhost';
-        }
-
-        $trimmed = trim($commonName);
-
-        return $trimmed === '' ? 'localhost' : $trimmed;
-    }
-
-    /** @return list<string> */
-    private static function sanEntries(CertificateOptions $options): array
-    {
-        $entries = [];
-        foreach ($options->sanDns as $index => $dns) {
-            $entries[] = sprintf('DNS.%d=%s', $index + 1, $dns);
-        }
-        foreach ($options->sanIp as $index => $ip) {
-            $entries[] = sprintf('IP.%d=%s', $index + 1, $ip);
-        }
-        foreach ($options->sanEmail as $index => $email) {
-            $entries[] = sprintf('email.%d=%s', $index + 1, $email);
-        }
-
-        return $entries;
-    }
-
-    /**
-     * @param array<array-key, mixed> $distinguishedName
-     * @return array<string, string>
-     * @throws ConfigurationException
-     */
-    private static function validateDistinguishedName(array $distinguishedName): array
-    {
-        $validatedDistinguishedName = [];
-        foreach ($distinguishedName as $key => $value) {
-            if (!is_string($key) || !is_string($value)) {
-                throw new ConfigurationException('OpenSSL distinguished name values must be strings.');
-            }
-            self::assertConfigValue($value, 'distinguished name');
-            $validatedDistinguishedName[$key] = $value;
-        }
-
-        return $validatedDistinguishedName;
-    }
-
-    /**
-     * @param list<string> $lines
-     * @throws ConfigurationException
-     */
-    private static function writeConfigFile(array $lines): string
-    {
-        $tempFile = tempnam(sys_get_temp_dir(), 'epicrypt-openssl-');
-        if ($tempFile === false) {
-            throw new ConfigurationException('Unable to create OpenSSL extension config.');
-        }
-
-        if (file_put_contents($tempFile, implode(PHP_EOL, $lines) . PHP_EOL) === false) {
-            if (file_exists($tempFile)) {
-                unlink($tempFile);
-            }
-
-            throw new ConfigurationException('Unable to write OpenSSL extension config.');
-        }
-
-        return $tempFile;
     }
 }
