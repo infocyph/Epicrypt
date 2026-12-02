@@ -24,7 +24,9 @@ it('matches the RFC 3394 AES-256 key-wrap vector', function () {
     $wrap = new AesKeyWrap();
 
     expect($wrap->wrap($kek, $key))->toBe($expected)
-        ->and($wrap->unwrap($kek, $expected))->toBe($key);
+        ->and($wrap->unwrap($kek, $expected))->toBe($key)
+        ->and(fn () => $wrap->unwrap($kek, $expected ^ ("\x01" . str_repeat("\0", strlen($expected) - 1))))
+        ->toThrow(InvalidTokenException::class);
 });
 
 it('bounds and validates standard general JWE recipients', function () {
