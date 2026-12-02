@@ -75,7 +75,7 @@
                         "reason": "Only the private httpUrl return value is a validated HTTP(S) URL; the native protocol allowlist prevents local file access and independent controls reject non-HTTP schemes.",
                         "security": {
                             "sanitizer": "src/Token/Jwt/CurlRemoteJoseTransport.php",
-                            "sha256": "39029ed0865be9babc4dfaef782246303cc975eecf06d1a018a69826579e1be8",
+                            "sha256": "034193ecc6ba5cbf8e6f9f7d0554fdb2e5daeec7dca08eb9afe6349be862527a",
                             "tests": [
                                 "tests/Smoke/remote-jose-peer.php",
                                 "tests/Token/Jwt/RemoteJwksTest.php"
@@ -91,7 +91,7 @@
                         "reason": "Only the private resolveEntry return value is a DNS pin with validated public numeric addresses; exact peer and port admission, fixed authority and no proxy or redirect are required before HTTP dispatch.",
                         "security": {
                             "sanitizer": "src/Token/Jwt/CurlRemoteJoseTransport.php",
-                            "sha256": "39029ed0865be9babc4dfaef782246303cc975eecf06d1a018a69826579e1be8",
+                            "sha256": "034193ecc6ba5cbf8e6f9f7d0554fdb2e5daeec7dca08eb9afe6349be862527a",
                             "tests": [
                                 "tests/Smoke/remote-jose-peer.php",
                                 "tests/Token/Jwt/RemoteJwksTest.php"

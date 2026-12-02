@@ -109,6 +109,24 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
     }
 
     /**
+     * The destination and target are validated separately before assembly.
+     * This scalar is used exclusively by CURLOPT_URL with HTTP(S)-only protocols.
+     * @param non-empty-string $origin
+     * @param non-empty-string $target
+     * @return non-empty-string
+     * @psalm-taint-escape file
+     * @throws RemoteJosePolicyException
+     */
+    private static function httpUrl(string $origin, string $target): string
+    {
+        if (!str_starts_with($origin, 'http://') && !str_starts_with($origin, 'https://')) {
+            throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL.');
+        }
+
+        return $origin . $target;
+    }
+
+    /**
      * @param non-empty-string $url
      * @param non-empty-list<string> $peers
      * @throws RemoteJosePolicyException
@@ -238,24 +256,6 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         }
 
         return $status;
-    }
-
-    /**
-     * The destination and target are validated separately before assembly.
-     * This scalar is used exclusively by CURLOPT_URL with HTTP(S)-only protocols.
-     * @param non-empty-string $origin
-     * @param non-empty-string $target
-     * @return non-empty-string
-     * @psalm-taint-escape file
-     * @throws RemoteJosePolicyException
-     */
-    private static function httpUrl(string $origin, string $target): string
-    {
-        if (!str_starts_with($origin, 'http://') && !str_starts_with($origin, 'https://')) {
-            throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL.');
-        }
-
-        return $origin . $target;
     }
 
     /**
