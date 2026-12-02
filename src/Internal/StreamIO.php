@@ -51,7 +51,6 @@ final class StreamIO
     }
 
     /**
-     * @param resource $stream
      * @return resource
      * @throws FileAccessException
      */
@@ -239,7 +238,6 @@ final class StreamIO
     }
 
     /**
-     * @param resource $stream
      * @return resource
      * @throws FileAccessException
      */

@@ -72,6 +72,9 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         };
 
         $this->configure($handle, $url, $host, $port, $literal, $peers, $accept);
+        if (!curl_setopt($handle, CURLOPT_REQUEST_TARGET, $this->requestTarget($request->getUri()))) {
+            throw new RemoteJosePolicyException('Remote JOSE transport could not install the validated request target.');
+        }
         $peerApproved = false;
         $peerDenied = false;
         $this->configureAdmission($handle, $packedPeers, $port, $context, $peerApproved, $peerDenied);
@@ -195,9 +198,41 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         }
 
         $authority = str_contains($host, ':') ? '[' . $host . ']' : $host;
-        $url = $scheme . '://' . $authority . ($uri->getPort() === null ? '' : ':' . $port) . $this->requestTarget($uri);
+        $url = $scheme . '://' . $authority . ($uri->getPort() === null ? '' : ':' . $port) . '/';
 
         return [$url, $host, $port, $literal];
+    }
+
+    /**
+     * @throws RemoteJosePolicyException
+     * @throws KeyResolutionException
+     * @throws \Throwable
+     */
+    private function execute(CurlHandle $handle, ?RunwireExecutionContext $context, bool &$peerApproved, bool &$peerDenied): int
+    {
+        $result = curl_exec($handle);
+        $context?->assertActive();
+        if ($peerDenied || ($result !== false && !$peerApproved)) {
+            throw new RemoteJosePolicyException('Remote JOSE connected peer is not approved.');
+        }
+        $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+        if ($peerApproved && $status >= 300 && $status < 400) {
+            throw new RemoteJosePolicyException('Remote JOSE redirects are not permitted.');
+        }
+        if ($result === false) {
+            $error = curl_errno($handle);
+            if (in_array($error, [CURLE_SSL_CACERT, CURLE_SSL_CACERT_BADFILE, CURLE_SSL_CERTPROBLEM, CURLE_SSL_CONNECT_ERROR], true)) {
+                throw new RemoteJosePolicyException('Remote JOSE TLS peer verification failed.');
+            }
+
+            throw new KeyResolutionException(sprintf('Remote JOSE bounded transfer failed (curl error %d).', $error));
+        }
+
+        if ($status < 100 || $status > 599) {
+            throw new KeyResolutionException('Remote JOSE transport returned an invalid HTTP status.');
+        }
+
+        return $status;
     }
 
     /**
@@ -231,27 +266,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             throw new RemoteJosePolicyException('Remote JOSE transport could not install bounded response callbacks.');
         }
 
-        $result = curl_exec($handle);
-        $context?->assertActive();
-        if ($peerDenied || ($result !== false && !$peerApproved)) {
-            throw new RemoteJosePolicyException('Remote JOSE connected peer is not approved.');
-        }
-        $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        if ($peerApproved && $status >= 300 && $status < 400) {
-            throw new RemoteJosePolicyException('Remote JOSE redirects are not permitted.');
-        }
-        if ($result === false) {
-            $error = curl_errno($handle);
-            if ($error === CURLE_PEER_FAILED_VERIFICATION) {
-                throw new RemoteJosePolicyException('Remote JOSE TLS peer verification failed.');
-            }
-
-            throw new KeyResolutionException(sprintf('Remote JOSE bounded transfer failed (curl error %d).', $error));
-        }
-
-        if ($status < 100 || $status > 599) {
-            throw new KeyResolutionException('Remote JOSE transport returned an invalid HTTP status.');
-        }
+        $status = $this->execute($handle, $context, $peerApproved, $peerDenied);
 
         $response = $this->responses->createResponse($status);
         foreach ($headers as $name => $values) {
