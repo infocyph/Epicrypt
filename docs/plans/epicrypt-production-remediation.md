@@ -511,4 +511,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Analyzer blocker: Psalm 7.24.1 models CURLOPT_RESOLVE as an SSRF sink and CURLOPT_URL as a potential local-file sink, but does not prove the public-range validation, exact numeric peer/port prerequest check, fixed protocol allowlist, and validated HTTP URI assembly in this implementation. Both traces remain visible. Runtime negative controls must stay enabled. A correct analyzer model or explicitly approved narrowly scoped taint-boundary contract is needed; do not silently add skip policy, blanket suppressions, vendor modifications, or artificial data-flow disconnects. No such exception is approved in this tracker. B09 remains partial, not certified; B10 and B13 remain open. Release version undecided.
 
+| B09b4 | Fix scanner complexity and processor method ordering | Submitted; hosted verification pending |
+
+- Run 46883797887: 32 success, 10 failures, 3 skipped. Six QA jobs rejected JwsSignature public method order; release processor reported the exact same reorder. PHPStan flagged scanner complexity 13; Psalm returned to the two longstanding cURL reports (parser typing fixes verified). Move the object-container predicate into the existing key check and apply the processor-confirmed order. No security-policy change; no analyzer overrides.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

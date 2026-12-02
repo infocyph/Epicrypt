@@ -63,6 +63,26 @@ final readonly class JwsSignature
         return $length === null ? $signature : new EcdsaSignatureConverter()->fromAsn1($signature, $length);
     }
 
+    /** @throws ConfigurationException */
+    public function verificationIdentity(): string
+    {
+        if ($this->signing) {
+            throw new ConfigurationException('General JWS requires verification keys.');
+        }
+        if ($this->algorithm instanceof SymmetricJwtAlgorithm) {
+            return hash('sha256', "symmetric\0" . $this->key);
+        }
+        if ($this->algorithm->isEdDsa()) {
+            return hash('sha256', "ed25519\0" . $this->key);
+        }
+        $details = openssl_pkey_get_details($this->opensslKey());
+        if ($details === false || !is_string($details['key'] ?? null)) {
+            throw new ConfigurationException('Unable to identify the JWS public key.');
+        }
+
+        return hash('sha256', "public\0" . $details['key']);
+    }
+
     /**
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
@@ -89,26 +109,6 @@ final readonly class JwsSignature
         }
 
         return openssl_verify($input, $signature, $this->opensslKey(), $this->algorithm->opensslAlgorithm()) === 1;
-    }
-
-    /** @throws ConfigurationException */
-    public function verificationIdentity(): string
-    {
-        if ($this->signing) {
-            throw new ConfigurationException('General JWS requires verification keys.');
-        }
-        if ($this->algorithm instanceof SymmetricJwtAlgorithm) {
-            return hash('sha256', "symmetric\0" . $this->key);
-        }
-        if ($this->algorithm->isEdDsa()) {
-            return hash('sha256', "ed25519\0" . $this->key);
-        }
-        $details = openssl_pkey_get_details($this->opensslKey());
-        if ($details === false || !is_string($details['key'] ?? null)) {
-            throw new ConfigurationException('Unable to identify the JWS public key.');
-        }
-
-        return hash('sha256', "public\0" . $details['key']);
     }
 
     /**

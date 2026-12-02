@@ -139,12 +139,14 @@ final class JwtToken
         throw new JsonException('Unterminated JSON string.');
     }
 
-    private static function isObjectKey(#[\SensitiveParameter] string $json, int $offset, bool $insideObject): bool
+    /** @param array<int, array<array-key, true>|null> $containers */
+    private static function isObjectKey(#[\SensitiveParameter] string $json, int $offset, array $containers): bool
     {
+        $index = array_key_last($containers);
         $length = strlen($json);
         $offset += strspn($json, " \t\r\n", $offset);
 
-        return $insideObject && $offset < $length && $json[$offset] === ':';
+        return $index !== null && is_array($containers[$index]) && $offset < $length && $json[$offset] === ':';
     }
 
     /**
@@ -191,8 +193,7 @@ final class JwtToken
 
             $start = $offset;
             $offset = self::findStringEnd($json, $offset + 1);
-            $index = array_key_last($containers);
-            if (!self::isObjectKey($json, $offset + 1, $index !== null && is_array($containers[$index]))) {
+            if (!self::isObjectKey($json, $offset + 1, $containers)) {
                 continue;
             }
             if (++$keys > $maximumMembers) {
