@@ -21,6 +21,10 @@ final readonly class OAuthAuthorizationCodeIssuer
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /**
+     * @throws ConfigurationException
+     * @throws Throwable
+     */
     public function issue(
         OAuthAuthorizationRequest $request,
         OAuthAuthorizationApproval $approval,
@@ -68,6 +72,7 @@ final readonly class OAuthAuthorizationCodeIssuer
         throw new ConfigurationException('Unable to persist a unique OAuth authorization code.');
     }
 
+    /** @throws ConfigurationException */
     private function assertApproval(
         OAuthAuthorizationRequest $request,
         OAuthAuthorizationApproval $approval,
@@ -94,6 +99,7 @@ final readonly class OAuthAuthorizationCodeIssuer
         }
     }
 
+    /** @throws ConfigurationException */
     private function createAuthorization(
         OAuthAuthorizationRequest $request,
         OAuthAuthorizationApproval $approval,

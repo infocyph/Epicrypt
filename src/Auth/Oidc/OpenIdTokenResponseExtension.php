@@ -12,6 +12,12 @@ final readonly class OpenIdTokenResponseExtension implements OAuthAuthorizationC
 {
     public function __construct(#[\SensitiveParameter] private OpenIdIdTokenIssuer $idTokens) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     #[\Override]
     public function parameters(
         AuthorizationCode $code,

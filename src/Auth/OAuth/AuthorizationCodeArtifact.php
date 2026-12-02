@@ -80,6 +80,8 @@ final readonly class AuthorizationCodeArtifact
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
+     * @throws \JsonException
      */
     public function issue(
         string $authorizationId,

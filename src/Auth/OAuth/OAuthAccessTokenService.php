@@ -50,6 +50,8 @@ final readonly class OAuthAccessTokenService
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $scopes
      * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
      */
     public function issue(
         string $subject,
@@ -114,6 +116,7 @@ final readonly class OAuthAccessTokenService
         return $this->keys->issuer;
     }
 
+    /** @throws ConfigurationException */
     public function revoke(
         #[\SensitiveParameter]
         string $token,
@@ -145,6 +148,7 @@ final readonly class OAuthAccessTokenService
         return $this->keys;
     }
 
+    /** @throws ConfigurationException */
     public function validate(#[\SensitiveParameter] string $token, string $audience): OAuthAccessTokenValidationResult
     {
         AuthProtocolPolicy::assertText($audience, AuthProtocolPolicy::MAX_AUDIENCE_BYTES, 'OAuth resource audience');

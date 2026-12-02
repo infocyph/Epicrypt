@@ -18,6 +18,10 @@ final readonly class OpenIdAuthorizationCodeIssuer
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Throwable
+     */
     public function issue(
         OpenIdAuthorizationRequest $request,
         OAuthAuthorizationApproval $approval,

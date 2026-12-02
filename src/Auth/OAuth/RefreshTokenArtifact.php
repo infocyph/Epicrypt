@@ -43,7 +43,10 @@ final readonly class RefreshTokenArtifact
         }
     }
 
-    /** @throws ExpiredTokenException */
+    /**
+     * @throws ExpiredTokenException
+     * @throws InvalidTokenException
+     */
     public function decrypt(#[\SensitiveParameter] string $token): RefreshTokenArtifactClaims
     {
         $claims = $this->decryptForStateResolution($token);
@@ -100,7 +103,10 @@ final readonly class RefreshTokenArtifact
         return $claims;
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     public function issue(
         RefreshTokenGrant $grant,
         ?string $familyId = null,

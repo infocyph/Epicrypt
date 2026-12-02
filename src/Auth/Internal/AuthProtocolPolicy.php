@@ -82,6 +82,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $audiences
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeAudiences(array $audiences, string $label): array
     {
@@ -97,6 +98,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $methods
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeAuthenticationMethods(array $methods, string $label): array
     {

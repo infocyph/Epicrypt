@@ -13,6 +13,7 @@ use Throwable;
 
 final readonly class OAuthTokenEndpoint
 {
+    /** @throws ConfigurationException */
     public function __construct(
         private OAuthClientStoreInterface $clients,
         private OAuthAccessTokenService $accessTokens,
@@ -30,6 +31,7 @@ final readonly class OAuthTokenEndpoint
         }
     }
 
+    /** @throws ConfigurationException */
     public function authorizationCode(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,
@@ -85,7 +87,10 @@ final readonly class OAuthTokenEndpoint
         ));
     }
 
-    /** @param null|array<array-key, mixed> $requestedScopes */
+    /**
+     * @param null|array<array-key, mixed> $requestedScopes
+     * @throws ConfigurationException
+     */
     public function clientCredentials(
         OAuthClientAuthenticationResult $authentication,
         ?array $requestedScopes = null,
@@ -133,7 +138,10 @@ final readonly class OAuthTokenEndpoint
         return OAuthTokenResult::success($this->response($access, $resolved['scopes'], null, $dpop));
     }
 
-    /** @param null|array<array-key, mixed> $requestedScopes */
+    /**
+     * @param null|array<array-key, mixed> $requestedScopes
+     * @throws ConfigurationException
+     */
     public function refreshToken(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,
@@ -215,6 +223,10 @@ final readonly class OAuthTokenEndpoint
         $this->refreshTokens->revokeAuthorization($authorizationId);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     private function issueRefreshToken(
         OAuthClient $client,
         OAuthAuthorizationCodeConsumeResult $consumed,
@@ -341,6 +353,7 @@ final readonly class OAuthTokenEndpoint
     /**
      * @param list<string> $scopes
      * @param array<string, string> $additionalParameters
+     * @throws ConfigurationException
      */
     private function response(
         OAuthAccessTokenIssue $access,

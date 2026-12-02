@@ -236,4 +236,8 @@ TYPE-01/COMPAT-04: preserve authorization scope, lifetime, revocation and identi
 
 TYPE-01/COMPAT-04: document existing policy violations without changing token validation, revocation or response semantics. Prior CI 649; subsequent batches pending verification.
 
+| B08y | OAuth and OIDC service issuance, token rotation, request parsing and policy normalization failure contracts (42 prior direct reports); preserve cleanup and error responses | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: retain existing authorization revocation on failure, invalid-token handling and protocol rejection. Broad rethrows reflect existing host/store failure propagation and do not alter execution. Reconcile newly exposed callers against latest CI.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
