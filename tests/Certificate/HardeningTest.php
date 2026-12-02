@@ -6,6 +6,7 @@ use Infocyph\Epicrypt\Certificate\CertificateOptions;
 use Infocyph\Epicrypt\Certificate\CertificateChainVerifier;
 use Infocyph\Epicrypt\Certificate\CertificateExpiry;
 use Infocyph\Epicrypt\Certificate\CertificateFingerprint;
+use Infocyph\Epicrypt\Certificate\CertificateKeyMatcher;
 use Infocyph\Epicrypt\Certificate\Enum\CertificateDigest;
 use Infocyph\Epicrypt\Certificate\Enum\CertificatePurpose;
 use Infocyph\Epicrypt\Certificate\Enum\ExtendedKeyUsage;
@@ -181,4 +182,26 @@ it('preserves literal OpenSSL configuration metacharacters in certificate names 
     $extensions = $parsed['extensions'] ?? null;
     expect(is_array($subject) ? $subject['commonName'] ?? null : null)->toBe($name)
         ->and(is_array($extensions) ? $extensions['subjectAltName'] ?? null : null)->toBe('email:' . $email);
+});
+
+it('rejects non-certificate and ambiguous certificate inputs consistently', function () {
+    $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
+    $certificate = new CertificateBuilder()->selfSign(['commonName' => 'single.example.test'], $pair['private']);
+    $der = certificatePemDer($certificate);
+    $trailing = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der . $der), 64, "\n") . "-----END CERTIFICATE-----\n";
+    $fingerprint = new CertificateFingerprint();
+    $expiry = new CertificateExpiry();
+    $matcher = new CertificateKeyMatcher();
+    $parser = new CertificateParser();
+
+    expect($fingerprint->fingerprint($certificate))->toBe(hash('sha256', $der))
+        ->and($fingerprint->fingerprint(str_replace("\n", "\r\n", $certificate)))->toBe(hash('sha256', $der))
+        ->and($matcher->privateKeyMatches($certificate, $pair['private']))->toBeTrue();
+
+    foreach ([$certificate . $certificate, $trailing, base64_encode($der), $pair['public'], str_repeat('x', 1_048_577)] as $invalid) {
+        expect(fn () => $fingerprint->fingerprint($invalid))->toThrow(ConfigurationException::class)
+            ->and(fn () => $expiry->expiresAt($invalid))->toThrow(ConfigurationException::class)
+            ->and(fn () => $matcher->privateKeyMatches($invalid, $pair['private']))->toThrow(ConfigurationException::class)
+            ->and(fn () => $parser->parse($invalid))->toThrow(ConfigurationException::class);
+    }
 });

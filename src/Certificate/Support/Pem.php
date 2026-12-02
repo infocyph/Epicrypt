@@ -13,6 +13,33 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 final class Pem
 {
     /** @throws ConfigurationException */
+    public static function requireCertificateResource(string $certificatePem): \OpenSSLCertificate
+    {
+        if ($certificatePem === '' || strlen($certificatePem) > 1_048_576
+            || preg_match('/\A-----BEGIN CERTIFICATE-----\R([A-Za-z0-9+\/=\r\n \t]+)-----END CERTIFICATE-----\z/D', trim($certificatePem, " \t\r\n"), $matches) !== 1) {
+            throw new ConfigurationException('Expected exactly one bounded PEM certificate.');
+        }
+        $body = str_replace(["\r", "\n", ' ', "\t"], '', $matches[1]);
+        $der = base64_decode($body, true);
+        if ($der === false || $der === '' || base64_encode($der) !== $body) {
+            throw new ConfigurationException('Certificate PEM encoding is invalid.');
+        }
+
+        $normalized = "-----BEGIN CERTIFICATE-----\n" . chunk_split($body, 64, "\n") . "-----END CERTIFICATE-----\n";
+        $certificate = openssl_x509_read($normalized);
+        $exported = '';
+        if ($certificate === false || !openssl_x509_export($certificate, $exported)) {
+            throw new ConfigurationException('Unable to load certificate.');
+        }
+        if (!is_string($exported)
+            || str_replace(["\r", "\n", '-----BEGIN CERTIFICATE-----', '-----END CERTIFICATE-----'], '', $exported) !== $body) {
+            throw new ConfigurationException('PEM must contain exactly one DER certificate.');
+        }
+
+        return $certificate;
+    }
+
+    /** @throws ConfigurationException */
     public static function decodeIfEncoded(string $value, bool $isBase64Url): string
     {
         return $isBase64Url ? Base64Url::decode($value) : $value;

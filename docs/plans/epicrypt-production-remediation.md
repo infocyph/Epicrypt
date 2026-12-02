@@ -650,4 +650,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 177feb1, run 46914873298 completed 38 success, four failure, three conditional skips. Documentation 46914872688 passed. PHPStan passed; all three analysis jobs reported one Psalm MissingOverrideAttribute on ContextAwareRemoteJoseHostResolverInterface::resolve (PHP 8.5 job 143580133570). Release acceptance job 143579988649 independently produced exactly the same attribute insertion. Add #[Override] to the interface method. No implementation or policy changes, no suppressions. All other jobs passed; exact-head verification pending.
 
+| B09g1 | Unify strict native single-certificate input admission | Submitted; hosted verification pending |
+
+- CertificateFingerprint removed arbitrary delimiters and hashed non-certificate data. CertificateKeyMatcher accepted a raw public key in the certificate parameter; expiry and native parser accepted first-certificate semantics. Reuse existing internal Pem helper for one bounded certificate, canonical Base64 and exact OpenSSL DER round trip before native operations. Positive SHA-256 and CRLF controls plus denial cases for multiple PEM blocks, concatenated DER, bare Base64, raw public key and overbound input. Existing valid fingerprint output unchanged. Reject previously accepted ambiguous inputs deliberately; migration guide updated. CORE-01 / SEC / TYPE / MEM: centralize validation without a new class or external dependency. Chain verifier, PKCS12 and phpseclib inspection remain separate review targets. Hosted verification pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

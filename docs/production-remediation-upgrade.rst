@@ -74,6 +74,10 @@ Security boundary changes
   SecretBox decryption. The existing eps2 key identifier is a routing hint,
   not independently authenticated metadata; use authenticated data protection
   when that property is required.
+* Certificate fingerprinting, expiration, key matching and OpenSSL parsing
+  require one bounded PEM certificate with canonical Base64 and no trailing
+  DER data. Raw public keys, bare Base64 and concatenated certificates are
+  not certificate inputs.
 * PKI chain verification distinguishes native denial from operational
   failure. Provide exactly one certificate per trust or intermediate
   list entry. Staging writes must be complete; extension configuration
