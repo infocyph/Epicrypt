@@ -51,17 +51,20 @@ it('exposes public-safe metadata without key material', function () {
     ]);
 
     $metadata = $ring->metadataFor('active');
+    if ($metadata === null) {
+        throw new RuntimeException('Missing active metadata.');
+    }
 
-    expect($metadata)->not->toBeNull()
-        ->and($metadata?->id)->toBe('active')
-        ->and($metadata?->status)->toBe(KeyStatus::ACTIVE)
-        ->and($metadata?->purpose)->toBe(KeyPurpose::JWT_SIGNING)
-        ->and($metadata?->algorithm)->toBe('PS256')
-        ->and($metadata?->notBefore)->toBe(100)
-        ->and($metadata?->notAfter)->toBe(200)
-        ->and($metadata?->issuer)->toBe('issuer')
-        ->and(array_values(get_object_vars($metadata ?? throw new RuntimeException('Missing active metadata.'))))->not->toContain('super-secret-key-material')
-        ->and(array_keys(get_object_vars($metadata ?? throw new RuntimeException('Missing active metadata.'))))->toBe(['id', 'status', 'purpose', 'algorithm', 'notBefore', 'notAfter', 'issuer'])
+    $properties = get_object_vars($metadata);
+    expect($metadata->id)->toBe('active')
+        ->and($metadata->status)->toBe(KeyStatus::ACTIVE)
+        ->and($metadata->purpose)->toBe(KeyPurpose::JWT_SIGNING)
+        ->and($metadata->algorithm)->toBe('PS256')
+        ->and($metadata->notBefore)->toBe(100)
+        ->and($metadata->notAfter)->toBe(200)
+        ->and($metadata->issuer)->toBe('issuer')
+        ->and(array_values($properties))->not->toContain('super-secret-key-material')
+        ->and(array_keys($properties))->toBe(['id', 'status', 'purpose', 'algorithm', 'notBefore', 'notAfter', 'issuer'])
         ->and($ring->metadataFor('missing'))->toBeNull()
         ->and($ring->metadata())->toHaveCount(1);
 });

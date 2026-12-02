@@ -192,4 +192,8 @@ Intermediate [46843057778](https://github.com/infocyph/Epicrypt/actions/runs/468
 
 | B08o | Resolve remaining fixture overrides, internal namespace/access, native false returns and explicit closure result types (24 prior findings); use public Runwire RequestContext::create for mismatched-runtime test; preserve negative controls and clean temporary fixture | Submitted; CI pending |
 
+| B07m | Correct signed-payload verify decoder exception documentation (previous B07k edit omitted the verify tags), remove impossible SignatureException catch around Base64-only decoding, align dynamic fixture decoder and key metadata guard with both analyzers | Submitted; CI pending |
+
+Verified PHP 8.5 analyzer job [143331518401](https://github.com/infocyph/Epicrypt/actions/runs/46843896283/job/143331518401) at 4b32b4c: PHPStan 6, Psalm 817 (-126). Three QA jobs passed and remaining QA in progress at inspection; no other failure at that point. Intermediate [143330144010](https://github.com/infocyph/Epicrypt/actions/runs/46843556804/job/143330144010) had an intermittent PKCS12 baseline failure in phpseclib PFX::removePassword at line 303; not a mutation-score regression. Investigate B03 separately; no fallback, exclusion or lowered score applied.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

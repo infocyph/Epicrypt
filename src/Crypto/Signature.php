@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Internal\BinaryKey;
 
 final class Signature
 {
+    /** @throws SignatureException */
     public function sign(string $message, #[\SensitiveParameter] string $key): string
     {
         try {
@@ -22,6 +23,7 @@ final class Signature
         }
     }
 
+    /** @throws SignatureException */
     public function signWithBinaryKey(string $message, #[\SensitiveParameter] string $key): string
     {
         try {
@@ -35,12 +37,11 @@ final class Signature
         return Base64Url::encode($signature);
     }
 
+    /** @throws SignatureException */
     public function verify(string $message, string $signature, string $key): bool
     {
         try {
             $publicKey = Base64Url::decode($key);
-        } catch (SignatureException $exception) {
-            throw $exception;
         } catch (\Throwable $exception) {
             throw new SignatureException('Public key must be a valid signing public key.', 0, $exception);
         }
@@ -48,6 +49,7 @@ final class Signature
         return $this->verifyWithBinaryKey($message, $signature, $publicKey);
     }
 
+    /** @throws SignatureException */
     public function verifyWithBinaryKey(string $message, string $signature, string $key): bool
     {
         try {
@@ -68,6 +70,7 @@ final class Signature
 
     /**
      * @return non-empty-string
+     * @throws SignatureException
      */
     private function requireNonEmptyKey(#[\SensitiveParameter] string $key, string $label): string
     {

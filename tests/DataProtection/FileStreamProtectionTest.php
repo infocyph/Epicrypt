@@ -9,6 +9,16 @@ use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 const EPICRYPT_V2_FILE_FIXTURE_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 const EPICRYPT_V2_FILE_FIXTURE = 'ZXAyLmV5SjJJam95TENKa2IyMWhhVzRpT2lKbWFXeGxJaXdpWVd4bklqb2llR05vWVdOb1lUSXdMWEJ2YkhreE16QTFMWE5sWTNKbGRITjBjbVZoYlNJc0ltdHBaQ0k2SW1acGVIUjFjbVV0YTJWNUlpd2ljSFZ5Y0c5elpTSTZJbkJvWVhObExXRWlMQ0pqY21WaGRHVmtYMkYwSWpveE56QXdNREF3TURBd0xDSmhZV1FpT2lKa1IxWjFXVmMxTUZCWVFtOVpXRTVzVEZkRkluMAq/HXnKRHjCTA4LHHdXH6IrMQOwbm6mhfgvSNSYuXPeBQIWok2KjSBJL0etPhjxf2teu+Q+rmaHprL98mD6CdROpGo4jkzU+8EPb0I+O+24QEsnJYytVTE0K1fLUQCvFK+T5xt8BHg56B9YWW4WN/g=';
 
+function decodeFrozenFileFixture(string $encoded): string
+{
+    $fixture = base64_decode($encoded, true);
+    if ($fixture === false) {
+        throw new RuntimeException('Invalid frozen-file fixture encoding.');
+    }
+
+    return $fixture;
+}
+
 it('roundtrips SecretStream directly through caller-owned PHP streams', function () {
     $key = random_bytes(SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES);
     $plaintext = random_bytes(150_000);
@@ -60,10 +70,7 @@ it('roundtrips FileProtector through caller-owned streams without Pathwise state
 });
 
 it('decrypts the frozen Epicrypt 2.x protected-file fixture', function () {
-    $fixture = base64_decode(EPICRYPT_V2_FILE_FIXTURE, true);
-    if ($fixture === false) {
-        throw new RuntimeException('Invalid frozen-file fixture encoding.');
-    }
+    $fixture = decodeFrozenFileFixture(EPICRYPT_V2_FILE_FIXTURE);
 
     expect(hash('sha256', $fixture))->toBe('92e26afe6c140fc4c605022a59e67a8328e894219afddd91091a80e2b942e275');
 

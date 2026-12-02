@@ -105,6 +105,8 @@ final readonly class SignedPayloadCodec
      * @throws WrongTokenContextException
      * @throws NotYetValidTokenException
      * @throws ExpiredTokenException
+     * @throws ConfigurationException
+     * @throws \JsonException
      */
     public function verify(#[\SensitiveParameter] string $token, ?string $expectedType = null): array
     {
