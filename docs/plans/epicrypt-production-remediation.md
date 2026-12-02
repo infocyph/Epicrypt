@@ -158,4 +158,8 @@ COMPAT-04/TYPE-01/FLOW-02: native and propagated domain exceptions remain distin
 
 | B08e | Document PKCS12, signing-key readiness, JWT policy and authorization-code exception boundaries (60 prior diagnostics); replace PKI type-only assertion with positive trusted server and wrong-purpose negative controls | Submitted; verify new PKI assertions across supported PHP/OpenSSL versions |
 
+| B08f | Move internal Auth policy and PAT manager tests into package-owned test namespaces (75 internal-access diagnostics at 04dbb69); import native Fiber explicitly; keep implementation internals internal and all test cases intact | Submitted; CI pending |
+
+TYPE-01/COMPAT-04/FLOW-02: tests are package-owned internal consumers; use their real namespace rather than relaxing production internal visibility or disabling Psalm rules.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

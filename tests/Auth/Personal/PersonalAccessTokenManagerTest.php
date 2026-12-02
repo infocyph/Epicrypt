@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\Personal;
+
+use Fiber;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenPolicy;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenValidationStatus;
