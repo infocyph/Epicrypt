@@ -29,6 +29,16 @@ host again; a previous public answer is never authority for a future request.
 The default resolver uses native A and AAAA DNS lookup. Applications may
 inject ``RemoteJoseHostResolverInterface`` to use their trusted DNS resolver.
 It must return all candidate addresses, not a filtered public subset.
+Native DNS is synchronous and governed by the system resolver's timeout policy;
+libcurl transfer timeouts do not cover it. When a borrowed Runwire context is
+supplied, DNS names require a host-supplied
+``ContextAwareRemoteJoseHostResolverInterface``. Its resolver receives the
+same context and must bound DNS waits and propagate deadline/cancellation
+before returning. Blocking native or legacy resolvers are rejected before DNS
+or HTTP dispatch in this mode; numeric public addresses need no DNS adapter.
+This is a policy denial and cannot fall back to stale keys. Fresh cache hits
+need no DNS lookup. Epicrypt does not start a resolver task or change process
+DNS settings.
 
 Approved-peer transport boundary
 --------------------------------

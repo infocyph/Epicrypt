@@ -27,6 +27,10 @@ TLS verification, cancellation, and stale-cache behavior. Existing host
 adapters must accept the exact policy-approved URI alongside the numeric
 peer set; wrapping an unrestricted HTTP client is not sufficient.
 The cache namespace changes to v3; old remote key sets are not migrated.
+When supplying a borrowed Runwire context, DNS-name resolution requires a
+``ContextAwareRemoteJoseHostResolverInterface`` adapter that observes the
+context during DNS waits. Existing synchronous resolver implementations remain
+compatible with calls without a context.
 
 Security boundary changes
 -------------------------

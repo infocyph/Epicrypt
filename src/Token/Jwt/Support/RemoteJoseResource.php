@@ -8,6 +8,7 @@ use Exception;
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
+use Infocyph\Epicrypt\Token\Jwt\ContextAwareRemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseTransportInterface;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -38,7 +39,7 @@ final readonly class RemoteJoseResource
     public function fetch(string $uri, bool $jwks = false, ?RunwireExecutionContext $context = null): array
     {
         $context?->assertActive();
-        $approvedPeers = $this->approvedPeers($uri);
+        $approvedPeers = $this->approvedPeers($uri, $context);
         $context?->assertActive();
 
         try {
@@ -84,7 +85,7 @@ final readonly class RemoteJoseResource
      * @throws KeyResolutionException
      * @throws CancelledException
      */
-    private function approvedPeers(string $uri): array
+    private function approvedPeers(string $uri, ?RunwireExecutionContext $context): array
     {
         $host = parse_url($uri, PHP_URL_HOST);
         if (!is_string($host) || $host === '') {
@@ -92,11 +93,18 @@ final readonly class RemoteJoseResource
         }
         $host = strtolower(trim($host, '[]'));
 
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return PublicUnicastAddress::validatePeers([$host]);
+        }
+        if ($context !== null && !$this->hostResolver instanceof ContextAwareRemoteJoseHostResolverInterface) {
+            throw new RemoteJosePolicyException('Borrowed remote JOSE execution requires a context-aware DNS resolver.');
+        }
+
         try {
-            $addresses = filter_var($host, FILTER_VALIDATE_IP) !== false
-                ? [$host]
+            $addresses = $this->hostResolver instanceof ContextAwareRemoteJoseHostResolverInterface
+                ? $this->hostResolver->resolve($host, $context)
                 : $this->hostResolver->resolve($host);
-        } catch (CancelledException $exception) {
+        } catch (CancelledException|RemoteJosePolicyException $exception) {
             throw $exception;
         } catch (Exception $exception) {
             throw new KeyResolutionException('Remote JOSE host resolution failed.', 0, $exception);

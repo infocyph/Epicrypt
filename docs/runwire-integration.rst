@@ -91,7 +91,11 @@ is not converted into a stale cached key result. Stale expiry is checked
 after a failed refresh, including time spent waiting for the transport.
 Regular file and remote JOSE I/O remain synchronous at the Epicrypt boundary;
 caller-owned approved-peer transports must enforce the transport contract and
-bounded timeouts, and propagate borrowed cancellation.
+bounded timeouts, and propagate borrowed cancellation. Remote DNS names with a
+borrowed context require a ``ContextAwareRemoteJoseHostResolverInterface``
+implementation that enforces the host's deadline during DNS resolution.
+The native synchronous resolver is not cancellable mid-lookup and is not used
+for a context-bound DNS request.
 
 Runwire ^4.0.1 is the tested optional integration baseline. The package does
 not impose a Composer conflict on applications using other Runwire versions;

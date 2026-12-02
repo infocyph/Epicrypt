@@ -8,7 +8,7 @@ use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Token\Jwt\CurlRemoteJoseTransport;
-use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Token\Jwt\ContextAwareRemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -23,14 +23,14 @@ if (gethostbyname('issuer.example') !== '127.0.0.2') {
 
 $factory = new Psr17Factory();
 $transport = new CurlRemoteJoseTransport($factory, $factory, maximumResponseBytes: 1024, timeoutMilliseconds: 3000);
-$resolver = new class implements RemoteJoseHostResolverInterface {
+$resolver = new class implements ContextAwareRemoteJoseHostResolverInterface {
     /** @var list<string> */
     public array $answers = ['8.8.8.8'];
 
     #[\Override]
-    public function resolve(string $hostname): array
+    public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array
     {
-        unset($hostname);
+        unset($hostname, $context);
 
         return $this->answers;
     }

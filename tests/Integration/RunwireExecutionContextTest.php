@@ -11,7 +11,9 @@ use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Integrity\FileHasher;
 use Infocyph\Epicrypt\Integrity\IntegrityAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\ContextAwareRemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use InvalidArgumentException;
@@ -166,11 +168,11 @@ it('does not return stale JWKS when host cancellation occurs during HTTP refresh
         'freshUntil' => 999,
         'staleUntil' => 1200,
     ]);
-    $resolver = new class implements RemoteJoseHostResolverInterface {
+    $resolver = new class implements ContextAwareRemoteJoseHostResolverInterface {
         #[\Override]
-        public function resolve(string $hostname): array
+        public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array
         {
-            unset($hostname);
+            unset($hostname, $context);
 
             return ['8.8.8.8'];
         }
@@ -489,11 +491,11 @@ it('preserves borrowed cancellation from every JWKS cache operation', function (
         'Content-Type' => 'application/jwk-set+json',
         'Cache-Control' => $operation === 'delete' ? 'no-store' : 'max-age=60',
     ], '{"keys":[]}'));
-    $resolver = new class implements RemoteJoseHostResolverInterface {
+    $resolver = new class implements ContextAwareRemoteJoseHostResolverInterface {
         #[\Override]
-        public function resolve(string $hostname): array
+        public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array
         {
-            unset($hostname);
+            unset($hostname, $context);
 
             return ['8.8.8.8'];
         }
@@ -529,11 +531,11 @@ it('preserves cancellation during clock reads before returning cached JWKS', fun
     $client = $this->createMock(RemoteJoseTransportInterface::class);
     $client->expects($fresh ? $this->never() : $this->once())->method('sendRequestToApprovedPeers')
         ->willThrowException(new RuntimeException('Unavailable JWKS endpoint.'));
-    $resolver = new class implements RemoteJoseHostResolverInterface {
+    $resolver = new class implements ContextAwareRemoteJoseHostResolverInterface {
         #[\Override]
-        public function resolve(string $hostname): array
+        public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array
         {
-            unset($hostname);
+            unset($hostname, $context);
 
             return ['8.8.8.8'];
         }
@@ -577,7 +579,7 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
     $request = RequestContext::create($runtime);
     $context = new RunwireExecutionContext($runtime, $request);
     $cancelled = $cancelParent ? $request : RequestContext::create($runtime);
-    $resolver = new class($cancelled) implements RemoteJoseHostResolverInterface {
+    $resolver = new class($cancelled) implements ContextAwareRemoteJoseHostResolverInterface {
         public function __construct(private RequestContext $request) {}
 
         /**
@@ -585,9 +587,12 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
          * @throws \RuntimeException
          */
         #[\Override]
-        public function resolve(string $hostname): never
+        public function resolve(string $hostname, ?RunwireExecutionContext $context = null): never
         {
             unset($hostname);
+            if ($context === null) {
+                throw new RuntimeException('Borrowed DNS context was not forwarded.');
+            }
             $this->request->cancel(CancellationReason::HOST_CANCELLED);
             $this->request->cancellation->throwIfCancelled();
 
@@ -626,3 +631,37 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
     'parent discovery' => [true, true],
     'child discovery' => [false, true],
 ]);
+
+it('rejects non-contextual DNS before dispatch and never uses stale data for the policy denial', function () {
+    $runtime = RuntimeContext::standalone();
+    $request = RequestContext::create($runtime);
+    $context = new RunwireExecutionContext($runtime, $request);
+    $resolver = $this->createMock(RemoteJoseHostResolverInterface::class);
+    $resolver->expects($this->never())->method('resolve');
+    $transport = $this->createMock(RemoteJoseTransportInterface::class);
+    $transport->expects($this->never())->method('sendRequestToApprovedPeers');
+    $cache = $this->createMock(CacheInterface::class);
+    $cache->method('get')->willReturn([
+        'jwks' => ['keys' => []],
+        'freshUntil' => 999,
+        'staleUntil' => 1200,
+    ]);
+    $clock = new class implements ClockInterface {
+        #[\Override]
+        public function now(): DateTimeImmutable
+        {
+            return new DateTimeImmutable('@1000');
+        }
+    };
+    $remote = new RemoteJwks(
+        $transport,
+        new Psr17Factory(),
+        new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks'),
+        $cache,
+        $clock,
+        $resolver,
+    );
+
+    expect(fn () => $remote->load(context: $context))->toThrow(RemoteJosePolicyException::class)
+        ->and($request->completed())->toBeFalse();
+});
