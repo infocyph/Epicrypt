@@ -31,6 +31,9 @@ final class CertificateBench
 
     private Pkcs12 $pkcs12;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function setUp(): void
     {
         $this->exchange = KeyExchange::sodium();
@@ -38,6 +41,10 @@ final class CertificateBench
         $this->bob = KeyPairGenerator::sodium()->generate(asBase64Url: true);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchHkdfKeyExchange(): void
     {
@@ -50,23 +57,35 @@ final class CertificateBench
         openssl_x509_parse($this->certificate, false);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchOpenSslKeyGeneration(): void
     {
         KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUpPki')]
     public function benchPhpseclibCertificateInspect(): void
     {
         new CertificateInspector()->inspect($this->certificate);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUpPki')]
     public function benchPhpseclibPfxImport(): void
     {
         $this->pkcs12->import($this->pfx, 'benchmark-password');
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function setUpPki(): void
     {
         $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();

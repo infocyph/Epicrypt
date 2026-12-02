@@ -39,6 +39,14 @@ final class CryptoBench
         $this->signature = new Signature();
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\CryptoException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\SignatureException
+     */
     public function setUp(): void
     {
         $keyGenerator = new KeyMaterialGenerator();
@@ -80,7 +88,12 @@ final class CryptoBench
         }
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\CryptoException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('aeadAlgorithms')]
     public function benchAeadDecrypt(array $params): void
@@ -93,7 +106,13 @@ final class CryptoBench
         );
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\CryptoException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('aeadAlgorithms')]
     public function benchAeadEncrypt(array $params): void
@@ -106,36 +125,56 @@ final class CryptoBench
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\SignatureException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchDetachedSignatureSign(): void
     {
         $this->signature->sign($this->state['plaintext'], $this->state['signPrivateKey']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\SignatureException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchDetachedSignatureVerify(): void
     {
         $this->signature->verify($this->state['plaintext'], $this->state['detachedSignature'], $this->state['signPublicKey']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchMacGenerate(): void
     {
         $this->mac->generate($this->state['plaintext'], $this->state['macKey']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchMacVerify(): void
     {
         $this->mac->verify($this->state['plaintext'], $this->state['macValue'], $this->state['macKey']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchSecretBoxDecrypt(): void
     {
         $this->secretBoxCipher->decrypt($this->state['secretBoxCiphertext'], $this->state['secretBoxKey']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchSecretBoxEncrypt(): void
     {

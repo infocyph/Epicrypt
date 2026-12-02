@@ -268,4 +268,8 @@ TYPE-01/COMPAT-04: 46 explicit method-level exception annotations for already ex
 
 TYPE-01/COMPAT-04: 22 method-level exception annotations based on latest caller diagnostics; no endpoint error-policy changes or production execution changes.
 
+| B08ag | Certificate, crypto, data protection and generation benchmark exception contracts | Submitted; CI pending |
+
+TYPE-01/BENCH: 53 precise exception annotations mapped to existing benchmark methods and setup calls from run 46851380942. Attributes, timed operations and benchmark inputs unchanged.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

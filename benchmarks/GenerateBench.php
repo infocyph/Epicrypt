@@ -48,11 +48,17 @@ final class GenerateBench
         $this->nonce->generate();
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchRandomBytes32(): void
     {
         $this->random->bytes(32);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchRandomString40(): void
     {
         $this->random->string(40);
