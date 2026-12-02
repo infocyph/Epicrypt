@@ -36,7 +36,7 @@ final class CertificateChainVerifier
             throw new ConfigurationException('Certificate chain exceeds the intermediate certificate bound.');
         }
 
-        $this->assertCertificate($certificatePem, 'leaf certificate');
+        $certificatePem = $this->normalizeCertificate($certificatePem, 'leaf certificate');
         $seen = [];
         $trustBundle = $this->bundle($trustedCaCertificatesPem, 'trust anchor', $seen);
         $intermediateBundle = $this->bundle($intermediateCertificatesPem, 'intermediate certificate', $seen);
@@ -71,17 +71,29 @@ final class CertificateChainVerifier
     }
 
     /** @throws ConfigurationException */
-    private function assertCertificate(string $certificatePem, string $label): void
+    private function normalizeCertificate(string $certificatePem, string $label): string
     {
         if ($certificatePem === '' || strlen($certificatePem) > self::MAX_CERTIFICATE_BYTES) {
             throw new ConfigurationException(sprintf('Certificate chain %s is empty or exceeds the size bound.', $label));
         }
 
+        $pem = new PemNormalizer()->normalize($certificatePem);
+        if (preg_match('/\A-----BEGIN CERTIFICATE-----\n([A-Za-z0-9+\/=\s]+)-----END CERTIFICATE-----\n\z/D', $pem, $matches) !== 1) {
+            throw new ConfigurationException(sprintf('Certificate chain requires exactly one PEM %s.', $label));
+        }
+        $der = base64_decode($matches[1], true);
+        if ($der === false || $der === '') {
+            throw new ConfigurationException(sprintf('Certificate chain contains an invalid %s.', $label));
+        }
+        $normalized = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n";
+
         try {
-            X509::load($certificatePem);
+            X509::load($normalized);
         } catch (Throwable $exception) {
             throw new ConfigurationException(sprintf('Certificate chain contains an invalid %s.', $label), 0, $exception);
         }
+
+        return $normalized;
     }
 
     /**
@@ -93,8 +105,7 @@ final class CertificateChainVerifier
     {
         $bundle = '';
         foreach ($certificates as $certificate) {
-            $this->assertCertificate($certificate, $label);
-            $normalized = new PemNormalizer()->normalize($certificate);
+            $normalized = $this->normalizeCertificate($certificate, $label);
             $fingerprint = hash('sha256', $normalized);
             if (isset($seen[$fingerprint])) {
                 throw new ConfigurationException(sprintf('Certificate chain contains a duplicate %s.', $label));
@@ -106,10 +117,14 @@ final class CertificateChainVerifier
         return $bundle;
     }
 
+    /** @throws ConfigurationException */
     private function removeTempFile(string $path): void
     {
         if (is_file($path) && !unlink($path)) {
             clearstatcache(true, $path);
+            if (is_file($path)) {
+                throw new ConfigurationException('Unable to remove certificate chain staging file.');
+            }
         }
     }
 

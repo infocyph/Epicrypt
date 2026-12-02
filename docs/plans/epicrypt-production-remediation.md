@@ -384,4 +384,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Isolated Linux namespace with no external route, approved globally formatted IPv4/IPv6 loopback-interface addresses and a separate private listener; OS hostname resolution deliberately points to private listener. Test actual HTTPS authority, original TLS hostname, re-resolution and mixed-answer denial, redirect denial, unapproved literal, body bound and proxy environment. Independent server logs must show three approved IPv4 requests, one approved IPv6 request and zero private requests. No external destination contacted. Real mid-transfer cancellation evidence still outstanding; borrowed-context checkpoints covered separately.
 
+| B03b | Reproduce original encrypted-key direct-CA fixture and harden individual certificate boundary | Submitted; CI pending |
+
+- Original consumer workload at c5c5efa qa/workloads/ecosystem-contracts.php:156 uses encrypted RSA CA/leaf and directly trusted root. Add same positive chain and foreign-root/wrong-purpose negative controls. Reject multiple PEM blocks hidden inside one trust/leaf input, canonicalize before duplicate fingerprinting, surface cleanup failures; retain portable parser and native boolean/operational return semantics. No actual private keys written by verifier. Staging-failure and expiry/tamper evidence still pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

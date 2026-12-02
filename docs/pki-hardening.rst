@@ -65,7 +65,10 @@ follows AIA URLs or mutates a process-global trust registry.
 
 Each certificate is bounded and parsed before OpenSSL verification. Trust
 anchors and intermediates are count-bounded, duplicate intermediate/anchor
-entries are rejected, and at most one temporary trust bundle plus one temporary
+entries are rejected after canonical PEM encoding; a single array entry must
+contain exactly one certificate, not a concatenated bundle. A trust or
+intermediate file that cannot be cleaned up produces an operational error.
+At most one temporary trust bundle plus one temporary
 intermediate bundle is created. Temporary bundles are created with restrictive
 permissions where supported and are removed in ``finally``.
 
