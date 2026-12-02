@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Integration;
+
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Crypto\SecretStream;
 use Infocyph\Epicrypt\DataProtection\FileProtector;
@@ -11,6 +14,8 @@ use Infocyph\Epicrypt\Integrity\IntegrityAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
+use InvalidArgumentException;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Psr\Clock\ClockInterface;
@@ -27,6 +32,8 @@ use Infocyph\Runwire\RuntimeCapabilities;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
+use RuntimeException;
+use WeakReference;
 
 it('uses only borrowed runtime objects and supports checkpoints without a scheduler', function () {
     $runtime = RuntimeContext::standalone();
@@ -47,7 +54,7 @@ it('rejects missing lifecycle integrity, wrong PID, invalid intervals, and repla
 
     $otherRuntime = RuntimeContext::fromCapabilities($runtime->capabilities, 'standalone', pid: getmypid() + 1);
     expect(fn () => new RunwireExecutionContext($otherRuntime))->toThrow(LogicException::class);
-    expect(fn () => new RunwireExecutionContext($runtime, RequestContext::standalone()))
+    expect(fn () => new RunwireExecutionContext($runtime, RequestContext::create(RuntimeContext::standalone())))
         ->toThrow(LogicException::class);
 });
 
@@ -520,6 +527,7 @@ it('preserves cancellation during clock reads before returning cached JWKS', fun
     $client->expects($fresh ? $this->never() : $this->once())->method('sendRequestToApprovedPeers')
         ->willThrowException(new RuntimeException('Unavailable JWKS endpoint.'));
     $resolver = new class implements RemoteJoseHostResolverInterface {
+        #[\Override]
         public function resolve(string $hostname): array
         {
             unset($hostname);
@@ -585,6 +593,7 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
     $client = $this->createMock(RemoteJoseTransportInterface::class);
     $client->expects($this->never())->method('sendRequestToApprovedPeers');
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@1000');

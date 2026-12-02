@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 
 it('enforces status, time, purpose, algorithm, and issuer for every resolution', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@2000');

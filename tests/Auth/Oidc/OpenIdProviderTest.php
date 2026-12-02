@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\Oidc;
+
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCode;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenIssue;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationServerMetadata;

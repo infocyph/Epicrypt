@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Documentation;
+
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenManager;
@@ -16,6 +18,7 @@ use Infocyph\Epicrypt\Token\Jwt\AsymmetricJwt;
 use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
+use RuntimeException;
 
 it('executes the documented OAuth access and refresh token lifecycle', function () {
     $issuerUrl = 'https://auth.example.com';

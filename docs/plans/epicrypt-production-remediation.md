@@ -190,4 +190,6 @@ Intermediate [46843057778](https://github.com/infocyph/Epicrypt/actions/runs/468
 
 | B08n | Add 21 missing Override attributes to verified fixture implementations (clock, store, resolver, cache, replay and subject contracts); no changes to fixture logic | Submitted; CI pending; remaining three overrides grouped with next test correction |
 
+| B08o | Resolve remaining fixture overrides, internal namespace/access, native false returns and explicit closure result types (24 prior findings); use public Runwire RequestContext::create for mismatched-runtime test; preserve negative controls and clean temporary fixture | Submitted; CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

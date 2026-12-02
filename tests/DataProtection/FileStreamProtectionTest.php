@@ -61,6 +61,10 @@ it('roundtrips FileProtector through caller-owned streams without Pathwise state
 
 it('decrypts the frozen Epicrypt 2.x protected-file fixture', function () {
     $fixture = base64_decode(EPICRYPT_V2_FILE_FIXTURE, true);
+    if ($fixture === false) {
+        throw new RuntimeException('Invalid frozen-file fixture encoding.');
+    }
+
     expect(hash('sha256', $fixture))->toBe('92e26afe6c140fc4c605022a59e67a8328e894219afddd91091a80e2b942e275');
 
     $input = fopen('php://temp', 'w+b');
