@@ -105,4 +105,21 @@ Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), al
 
 Verified baseline [run 46835903556](https://github.com/infocyph/Epicrypt/actions/runs/46835903556), head 8169c33: PHP 8.5 PHPStan 353 (-118), Psalm 1495 (-104); six QA jobs fail on Pint only in host-workload.php, RemoteJwks.php, RemoteJoseResource.php. Inspected QA reports Pest, Rector, PHPCS, Deptrac, syntax and normalization passing. Documentation passed. Release processor successfully formatted these three files but the committed source differs; use its exact formatting. EXEC-02/FLOW-02: preserve runtime logic and formatter configuration; require new-head verification.
 
+| B11b | Temporarily stage expensive certification jobs on remediation PR #35; keep mandatory quality, security, and interoperability jobs active | Submitted; temporary deferral is NOT a release pass; restore before merge |
+
+## Temporary CI execution policy — B11b (2026-12-02)
+
+Maintainer requested deferral of expensive workers until QA, analysis and other mandatory checks pass. Only pull requests with head `feature/epicrypt-production-remediation` are affected. Main branch, scheduled checks, unrelated PRs and tag-release routing remain unchanged. No test assertions, analyzer rules, benchmark thresholds or security policy are modified.
+
+Deferred (13 matrix jobs expected):
+
+- [ ] Restore PHPForge `run_benchmark` (3 PHP versions). Remove the temporary input and comment.
+- [ ] Restore `release-candidate-acceptance` (1 job). Remove its temporary head-ref condition. Known unresolved processor/guard acceptance failure; it must run again.
+- [ ] Restore `docker-host-acceptance` (8 matrix jobs). Remove its temporary head-ref condition. Existing >5% trial-spread failure remains unresolved; keep budgets unchanged.
+- [ ] Restore `auth-performance` (1 job). Remove its temporary head-ref condition.
+
+Keep active: QA for PHP 8.4/8.5/8.6 with both dependency modes, dedicated PHPStan/Psalm and Composer audit, clean install, documentation, production-only extension checks, persistent Runwire host tests, independent JOSE and OAuth/OIDC interoperability, Windows file publication, modern libsodium AEGIS, all security-critical mutation shards, and existing report generation. No reduction in mandatory PHP matrix or fail-on-skipped-test policy. Prior superseded runs may be cancelled by concurrency; do not confuse cancelled/skipped results with passes.
+
+Resume criteria: exact-head mandatory QA and analysis all green with zero diagnostics; all other active required checks successful. Then restore ALL four deferred entries in a dedicated commit, run the full matrix on the restored head, investigate any residual failures, and require successful release certification before marking B11/B13 complete or approving merge/release. If a subsequent source change invalidates evidence, rerun on the new head. Keep PR draft until certification. This is a temporary development-stage optimization, not a permanent reduction in release requirements.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
