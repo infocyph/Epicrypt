@@ -70,6 +70,27 @@ final class CertificateChainVerifier
         }
     }
 
+    /**
+     * @param list<string> $certificates
+     * @param array<string, true> $seen
+     * @throws ConfigurationException
+     */
+    private function bundle(array $certificates, string $label, array &$seen): string
+    {
+        $bundle = '';
+        foreach ($certificates as $certificate) {
+            $normalized = $this->normalizeCertificate($certificate, $label);
+            $fingerprint = hash('sha256', $normalized);
+            if (isset($seen[$fingerprint])) {
+                throw new ConfigurationException(sprintf('Certificate chain contains a duplicate %s.', $label));
+            }
+            $seen[$fingerprint] = true;
+            $bundle .= $normalized;
+        }
+
+        return $bundle;
+    }
+
     /** @throws ConfigurationException */
     private function normalizeCertificate(string $certificatePem, string $label): string
     {
@@ -94,27 +115,6 @@ final class CertificateChainVerifier
         }
 
         return $normalized;
-    }
-
-    /**
-     * @param list<string> $certificates
-     * @param array<string, true> $seen
-     * @throws ConfigurationException
-     */
-    private function bundle(array $certificates, string $label, array &$seen): string
-    {
-        $bundle = '';
-        foreach ($certificates as $certificate) {
-            $normalized = $this->normalizeCertificate($certificate, $label);
-            $fingerprint = hash('sha256', $normalized);
-            if (isset($seen[$fingerprint])) {
-                throw new ConfigurationException(sprintf('Certificate chain contains a duplicate %s.', $label));
-            }
-            $seen[$fingerprint] = true;
-            $bundle .= $normalized;
-        }
-
-        return $bundle;
     }
 
     /** @throws ConfigurationException */

@@ -36,7 +36,7 @@ if ($mode === 'staging') {
             throw $exception;
         }
     }
-    echo "Intermediate staging failure rejected.\n";
+    fwrite(STDOUT, "Intermediate staging failure rejected.\n");
 } elseif ($mode === 'verify') {
     if (!$verifier->verify($leaf, [$root]) || $verifier->verify(pkiReadFixture('expired.pem'), [$root])) {
         throw new RuntimeException('PKI positive or expired chain control failed.');
@@ -53,7 +53,7 @@ if ($mode === 'staging') {
     if ($verifier->verify($pem, [$root])) {
         throw new RuntimeException('Tampered certificate signature was accepted.');
     }
-    echo "Valid, expired and tampered chain controls passed.\n";
+    fwrite(STDOUT, "Valid, expired and tampered chain controls passed.\n");
 } else {
     throw new RuntimeException('Unknown PKI fixture mode.');
 }

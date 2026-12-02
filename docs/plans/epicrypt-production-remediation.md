@@ -399,4 +399,6 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 | B11e | Reconcile second-stage processor inference for internal binary keys and stream contracts; original guard semantics retained at public entry points | Submitted; exact-head CI pending |
 
+| B03d | Record real OpenSSL positive expiry tamper and partial-write controls passed in job 143401578949; correct PKI member ordering and smoke output style | Submitted; exact-head CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
