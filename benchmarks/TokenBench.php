@@ -56,6 +56,7 @@ final class TokenBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      */
     public function setUp(): void
     {
@@ -122,6 +123,7 @@ final class TokenBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('asymmetricAlgorithms')]
@@ -133,6 +135,7 @@ final class TokenBench
     /**
      * @param array{algorithm: string} $params
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('asymmetricAlgorithms')]
@@ -194,6 +197,7 @@ final class TokenBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function prepareAsymmetric(
         AsymmetricJwtAlgorithm $algorithm,

@@ -37,6 +37,9 @@ final class JoseBench
     /** @var array<string, Jws> */
     private array $jwsVerifiers = [];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function setUp(): void
     {
         $this->prepareJws();
@@ -111,6 +114,8 @@ final class JoseBench
 
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     private function prepareJwe(): void
     {
@@ -140,6 +145,8 @@ final class JoseBench
 
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
      */
     private function prepareJws(): void
     {

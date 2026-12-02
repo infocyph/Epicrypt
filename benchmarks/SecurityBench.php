@@ -67,6 +67,10 @@ final class SecurityBench
         $this->state['actionTokenValue'] = $this->actionToken->issue('bench-user', 'delete-account');
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchActionTokenVerify(): void
     {
@@ -104,12 +108,20 @@ final class SecurityBench
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchPasswordResetVerify(): void
     {
         $this->passwordResetToken->verify($this->state['passwordResetTokenValue'], 'bench-user');
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchRememberTokenVerify(): void
     {

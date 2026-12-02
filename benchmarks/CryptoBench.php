@@ -46,6 +46,7 @@ final class CryptoBench
      * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Crypto\SignatureException
+     * @throws \InvalidArgumentException
      */
     public function setUp(): void
     {
@@ -112,6 +113,7 @@ final class CryptoBench
      * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
      * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
      * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException
+     * @throws \InvalidArgumentException
      */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('aeadAlgorithms')]
@@ -174,6 +176,7 @@ final class CryptoBench
     /**
      * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
      * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException
+     * @throws \InvalidArgumentException
      */
     #[Bench\BeforeMethods('setUp')]
     public function benchSecretBoxEncrypt(): void

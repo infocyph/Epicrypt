@@ -38,11 +38,17 @@ final class GenerateBench
         $this->keyMaterial = $services['keyMaterial'];
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchKeyMaterialGenerate(): void
     {
         $this->keyMaterial->generate(32);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchNonceGenerate(): void
     {
         $this->nonce->generate();
@@ -64,6 +70,9 @@ final class GenerateBench
         $this->random->string(40);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchSaltGenerate(): void
     {
         $this->salt->generate();

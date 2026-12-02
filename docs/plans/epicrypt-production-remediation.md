@@ -300,4 +300,8 @@ TYPE-01: retain native success/failure checks, require non-empty successful expo
 
 TYPE-01: 21 explicit propagated exception annotations, covering existing signing and key resolution failure paths; executable source unchanged.
 
+| B08ao | Reconcile benchmark caller propagation | Submitted; CI pending |
+
+TYPE-01/BENCH: 21 distinct exception annotations from run 46853122315; benchmark inputs, attributes and timed operations unchanged.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
