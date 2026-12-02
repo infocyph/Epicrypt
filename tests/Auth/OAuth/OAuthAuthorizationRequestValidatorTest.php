@@ -31,6 +31,9 @@ function authorizationClient(array $audiences = ['orders-api']): OAuthClient
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function authorizationValidator(?OAuthAuthorizationAudienceResolverInterface $resolver = null): OAuthAuthorizationRequestValidator
 {
     $store = new InMemoryOAuthClientStore([authorizationClient()]);

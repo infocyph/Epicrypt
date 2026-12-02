@@ -61,6 +61,7 @@ use Psr\Clock\ClockInterface;
  * }
  * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ * @throws \InvalidArgumentException
  */
 function phaseEFixture(): array
 {

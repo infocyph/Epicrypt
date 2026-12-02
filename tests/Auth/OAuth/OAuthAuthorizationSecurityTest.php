@@ -20,6 +20,7 @@ use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 /**
  * @param list<string> $redirectUris
  * @param list<OAuthGrantType> $grantTypes
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  */
 function phaseDSecurityClient(
     bool $enabled = true,
@@ -142,6 +143,10 @@ it('rejects duplicate singleton parameters without redirecting', function () {
 
 it('contains audience resolver failures within an already validated redirect', function () {
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
+        /**
+         * @throws \LogicException
+         * @throws \RuntimeException
+         */
         #[\Override]
         public function resolve(OAuthClient $client, array $scopes): never
         {

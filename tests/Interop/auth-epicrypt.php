@@ -75,6 +75,7 @@ function readAuthDocument(string $path): array
  * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
  * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
  * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
  */
 function produceAuthFixtures(): array
 {

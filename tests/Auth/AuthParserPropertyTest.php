@@ -65,6 +65,7 @@ function runAuthParserBoundary(Closure $operation): void
  * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
  * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ * @throws \InvalidArgumentException
  */
 function authParserFixture(): array
 {

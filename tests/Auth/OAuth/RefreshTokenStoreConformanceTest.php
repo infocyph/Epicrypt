@@ -10,6 +10,9 @@ use Infocyph\Epicrypt\Tests\Support\RefreshTokenStoreConformance;
 
 it('passes the reusable OAuth refresh-token storage conformance suite', function () {
     $suite = new class extends RefreshTokenStoreConformance {
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         protected function newStore(): RefreshTokenStoreInterface
         {

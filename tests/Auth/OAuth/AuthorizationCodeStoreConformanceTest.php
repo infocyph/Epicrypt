@@ -10,6 +10,9 @@ use Infocyph\Epicrypt\Tests\Support\InMemoryAuthorizationCodeStore;
 
 it('passes the reusable authorization-code storage conformance suite', function () {
     $suite = new class extends AuthorizationCodeStoreConformance {
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         protected function newStore(): AuthorizationCodeStoreInterface
         {

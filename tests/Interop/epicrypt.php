@@ -194,6 +194,8 @@ function produceFixtures(): array
 /**
  * @param array<string, mixed> $fixtures
  * @param array<string, mixed> $candidate
+ * @throws \RuntimeException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  */
 function assertInteroperable(array $fixtures, array $candidate): void
 {

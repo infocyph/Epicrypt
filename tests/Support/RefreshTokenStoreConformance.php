@@ -14,6 +14,9 @@ abstract class RefreshTokenStoreConformance
 {
     abstract protected function newStore(): RefreshTokenStoreInterface;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     final public function assertConforms(): void
     {
         $this->assertCreationAndConflict();
@@ -23,6 +26,9 @@ abstract class RefreshTokenStoreConformance
         $this->assertExactReplacementState();
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertCreationAndConflict(): void
     {
         $store = $this->newStore();
@@ -40,6 +46,9 @@ abstract class RefreshTokenStoreConformance
         Assert::assertSame(RefreshTokenRotationStatus::ROTATED, $store->rotate($current, $successor, 'client', str_repeat('A', 43), 1_700_000_100));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertAtomicRotationAndReuse(): void
     {
         $store = $this->newStore();
@@ -76,6 +85,9 @@ abstract class RefreshTokenStoreConformance
         Assert::assertSame(['read'], $narrowed->grant->scopes);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertExpirationAndRevocation(): void
     {
         $idleStore = $this->newStore();

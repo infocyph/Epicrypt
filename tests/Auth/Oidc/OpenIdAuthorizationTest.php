@@ -37,6 +37,9 @@ function oidcPhaseFClient(): OAuthClient
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oidcPhaseFValidator(): OpenIdAuthorizationRequestValidator
 {
     return new OpenIdAuthorizationRequestValidator(

@@ -316,4 +316,8 @@ COMPAT-04: identify 16 public exception types as API. Existing non-final excepti
 
 TYPE-01/SEC: preserve optional nbf semantics including rejection of explicit null, verify exact payload part counts, use explicit timing arithmetic and reject invalid cache key types instead of narrowing the PSR interface. Existing workload checks retained.
 
+| B08as | Remaining authentication and conformance test-helper failure propagation | Submitted; CI pending |
+
+TYPE-01/TEST: 20 explicit annotations on named helpers and overrides based on run 46853122315. Preserve conformance assertions and fixture execution.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
