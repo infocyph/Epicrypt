@@ -421,4 +421,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46873584088: independent HTTPS job 143433850568 passed with IPv4/IPv6, TLS and zero private dispatch; QA 6/6 passed. PHPStan 1 and Psalm 4 taint reports; PHPForge processor inferred resource despite runtime mixed guard. Explicit mixed contract and non-empty origin-form; restrict path/query to RFC 3986 characters and complete percent triplets, reject network-path and ambiguous path delimiters. Narrow Psalm taint escape contracts describe only validated origin-form and DNS pin values; no raw URI declassification, global suppression, sink suppression or configuration change. Retain exact pre-request kernel peer comparison and isolated network regression. Independent active cancellation remains open.
 
+| B02i | Independent origin-form and mid-transfer borrowed deadline regression | Submitted; hosted verification pending |
+
+- Extend isolated HTTPS fixture with exact percent-encoded query positive control, ambiguous network-path denial, and active Runwire request deadline: server starts sending, waits seven seconds before completion; caller must receive CancelledException within five seconds, without completing caller-owned request. Ten-second transport timeout ensures cancellation is independent of transport timeout. Require exact independent listener logs, five approved IPv4 requests, one IPv6 request and zero private dispatch.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

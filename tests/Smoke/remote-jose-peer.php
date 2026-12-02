@@ -6,10 +6,15 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
+use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Token\Jwt\CurlRemoteJoseTransport;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
+use Infocyph\Runwire\Exception\CancelledException;
+use Infocyph\Runwire\RequestContext;
+use Infocyph\Runwire\Runtime\RequestExecutionPolicy;
+use Infocyph\Runwire\RuntimeContext;
 use Nyholm\Psr7\Factory\Psr17Factory;
 
 if (gethostbyname('issuer.example') !== '127.0.0.2') {
@@ -93,4 +98,34 @@ if ($remote->load(true) !== ['keys' => []]) {
     throw new RuntimeException('Approved IPv6 positive control failed.');
 }
 
-fwrite(STDOUT, "Approved peer and TLS regression passed.\n");
+$resolver->answers = ['8.8.8.8'];
+$query = new RemoteJwks($transport, $factory, new RemoteJwksConfiguration($issuer, $issuer . '/jwks?key=a%2Fb&version=1'), hostResolver: $resolver);
+if ($query->load() !== ['keys' => []]) {
+    throw new RuntimeException('Approved origin-form query positive control failed.');
+}
+
+try {
+    $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $issuer . '//other.example/jwks'), ['8.8.8.8']);
+    throw new RuntimeException('Ambiguous network-path request target was accepted.');
+} catch (RemoteJosePolicyException) {
+}
+
+$slowTransport = new CurlRemoteJoseTransport($factory, $factory, maximumResponseBytes: 1024, timeoutMilliseconds: 10_000);
+$slow = new RemoteJwks($slowTransport, $factory, new RemoteJwksConfiguration($issuer, $issuer . '/slow'), hostResolver: $resolver);
+$runtime = RuntimeContext::standalone();
+$request = RequestContext::create($runtime, new RequestExecutionPolicy(maxExecutionSeconds: 1.5));
+$context = new RunwireExecutionContext($runtime, $request);
+$started = microtime(true);
+try {
+    $slow->load(context: $context);
+    throw new RuntimeException('Borrowed deadline was not enforced during transfer.');
+} catch (CancelledException) {
+    if (!$request->cancelled() || microtime(true) - $started >= 5.0) {
+        throw new RuntimeException('Borrowed deadline did not interrupt the active transfer.');
+    }
+}
+if ($request->completed()) {
+    throw new RuntimeException('Remote JOSE completed a caller-owned request.');
+}
+
+fwrite(STDOUT, "Approved peer, TLS and active deadline regression passed.\n");

@@ -3,6 +3,7 @@ import http.server
 import socket
 import ssl
 import sys
+import time
 
 address, certificate, key = sys.argv[1:4]
 
@@ -21,7 +22,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/jwk-set+json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if self.path == "/slow":
+            self.wfile.write(body[:1])
+            self.wfile.flush()
+            time.sleep(7)
+            try:
+                self.wfile.write(body[1:])
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
+                pass
+        else:
+            self.wfile.write(body)
 
     def log_message(self, format, *args):
         pass

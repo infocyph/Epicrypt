@@ -333,10 +333,12 @@ jobs:
             HTTPS_PROXY=https://127.0.0.2:19443 https_proxy=https://127.0.0.2:19443 NO_PROXY= no_proxy= \
             php -d "curl.cainfo=$work/cert.pem" tests/Smoke/remote-jose-peer.php
           cat "$work/"*.log
-          test "$(grep -c '^request ' "$work/public4.log")" = 3
+          test "$(grep -c '^request ' "$work/public4.log")" = 5
           test "$(grep -c '^request ' "$work/public6.log")" = 1
           if grep -q '^request ' "$work/private.log"; then exit 1; fi
           grep -Fxq 'request 8.8.8.8 issuer.example:19443 /jwks' "$work/public4.log"
+          grep -Fxq 'request 8.8.8.8 issuer.example:19443 /jwks?key=a%2Fb&version=1' "$work/public4.log"
+          grep -Fxq 'request 8.8.8.8 issuer.example:19443 /slow' "$work/public4.log"
           grep -Fxq 'request 2606:4700:4700::1111 issuer.example:19443 /jwks' "$work/public6.log"
 
   jose-interoperability:
