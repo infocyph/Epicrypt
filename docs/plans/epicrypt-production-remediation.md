@@ -122,4 +122,8 @@ Keep active: QA for PHP 8.4/8.5/8.6 with both dependency modes, dedicated PHPSta
 
 Resume criteria: exact-head mandatory QA and analysis all green with zero diagnostics; all other active required checks successful. Then restore ALL four deferred entries in a dedicated commit, run the full matrix on the restored head, investigate any residual failures, and require successful release certification before marking B11/B13 complete or approving merge/release. If a subsequent source change invalidates evidence, rerun on the new head. Keep PR draft until certification. This is a temporary development-stage optimization, not a permanent reduction in release requirements.
 
+| B07c | PKCS12 fixture tuple shape and native certificate/key/export checks; file-stream fixture allocation guards; target 51 of the 52 PHPStan diagnostics across the two files at 8169c33 | Submitted; exact reduction and QA pending; existing frozen-fixture assertion retained |
+
+TYPE-01: accurately type fixture data and validate native false/error values before consumption. COMPAT-04: PHPDoc narrows actual return tuple; FLOW-02: retain interoperability, negative-case and frozen-format assertions. No production API or detector changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

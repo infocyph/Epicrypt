@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Certificate\OpenSSL\CertificateBuilder;
 use Infocyph\Epicrypt\Certificate\Pkcs12;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 
+/** @return array{array{private: string, public: string}, string} */
 function pfxFixture(string $commonName = 'pfx.example.test', ?CertificateOptions $options = null): array
 {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
@@ -59,6 +60,9 @@ it('imports OpenSSL generated PKCS12 containers', function () {
     $private = openssl_pkey_get_private($pair['private']);
     expect($resource)->not->toBeFalse()
         ->and($private)->not->toBeFalse();
+    if ($resource === false || $private === false) {
+        throw new RuntimeException('Unable to load native PKCS12 fixture inputs.');
+    }
 
     $bundle = '';
     expect(openssl_pkcs12_export(
@@ -69,6 +73,9 @@ it('imports OpenSSL generated PKCS12 containers', function () {
         ['friendly_name' => 'openssl-interoperability'],
     ))->toBeTrue();
 
+    if (!is_string($bundle) || $bundle === '') {
+        throw new RuntimeException('Native PKCS12 export did not produce a container.');
+    }
     $imported = new Pkcs12()->import($bundle, 'interop-password');
     expect(new CertificateKeyMatcher()->privateKeyMatches($imported['certificate'], $imported['private_key']))
         ->toBeTrue();

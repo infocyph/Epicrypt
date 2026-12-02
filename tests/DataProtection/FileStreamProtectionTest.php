@@ -15,6 +15,9 @@ it('roundtrips SecretStream directly through caller-owned PHP streams', function
     $input = fopen('php://temp', 'w+b');
     $encrypted = fopen('php://temp', 'w+b');
     $output = fopen('php://temp', 'w+b');
+    if ($input === false || $encrypted === false || $output === false) {
+        throw new RuntimeException('Unable to allocate stream protection fixtures.');
+    }
 
     fwrite($input, $plaintext);
     rewind($input);
@@ -36,6 +39,9 @@ it('roundtrips FileProtector through caller-owned streams without Pathwise state
     $input = fopen('php://temp', 'w+b');
     $encrypted = fopen('php://temp', 'w+b');
     $output = fopen('php://temp', 'w+b');
+    if ($input === false || $encrypted === false || $output === false) {
+        throw new RuntimeException('Unable to allocate stream protection fixtures.');
+    }
     fwrite($input, $plaintext);
     rewind($input);
 
@@ -60,6 +66,9 @@ it('decrypts the frozen Epicrypt 2.x protected-file fixture', function () {
 
     $input = fopen('php://temp', 'w+b');
     $output = fopen('php://temp', 'w+b');
+    if ($input === false || $output === false) {
+        throw new RuntimeException('Unable to allocate frozen-file fixture streams.');
+    }
     fwrite($input, $fixture);
     rewind($input);
 
