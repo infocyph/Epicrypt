@@ -30,7 +30,7 @@ jobs:
       fail_on_skipped_tests: true
       integration_services: '[]'
       service_topologies: '{}'
-      php_extensions: "filter, hash, json, openssl, sodium, tokenizer"
+      php_extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
     permissions:
       security-events: write
       actions: read
@@ -48,7 +48,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -124,7 +124,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
       - name: Install fixture dependencies
@@ -209,7 +209,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "${{ matrix.php }}"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -236,7 +236,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -275,7 +275,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -314,7 +314,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -339,7 +339,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer, fileinfo"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer, fileinfo"
           coverage: none
           tools: composer:v2
         env:
@@ -373,7 +373,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -447,7 +447,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "filter, hash, json, openssl, sodium, tokenizer"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: pcov
           tools: composer:v2
         env:

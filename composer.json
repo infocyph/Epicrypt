@@ -27,6 +27,7 @@
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
+        "ext-curl": "*",
         "ext-tokenizer": "*",
         "infocyph/pathwise": "^4.3",
         "infocyph/phpforge": "dev-main@dev",
@@ -35,6 +36,7 @@
         "php-http/mock-client": "^1.6.1"
     },
     "suggest": {
+        "ext-curl": "Optional approved-peer remote JOSE transport (libcurl 7.85 or later).",
         "infocyph/runwire": "^4.0.1: Optional borrowed runtime cancellation and coroutine checkpoints for stream and remote JOSE operations."
     },
     "minimum-stability": "stable",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -24,6 +25,7 @@ interface RemoteJoseTransportInterface
      * @param non-empty-list<string> $approvedPeers Exact validated addresses for this request.
      * @throws RemoteJosePolicyException For a destination or peer identity denial.
      * @throws ClientExceptionInterface For an ordinary HTTP transport failure.
+     * @throws KeyResolutionException For an ordinary bounded resource transfer failure.
      * @throws CancelledException When borrowed execution is cancelled.
      */
     public function sendRequestToApprovedPeers(

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt\Support;
 
+use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
+
 /** @internal Shared public-unicast destination policy for remote JOSE resources. */
 final class PublicUnicastAddress
 {
@@ -31,5 +33,37 @@ final class PublicUnicastAddress
         return strlen($packed) === 4
             && filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === $address
             && (ord($packed[0]) < 224 || ord($packed[0]) > 239);
+    }
+
+    /**
+     * @param array<array-key, mixed> $addresses Untrusted runtime resolver output.
+     * @return non-empty-list<string>
+     * @throws RemoteJosePolicyException
+     */
+    public static function validatePeers(array $addresses): array
+    {
+        if ($addresses === [] || count($addresses) > 64 || !array_is_list($addresses)) {
+            throw new RemoteJosePolicyException('Remote JOSE host did not resolve to an allowed address list.');
+        }
+        foreach ($addresses as $address) {
+            if (!is_string($address) || !PublicUnicastAddress::allows($address)) {
+                throw new RemoteJosePolicyException('Remote JOSE host resolved to a disallowed address.');
+            }
+        }
+
+        return $addresses;
+    }
+
+    /** Return an equivalent packed representation for IPv4 and mapped IPv6 peers. */
+    public static function canonical(string $address): ?string
+    {
+        $packed = inet_pton($address);
+        if ($packed === false) {
+            return null;
+        }
+
+        return strlen($packed) === 16 && substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff"
+            ? substr($packed, 12)
+            : $packed;
     }
 }

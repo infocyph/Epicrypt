@@ -376,4 +376,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed Runwire 4.0.1 DialOptions, OutboundAddressPolicy, Http1OutboundClient and dispatcher: public-range checks are insufficient to authorize a previously approved set unless the dialer itself is constrained. Select optional PHP 8.4/libcurl transport using CURLOPT_RESOLVE plus CURLOPT_PREREQFUNCTION (before HTTP request transmission), no independent DNS, redirects or proxies, original TLS identity. See https://www.php.net/manual/en/curl.constants.php and https://curl.se/libcurl/c/CURLOPT_PREREQFUNCTION.html. Do not require curl for core crypto. Add DNS answer count bound and align IPv6 transition rejection with Runwire; positive and independent socket tests still required in B02.
 
+| B02b | Add optional concrete libcurl approved-peer transport | Submitted; independent socket proof pending |
+
+- Use fresh connections, CURLOPT_RESOLVE for exact DNS authorization, CURLOPT_PREREQFUNCTION for actual connected address and port before HTTP bytes, TLS verification, no proxy/redirect/reuse, bounded header/body/timeout, cancellation checks and fixed GET behavior. Share public-peer validation with resource boundary. New adapter is optional synchronous infrastructure, with curl in development/suggest only; core production extensions unchanged. It does not claim asynchronous Runwire behavior. Independent network evidence and analyzer/release acceptance remain mandatory.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -75,25 +75,6 @@ final readonly class RemoteJoseResource
     }
 
     /**
-     * @param array<array-key, mixed> $addresses Untrusted runtime resolver output.
-     * @return non-empty-list<string>
-     * @throws RemoteJosePolicyException
-     */
-    private static function validatePeers(array $addresses): array
-    {
-        if ($addresses === [] || count($addresses) > 64 || !array_is_list($addresses)) {
-            throw new RemoteJosePolicyException('Remote JOSE host did not resolve to an allowed address list.');
-        }
-        foreach ($addresses as $address) {
-            if (!is_string($address) || !PublicUnicastAddress::allows($address)) {
-                throw new RemoteJosePolicyException('Remote JOSE host resolved to a disallowed address.');
-            }
-        }
-
-        return $addresses;
-    }
-
-    /**
      * @return non-empty-list<string>
      * @throws RemoteJosePolicyException
      * @throws KeyResolutionException
@@ -117,7 +98,7 @@ final readonly class RemoteJoseResource
             throw new KeyResolutionException('Remote JOSE host resolution failed.', 0, $exception);
         }
 
-        return self::validatePeers($addresses);
+        return PublicUnicastAddress::validatePeers($addresses);
     }
 
     /** @return array{maxAge: int|null, noStore: bool, noCache: bool} */

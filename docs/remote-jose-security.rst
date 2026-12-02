@@ -108,3 +108,19 @@ transport trust guarantees; otherwise isolate the caller-provided cache. Cache
 lookup, write and invalidation failures propagate as key-resolution errors,
 not successful stale JWKS decisions. Stale fallback is limited to fetch failures
 within the configured stale window.
+
+Optional concrete transport
+---------------------------
+
+For synchronous hosts, install the PHP curl extension with libcurl 7.85 or
+later and pass a ``CurlRemoteJoseTransport`` to ``RemoteJwks``. It accepts a
+PSR-17 response factory and stream factory (the same factory may implement
+both). The original authority and TLS name are retained, and the exact
+numeric peer is checked before the HTTP request is sent. Redirects, proxies
+and connection reuse are disabled. Response and header sizes and total
+transfer time are bounded. Curl is not a required core extension. This
+adapter is synchronous; borrowed execution is checked before, during and
+after transfer, but it does not provide a nonblocking Runwire HTTP client.
+Set the transport's maximum response size to match the remote configuration
+if using a non-default bound. Hosts requiring asynchronous execution should
+provide their own verified transport implementing the same interface.
