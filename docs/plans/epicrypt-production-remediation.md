@@ -473,4 +473,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed OAuthClientAuthenticator, OAuthClientAssertionValidator, OAuthClientStoreInterface, OAuthClientSecret, OAuthClient, OAuthResourceAccessTokenValidator, OAuthDpopValidator and PasswordHasher. The OAuth client-secret verifier bypassed PasswordHasher's existing bcrypt length guard: reject over-72-byte inputs for imported bcrypt hashes to prevent suffix-truncation equivalence; Argon2id policy unchanged. Reject empty, oversized or control-containing client IDs before storage lookup, and fail closed if a host adapter returns a record with a different case-sensitive ID. Regression tests verify valid credentials, rejected suffix, malformed IDs without I/O, and mismatched store identity. No blanket analyzer suppression or threshold changes.
 
+| B09a6 | Separate credential binding validation from authoritative consumption | Submitted; hosted verification pending |
+
+- Run 46879580615 PHP 8.5 analysis still reported complexity 13 after the first matching helper extraction. Separate public credential binding validation from private atomic consumption, preserving all statuses and time checks. Independent HTTPS passed. Two existing transport taint reports remain, with no suppressions.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

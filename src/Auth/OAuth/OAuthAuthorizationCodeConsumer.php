@@ -45,6 +45,15 @@ final readonly class OAuthAuthorizationCodeConsumer
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::PKCE_MISMATCH);
         }
 
+        return $this->consumeBoundCode($code);
+    }
+
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
+    private function consumeBoundCode(AuthorizationCode $code): OAuthAuthorizationCodeConsumeResult
+    {
         $authorization = $this->matchingAuthorization($code);
         $now = $this->clock->now()->getTimestamp();
         if ($authorization === null || !$authorization->isActive($now)) {
