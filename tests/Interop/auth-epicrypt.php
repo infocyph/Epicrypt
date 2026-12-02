@@ -236,14 +236,14 @@ function authProfileString(array $profile, string $name): string
 }
 
 $operation = $argv[1] ?? '';
-if ($operation === 'produce' && isset($argv[2])) {
-    writeAuthDocument($argv[2], produceAuthFixtures());
+if ($operation === 'produce' && count($argv) === 2) {
+    writeAuthDocument('epicrypt-auth.json', produceAuthFixtures());
     fwrite(STDOUT, "Epicrypt OAuth/OIDC fixtures generated.\n");
-} elseif ($operation === 'consume' && isset($argv[2], $argv[3])) {
-    consumeIndependentAuthFixtures(readAuthDocument($argv[2]), readAuthDocument($argv[3]));
+} elseif ($operation === 'consume' && count($argv) === 2) {
+    consumeIndependentAuthFixtures(readAuthDocument('epicrypt-auth.json'), readAuthDocument('independent-auth.json'));
     fwrite(STDOUT, "Independent OAuth/OIDC fixtures accepted by Epicrypt.\n");
 } else {
     throw new InvalidArgumentException(
-        'Usage: php tests/Interop/auth-epicrypt.php produce <output> | consume <fixtures> <candidate>',
+        'Usage: php tests/Interop/auth-epicrypt.php produce | consume (in a private fixture directory)',
     );
 }

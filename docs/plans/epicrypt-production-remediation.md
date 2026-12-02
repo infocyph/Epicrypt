@@ -344,4 +344,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - B08ay: CI 46857812027 confirms PHPStan zero and 16 Psalm findings (five ordinary, eleven security); QA Pint rejects the empty projector constructor layout. Use explicit property initialization, consolidate native encrypted-key fixture export without redundant assertions, and declare strict-cache bulk-operation exceptions. Security findings handled independently.
 
+| B08az | Eliminate arbitrary CLI fixture paths in both independent interoperability harnesses | Submitted; exact-head verification pending |
+
+- B08az: retain independent Node/PHP interoperability coverage and isolate secret-bearing files in a fresh mode-0700 working directory with umask 077 and cleanup. Test scripts accept only produce/consume; fixed filenames replace attacker-controlled path parameters. No taint suppressions.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

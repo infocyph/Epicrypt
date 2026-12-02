@@ -256,9 +256,13 @@ jobs:
           npm audit --audit-level=high
       - name: Verify bidirectional JOSE interoperability
         run: |
-          php tests/Interop/epicrypt.php produce "${{ runner.temp }}/epicrypt-jose.json"
-          node tests/Interop/jose.mjs "${{ runner.temp }}/epicrypt-jose.json" "${{ runner.temp }}/independent-jose.json"
-          php tests/Interop/epicrypt.php consume "${{ runner.temp }}/epicrypt-jose.json" "${{ runner.temp }}/independent-jose.json"
+          umask 077
+          interop_dir=$(mktemp -d "${RUNNER_TEMP}/epicrypt-jose.XXXXXXXX")
+          trap 'rm -rf -- "$interop_dir"' EXIT
+          cd "$interop_dir"
+          php "$GITHUB_WORKSPACE/tests/Interop/epicrypt.php" produce
+          node "$GITHUB_WORKSPACE/tests/Interop/jose.mjs" epicrypt-jose.json independent-jose.json
+          php "$GITHUB_WORKSPACE/tests/Interop/epicrypt.php" consume
 
   auth-interoperability:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
@@ -291,9 +295,13 @@ jobs:
           npm audit --audit-level=high
       - name: Verify bidirectional OAuth and OIDC profiles
         run: |
-          php tests/Interop/auth-epicrypt.php produce "${{ runner.temp }}/epicrypt-auth.json"
-          node tests/Interop/auth-jose.mjs "${{ runner.temp }}/epicrypt-auth.json" "${{ runner.temp }}/independent-auth.json"
-          php tests/Interop/auth-epicrypt.php consume "${{ runner.temp }}/epicrypt-auth.json" "${{ runner.temp }}/independent-auth.json"
+          umask 077
+          interop_dir=$(mktemp -d "${RUNNER_TEMP}/epicrypt-auth.XXXXXXXX")
+          trap 'rm -rf -- "$interop_dir"' EXIT
+          cd "$interop_dir"
+          php "$GITHUB_WORKSPACE/tests/Interop/auth-epicrypt.php" produce
+          node "$GITHUB_WORKSPACE/tests/Interop/auth-jose.mjs" epicrypt-auth.json independent-auth.json
+          php "$GITHUB_WORKSPACE/tests/Interop/auth-epicrypt.php" consume
 
   auth-performance:
     if: (github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')) && github.head_ref != 'feature/epicrypt-production-remediation'

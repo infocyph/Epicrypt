@@ -355,14 +355,14 @@ function interopString(array $object, string $name): string
 }
 
 $operation = $argv[1] ?? '';
-if ($operation === 'produce' && isset($argv[2])) {
-    writeDocument($argv[2], produceFixtures());
+if ($operation === 'produce' && count($argv) === 2) {
+    writeDocument('epicrypt-jose.json', produceFixtures());
     fwrite(STDOUT, "Epicrypt JOSE fixtures generated.\n");
-} elseif ($operation === 'consume' && isset($argv[2], $argv[3])) {
-    assertInteroperable(readDocument($argv[2]), readDocument($argv[3]));
+} elseif ($operation === 'consume' && count($argv) === 2) {
+    assertInteroperable(readDocument('epicrypt-jose.json'), readDocument('independent-jose.json'));
     fwrite(STDOUT, "Independent JOSE fixtures accepted by Epicrypt.\n");
 } else {
     throw new InvalidArgumentException(
-        'Usage: php tests/Interop/epicrypt.php produce <output> | consume <fixtures> <candidate>',
+        'Usage: php tests/Interop/epicrypt.php produce | consume (in a private fixture directory)',
     );
 }
