@@ -296,4 +296,8 @@ Verified [46853122315](https://github.com/infocyph/Epicrypt/actions/runs/4685312
 
 TYPE-01: retain native success/failure checks, require non-empty successful exports/signatures, and avoid redundant type assertions after successful native calls. Native failure fixtures still fail immediately. Exact OpenSSL private-key tuple documented.
 
+| B08an | Remaining JOSE, OAuth and PAT caller contracts | Submitted; CI pending |
+
+TYPE-01: 21 explicit propagated exception annotations, covering existing signing and key resolution failure paths; executable source unchanged.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

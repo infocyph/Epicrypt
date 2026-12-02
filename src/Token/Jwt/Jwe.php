@@ -161,6 +161,7 @@ final readonly class Jwe
      * @throws ConfigurationException
      * @throws InvalidTokenException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function encryptCompact(#[\SensitiveParameter] string $plaintext, array $protectedHeaders = []): string
     {
@@ -186,6 +187,7 @@ final readonly class Jwe
      * @throws ConfigurationException
      * @throws InvalidTokenException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function encryptFlattened(#[\SensitiveParameter] string $plaintext, array $protectedHeaders = []): string
     {
@@ -214,6 +216,7 @@ final readonly class Jwe
      * @throws ConfigurationException
      * @throws InvalidTokenException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function encryptGeneral(
         #[\SensitiveParameter]
@@ -275,6 +278,7 @@ final readonly class Jwe
      * @throws InvalidTokenException
      * @throws ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function encryptNested(#[\SensitiveParameter] string $signedJwt): string
     {

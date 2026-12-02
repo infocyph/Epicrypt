@@ -28,6 +28,7 @@ final readonly class DpopProof
      * @throws ConfigurationException
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function issue(
         string $method,

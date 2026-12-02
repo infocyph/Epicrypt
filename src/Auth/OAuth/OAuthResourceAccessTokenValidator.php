@@ -15,6 +15,8 @@ final readonly class OAuthResourceAccessTokenValidator
 
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     public function validate(
         #[\SensitiveParameter]

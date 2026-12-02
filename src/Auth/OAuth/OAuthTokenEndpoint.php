@@ -31,7 +31,10 @@ final readonly class OAuthTokenEndpoint
         }
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     public function authorizationCode(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,

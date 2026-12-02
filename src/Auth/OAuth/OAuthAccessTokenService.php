@@ -52,6 +52,7 @@ final readonly class OAuthAccessTokenService
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function issue(
         string $subject,
@@ -148,7 +149,10 @@ final readonly class OAuthAccessTokenService
         return $this->keys;
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function validate(#[\SensitiveParameter] string $token, string $audience): OAuthAccessTokenValidationResult
     {
         AuthProtocolPolicy::assertText($audience, AuthProtocolPolicy::MAX_AUDIENCE_BYTES, 'OAuth resource audience');

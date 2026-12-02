@@ -54,6 +54,7 @@ final readonly class Jws
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public static function signGeneral(
         #[\SensitiveParameter]
@@ -142,6 +143,7 @@ final readonly class Jws
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function signCompact(
         #[\SensitiveParameter]
@@ -167,6 +169,7 @@ final readonly class Jws
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function signFlattened(
         #[\SensitiveParameter]
@@ -325,6 +328,7 @@ final readonly class Jws
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function signParts(
         #[\SensitiveParameter]

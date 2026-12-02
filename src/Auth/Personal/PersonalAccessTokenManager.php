@@ -41,6 +41,7 @@ final readonly class PersonalAccessTokenManager
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function issue(
         string $subject,
@@ -114,7 +115,10 @@ final readonly class PersonalAccessTokenManager
         return $this->store->revokeAll($subject, $this->clock->now()->getTimestamp());
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function verify(#[\SensitiveParameter] string $token): PersonalAccessTokenValidationResult
     {
         $verified = AsymmetricJwt::verifier(
@@ -214,6 +218,7 @@ final readonly class PersonalAccessTokenManager
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function sign(JwtClaims $claims): string
     {
