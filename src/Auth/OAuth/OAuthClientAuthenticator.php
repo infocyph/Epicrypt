@@ -11,6 +11,9 @@ final readonly class OAuthClientAuthenticator
         private OAuthClientAssertionValidator $assertions,
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function authenticatePrivateKeyJwt(
         string $clientId,
         #[\SensitiveParameter]

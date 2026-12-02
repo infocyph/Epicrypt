@@ -13,6 +13,9 @@ final readonly class OAuthResourceAccessTokenValidator
         private ?OAuthDpopValidator $dpop = null,
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function validate(
         #[\SensitiveParameter]
         string $accessToken,

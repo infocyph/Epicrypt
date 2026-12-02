@@ -82,6 +82,7 @@ final readonly class AuthorizationCodeArtifact
      * @param array<array-key, mixed> $authenticationMethods
      * @throws ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
      */
     public function issue(
         string $authorizationId,

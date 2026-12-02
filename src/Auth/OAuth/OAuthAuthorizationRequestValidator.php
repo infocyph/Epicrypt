@@ -32,6 +32,7 @@ final readonly class OAuthAuthorizationRequestValidator
      * on framework parsing behavior.
      *
      * @param array<array-key, mixed> $parameters
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function validate(array $parameters): OAuthAuthorizationResult
     {
@@ -130,6 +131,9 @@ final readonly class OAuthAuthorizationRequestValidator
         return $value;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function reject(
         OAuthErrorCode $code,
         ?string $redirectUri = null,

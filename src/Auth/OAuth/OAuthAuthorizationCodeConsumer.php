@@ -17,6 +17,10 @@ final readonly class OAuthAuthorizationCodeConsumer
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function consume(
         #[\SensitiveParameter]
         string $token,

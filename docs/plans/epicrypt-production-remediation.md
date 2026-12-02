@@ -264,4 +264,8 @@ TYPE-01/TEST: directory enumeration failure now fails rather than passing empty 
 
 TYPE-01/COMPAT-04: 46 explicit method-level exception annotations for already existing failure paths, including forwarding boundaries; executable PHP unchanged.
 
+| B08af | OAuth consumer, token artifact, validation, introspection, revocation and endpoint propagation | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: 22 method-level exception annotations based on latest caller diagnostics; no endpoint error-policy changes or production execution changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

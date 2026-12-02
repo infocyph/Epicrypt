@@ -106,6 +106,7 @@ final readonly class RefreshTokenArtifact
     /**
      * @throws ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
      */
     public function issue(
         RefreshTokenGrant $grant,

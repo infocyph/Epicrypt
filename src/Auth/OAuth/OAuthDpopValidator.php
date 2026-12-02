@@ -20,6 +20,8 @@ final readonly class OAuthDpopValidator
      * @param array<string, mixed> $accessTokenClaims
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     public function validateResourceRequest(
         #[\SensitiveParameter]
@@ -46,6 +48,8 @@ final readonly class OAuthDpopValidator
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     public function validateTokenEndpoint(
         #[\SensitiveParameter]

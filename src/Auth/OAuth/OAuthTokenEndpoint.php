@@ -141,6 +141,7 @@ final readonly class OAuthTokenEndpoint
     /**
      * @param null|array<array-key, mixed> $requestedScopes
      * @throws ConfigurationException
+     * @throws \JsonException
      */
     public function refreshToken(
         string $clientId,
@@ -216,6 +217,9 @@ final readonly class OAuthTokenEndpoint
             && !isset($parts['fragment']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function failClosedAuthorization(string $authorizationId): void
     {
         $now = $this->clock->now()->getTimestamp();
@@ -393,6 +397,10 @@ final readonly class OAuthTokenEndpoint
             && hash_equals($client->clientId, $authentication->client->clientId);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     private function verifyRefreshGrant(
         #[\SensitiveParameter]
         string $refreshToken,

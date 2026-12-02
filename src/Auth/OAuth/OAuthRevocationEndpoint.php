@@ -30,6 +30,9 @@ final readonly class OAuthRevocationEndpoint
         $this->accessInspector = new OAuthAccessTokenInspector($accessTokens);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function revoke(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,
@@ -114,6 +117,9 @@ final readonly class OAuthRevocationEndpoint
         return $this->accessInspector->revoke($token, $client->clientId);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function revokeRefresh(OAuthClient $client, #[\SensitiveParameter] string $token): bool
     {
         $inspection = $this->refreshTokens->inspect($token);
