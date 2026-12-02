@@ -150,10 +150,15 @@ it('uses typed certificate purpose digest and deterministic expiry time', functi
         ->and(new CertificateExpiry(certificateTestClock($expiresAt))->isExpired($certificate))->toBeTrue()
         ->and(strlen(new CertificateFingerprint()->fingerprint($certificate, CertificateDigest::SHA256)))->toBe(64)
         ->and(strlen(new CertificateFingerprint()->fingerprint($certificate, CertificateDigest::SHA512)))->toBe(128)
-        ->and(is_bool(new CertificateChainVerifier()->verify(
+        ->and(new CertificateChainVerifier()->verify(
             $certificate,
             [$certificate],
             CertificatePurpose::SSL_SERVER,
-        )))->toBeTrue()
+        ))->toBeTrue()
+        ->and(new CertificateChainVerifier()->verify(
+            $certificate,
+            [$certificate],
+            CertificatePurpose::SSL_CLIENT,
+        ))->toBeFalse()
         ->and(fn () => $expiry->isExpired($certificate, -1))->toThrow(ConfigurationException::class);
 });

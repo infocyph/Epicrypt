@@ -19,6 +19,7 @@ final readonly class AsymmetricSigningKeySet
     /** @var array{keys: list<array<string, mixed>>} */
     private array $jwks;
 
+    /** @throws SigningKeyReadinessException */
     public function __construct(
         public string $issuer,
         public string $activeKeyId,
@@ -90,6 +91,7 @@ final readonly class AsymmetricSigningKeySet
         return $this->publicKeys;
     }
 
+    /** @throws SigningKeyReadinessException */
     private function assertEdDsaPair(KeyRingEntry $active): void
     {
         if ($this->privateKeyPassphrase !== null && $this->privateKeyPassphrase !== '') {
@@ -116,6 +118,7 @@ final readonly class AsymmetricSigningKeySet
         }
     }
 
+    /** @throws SigningKeyReadinessException */
     private function assertPemPair(KeyRingEntry $active): void
     {
         $jwks = new Jwks();
@@ -144,7 +147,10 @@ final readonly class AsymmetricSigningKeySet
         }
     }
 
-    /** @return array{keys: list<array<string, mixed>>} */
+    /**
+     * @return array{keys: list<array<string, mixed>>}
+     * @throws SigningKeyReadinessException
+     */
     private function exportJwks(): array
     {
         $jwks = new Jwks();

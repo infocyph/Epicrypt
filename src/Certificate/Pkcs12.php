@@ -25,7 +25,10 @@ final class Pkcs12
 
     private const int MAX_PEM_BYTES = 1_048_576;
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     public function export(
         string $certificatePem,
         #[\SensitiveParameter]
@@ -66,7 +69,10 @@ final class Pkcs12
         return $encoded;
     }
 
-    /** @return array{certificate: string, private_key: string, ca_certificates: list<string>, friendly_names: list<string>} */
+    /**
+     * @return array{certificate: string, private_key: string, ca_certificates: list<string>, friendly_names: list<string>}
+     * @throws ConfigurationException
+     */
     public function import(
         #[\SensitiveParameter]
         string $pkcs12,
@@ -121,6 +127,7 @@ final class Pkcs12
         ];
     }
 
+    /** @throws ConfigurationException */
     private function assertCertificateKeyPair(X509 $certificate, #[\SensitiveParameter] PrivateKey $privateKey): void
     {
         if (!hash_equals(
@@ -131,7 +138,10 @@ final class Pkcs12
         }
     }
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     private function assertExportInput(
         string $certificatePem,
         #[\SensitiveParameter]
@@ -157,6 +167,7 @@ final class Pkcs12
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertPassword(#[\SensitiveParameter] string $password): void
     {
         if (strlen($password) > self::MAX_PASSWORD_BYTES) {
@@ -164,6 +175,7 @@ final class Pkcs12
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertPemSize(string $pem, string $label): void
     {
         if ($pem === '' || strlen($pem) > self::MAX_PEM_BYTES) {
@@ -174,6 +186,7 @@ final class Pkcs12
     /**
      * @param array<array-key, mixed> $certificates
      * @return list<X509>
+     * @throws ConfigurationException
      */
     private function certificates(array $certificates): array
     {
@@ -236,7 +249,10 @@ final class Pkcs12
         return $publicKey->toString('PKCS8');
     }
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     private function serializeOpenSsl(
         string $certificatePem,
         #[\SensitiveParameter]
@@ -268,7 +284,10 @@ final class Pkcs12
         return $encoded;
     }
 
-    /** @param array<array-key, mixed> $privateKeys */
+    /**
+     * @param array<array-key, mixed> $privateKeys
+     * @throws ConfigurationException
+     */
     private function singlePrivateKey(#[\SensitiveParameter] array $privateKeys): PrivateKey
     {
         $privateKey = $privateKeys[0] ?? null;
@@ -279,7 +298,10 @@ final class Pkcs12
         return $privateKey;
     }
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     private function validateCaCertificates(array $caCertificatesPem): void
     {
         foreach ($caCertificatesPem as $caCertificatePem) {

@@ -31,6 +31,7 @@ final readonly class AuthorizationCode
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $issuer,
@@ -92,6 +93,7 @@ final readonly class AuthorizationCode
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
      */
     public static function issue(
         string $issuer,

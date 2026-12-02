@@ -156,4 +156,6 @@ Verified baseline: [46839748032](https://github.com/infocyph/Epicrypt/actions/ru
 
 COMPAT-04/TYPE-01/FLOW-02: native and propagated domain exceptions remain distinct; no generic exception replacement or weakened validation.
 
+| B08e | Document PKCS12, signing-key readiness, JWT policy and authorization-code exception boundaries (60 prior diagnostics); replace PKI type-only assertion with positive trusted server and wrong-purpose negative controls | Submitted; verify new PKI assertions across supported PHP/OpenSSL versions |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
