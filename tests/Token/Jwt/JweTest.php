@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Token\Jwt;
+
+use RuntimeException;
 use Infocyph\Epicrypt\Certificate\Enum\OpenSslRsaBits;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
 use Infocyph\Epicrypt\Exception\ConfigurationException;

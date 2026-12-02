@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
+use DateTimeZone;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAssertionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAssertionValidator;

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Token\Jwt;
+
 use Infocyph\Epicrypt\Token\Jwt\Support\PublicUnicastAddress;
 
 it('rejects non-public destinations including multicast and mapped forms', function (string $address) {

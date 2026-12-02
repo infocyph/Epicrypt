@@ -170,4 +170,6 @@ No new optional framework dependency. ext-filter is called by production URI, em
 
 | B08i | Put six package-internal JOSE, token-store, OAuth lifecycle and binary-key tests in their package namespaces (72 prior internal-access findings), preserve native class imports and helper behavior | Submitted; CI pending; no production visibility changes |
 
+| B08j | Align 15 additional package-owned tests and authentication benchmark with internal namespace contracts (66 prior findings); explicit built-in imports; no production visibility or assertion changes | Submitted; CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

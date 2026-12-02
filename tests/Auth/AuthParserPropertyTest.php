@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth;
+
+use Closure;
+use Error;
+use Throwable;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequestValidator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;

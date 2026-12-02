@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenStoreInterface;
 use Infocyph\Epicrypt\Tests\Support\InMemoryRefreshTokenStore;
 use Infocyph\Epicrypt\Tests\Support\RefreshTokenStoreConformance;
