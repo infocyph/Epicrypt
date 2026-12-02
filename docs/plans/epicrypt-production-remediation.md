@@ -162,4 +162,6 @@ COMPAT-04/TYPE-01/FLOW-02: native and propagated domain exceptions remain distin
 
 TYPE-01/COMPAT-04/FLOW-02: tests are package-owned internal consumers; use their real namespace rather than relaxing production internal visibility or disabling Psalm rules.
 
+| B08g | Align remote JWKS, signed-payload temporal and refresh lifecycle tests with package-owned namespaces (67 prior internal-access findings); import all native class references explicitly | Submitted; CI pending; production internal visibility and all tests unchanged |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
