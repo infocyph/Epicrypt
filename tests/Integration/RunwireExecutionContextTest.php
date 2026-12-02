@@ -418,6 +418,9 @@ it('rejects cancellation during the final EOF read for hashing and verification'
             return true;
         }
 
+        /**
+         * @throws \RuntimeException
+         */
         public function stream_read(int $count): string
         {
             unset($count);
@@ -540,6 +543,9 @@ it('preserves cancellation during clock reads before returning cached JWKS', fun
 
         public function __construct(private RequestContext $request, private int $cancelOnRead, private int $timestamp, private bool $clockFails) {}
 
+        /**
+         * @throws \RuntimeException
+         */
         #[\Override]
         public function now(): DateTimeImmutable
         {
@@ -574,6 +580,10 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
     $resolver = new class($cancelled) implements RemoteJoseHostResolverInterface {
         public function __construct(private RequestContext $request) {}
 
+        /**
+         * @throws \Infocyph\Runwire\Exception\CancelledException
+         * @throws \RuntimeException
+         */
         #[\Override]
         public function resolve(string $hostname): never
         {

@@ -7,7 +7,10 @@ use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
 
-/** @return string */
+/**
+ * @return string
+ * @throws \RuntimeException
+ */
 function filePublicationSafetyDirectory(): string
 {
     $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'epicrypt-file-publication-' . bin2hex(random_bytes(8));
@@ -18,6 +21,9 @@ function filePublicationSafetyDirectory(): string
     return $directory;
 }
 
+/**
+ * @throws \RuntimeException
+ */
 function removeFilePublicationSafetyDirectory(string $directory): void
 {
     $paths = glob($directory . DIRECTORY_SEPARATOR . '*');

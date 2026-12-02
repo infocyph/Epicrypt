@@ -14,7 +14,10 @@ use Infocyph\Epicrypt\Token\Jwt\Jwe;
 use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\Jws;
 
-/** @param Closure(): mixed $operation */
+/**
+ * @param Closure(): mixed $operation
+ * @throws \Error
+ */
 function runFuzzBoundary(Closure $operation): void
 {
     try {

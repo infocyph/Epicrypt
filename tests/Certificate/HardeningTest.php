@@ -33,6 +33,9 @@ function certificateTestClock(int $timestamp): ClockInterface
     };
 }
 
+/**
+ * @throws \RuntimeException
+ */
 function certificatePemDer(string $pem): string
 {
     $encoded = preg_replace('/-----BEGIN [^-]+-----|-----END [^-]+-----|\s+/', '', $pem);

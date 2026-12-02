@@ -320,4 +320,8 @@ TYPE-01/SEC: preserve optional nbf semantics including rejection of explicit nul
 
 TYPE-01/TEST: 20 explicit annotations on named helpers and overrides based on run 46853122315. Preserve conformance assertions and fixture execution.
 
+| B08at | Remaining PKI, stream, fuzz and remote JOSE fixture helper failure contracts | Submitted; CI pending |
+
+TYPE-01/TEST: 11 exception annotations describe explicit fixture failure and cancellation paths. Existing runtime checks and test assertions unchanged.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

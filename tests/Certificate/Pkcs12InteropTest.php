@@ -11,7 +11,10 @@ use Infocyph\Epicrypt\Certificate\OpenSSL\CertificateBuilder;
 use Infocyph\Epicrypt\Certificate\Pkcs12;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 
-/** @return array{array{private: string, public: string}, string} */
+/**
+ * @return array{array{private: string, public: string}, string}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function pfxFixture(string $commonName = 'pfx.example.test', ?CertificateOptions $options = null): array
 {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();

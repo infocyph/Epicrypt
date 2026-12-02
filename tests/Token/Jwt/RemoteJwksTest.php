@@ -532,6 +532,9 @@ function remoteJwksStrictCache(): CacheInterface
         /** @var array<string, mixed> */
         private array $values = [];
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         private function assertKey(string $key): void
         {
             if (strlen($key) > 64 || preg_match('/\A[A-Za-z0-9_.]+\z/D', $key) !== 1) {
