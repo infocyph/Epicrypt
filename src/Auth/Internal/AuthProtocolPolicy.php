@@ -71,6 +71,7 @@ final class AuthProtocolPolicy
 
     private const string SHA256_BASE64URL_PATTERN = '/\A[A-Za-z0-9_-]{43}\z/D';
 
+    /** @throws ConfigurationException */
     public static function assertText(string $value, int $maximumBytes, string $label): void
     {
         if (!self::validText($value, $maximumBytes)) {
@@ -110,6 +111,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $abilities
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizePersonalTokenAbilities(array $abilities, string $label = 'Personal-token abilities'): array
     {
@@ -140,6 +142,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $scopes
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeScopes(array $scopes, string $label): array
     {
@@ -200,6 +203,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $values
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeUniqueTextList(
         array $values,

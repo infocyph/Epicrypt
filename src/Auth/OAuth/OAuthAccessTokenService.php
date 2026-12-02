@@ -25,6 +25,7 @@ final readonly class OAuthAccessTokenService
 
     private const int STORAGE_ATTEMPTS = 3;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private AsymmetricSigningKeySet $keys,
         private OAuthAuthorizationStoreInterface $authorizations,
@@ -48,6 +49,7 @@ final readonly class OAuthAccessTokenService
     /**
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $scopes
+     * @throws ConfigurationException
      */
     public function issue(
         string $subject,
@@ -211,7 +213,10 @@ final readonly class OAuthAccessTokenService
         return OAuthAccessTokenValidationResult::success($jwt->claims, $jwt->matchedKeyId);
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws ConfigurationException
+     */
     private static function validatedDpopJkt(array $claims): ?string
     {
         if (!array_key_exists('cnf', $claims)) {
@@ -254,6 +259,7 @@ final readonly class OAuthAccessTokenService
     /**
      * @param list<string> $audiences
      * @param list<string> $scopes
+     * @throws ConfigurationException
      */
     private function authorizedTtl(
         ?string $authorizationId,
@@ -320,6 +326,7 @@ final readonly class OAuthAccessTokenService
     /**
      * @param array<string, mixed> $claims
      * @return array{token_id:string,subject:string,client_id:string,audiences:list<string>,scopes:list<string>,expires_at:int,authorization_id:?string,dpop_jkt:?string}
+     * @throws ConfigurationException
      */
     private function validatedState(array $claims): array
     {

@@ -32,6 +32,7 @@ final readonly class RefreshTokenArtifact
 
     private const int MAXIMUM_FUTURE_SKEW_SECONDS = 30;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private KeyRing $keys,
         private string $issuer,
@@ -42,6 +43,7 @@ final readonly class RefreshTokenArtifact
         }
     }
 
+    /** @throws ExpiredTokenException */
     public function decrypt(#[\SensitiveParameter] string $token): RefreshTokenArtifactClaims
     {
         $claims = $this->decryptForStateResolution($token);
@@ -59,6 +61,7 @@ final readonly class RefreshTokenArtifact
      * consumed/reused/family-revoked state can take precedence over idle expiration.
      *
      * @internal
+     * @throws InvalidTokenException
      */
     public function decryptForStateResolution(#[\SensitiveParameter] string $token): RefreshTokenArtifactClaims
     {
@@ -97,6 +100,7 @@ final readonly class RefreshTokenArtifact
         return $claims;
     }
 
+    /** @throws ConfigurationException */
     public function issue(
         RefreshTokenGrant $grant,
         ?string $familyId = null,
@@ -131,6 +135,7 @@ final readonly class RefreshTokenArtifact
         return new RefreshTokenArtifactIssue($token, $claims);
     }
 
+    /** @throws ConfigurationException */
     private static function assertIdleLifetime(int $idleLifetimeSeconds): void
     {
         if ($idleLifetimeSeconds < 1 || $idleLifetimeSeconds > self::MAXIMUM_IDLE_LIFETIME_SECONDS) {
@@ -154,7 +159,10 @@ final readonly class RefreshTokenArtifact
         return is_string($claims[$name] ?? null) ? $claims[$name] : throw new InvalidTokenException(sprintf('Refresh-token %s claim must be a string.', $name));
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
+     */
     private function claimsFromPayload(array $claims): RefreshTokenArtifactClaims
     {
         $allowed = [
@@ -202,7 +210,10 @@ final readonly class RefreshTokenArtifact
         }
     }
 
-    /** @return array{string, array<string, mixed>} */
+    /**
+     * @return array{string, array<string, mixed>}
+     * @throws InvalidTokenException
+     */
     private function protectedHeader(#[\SensitiveParameter] string $token): array
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Refresh-token artifact');
@@ -224,7 +235,10 @@ final readonly class RefreshTokenArtifact
         return [$keyId, $header];
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function validateProtectedHeader(array $header): void
     {
         if (count($header) !== 4

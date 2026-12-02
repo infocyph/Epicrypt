@@ -144,4 +144,6 @@ COMPAT-04 / TYPE-02: precise exception contract annotations derived from existin
 
 | B08b | Document existing JOSE encryption/decryption, JWK and JWS configuration/signature rejection contracts after reviewing throw sites and matching methods; target 85 prior MissingThrowsDocblock diagnostics | Submitted; CI pending; no runtime changes or suppression |
 
+| B08c | Document precise OAuth scope/client, access-token, authorization-code and refresh-token exception contracts from reviewed throw sites; target 75 previous MissingThrowsDocblock diagnostics | Submitted; CI pending; no runtime changes or suppression |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

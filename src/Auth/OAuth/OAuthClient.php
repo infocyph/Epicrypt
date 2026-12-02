@@ -92,6 +92,7 @@ final readonly class OAuthClient
     /**
      * @param array<array-key, mixed> $methods
      * @return non-empty-list<OAuthClientAuthenticationMethod>
+     * @throws ConfigurationException
      */
     private static function normalizeAuthenticationMethods(array $methods): array
     {
@@ -116,6 +117,7 @@ final readonly class OAuthClient
     /**
      * @param array<array-key, mixed> $grantTypes
      * @return non-empty-list<OAuthGrantType>
+     * @throws ConfigurationException
      */
     private static function normalizeGrantTypes(array $grantTypes): array
     {
@@ -140,6 +142,7 @@ final readonly class OAuthClient
     /**
      * @param array<array-key, mixed> $redirectUris
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeRedirectUris(array $redirectUris): array
     {
@@ -182,6 +185,7 @@ final readonly class OAuthClient
             || (is_string($parts['host'] ?? null) && $parts['host'] !== '');
     }
 
+    /** @throws ConfigurationException */
     private function assertAuthenticationProfile(): void
     {
         $usesNone = $this->allowsAuthenticationMethod(OAuthClientAuthenticationMethod::NONE);
@@ -212,6 +216,7 @@ final readonly class OAuthClient
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertGrantProfile(): void
     {
         if ($this->allowsGrant(OAuthGrantType::AUTHORIZATION_CODE) && $this->redirectUris === []) {

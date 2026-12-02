@@ -18,7 +18,10 @@ final readonly class OAuthClientKeySet
     /** @var non-empty-list<array<string, mixed>> */
     private array $keys;
 
-    /** @param array{keys?: mixed} $jwks */
+    /**
+     * @param array{keys?: mixed} $jwks
+     * @throws ConfigurationException
+     */
     public function __construct(array $jwks)
     {
         $keys = $jwks['keys'] ?? null;
@@ -45,7 +48,10 @@ final readonly class OAuthClientKeySet
         $this->keys = $normalized;
     }
 
-    /** @return list<AsymmetricJwtAlgorithm> */
+    /**
+     * @return list<AsymmetricJwtAlgorithm>
+     * @throws LogicException
+     */
     public function algorithms(): array
     {
         $seen = [];
@@ -66,6 +72,7 @@ final readonly class OAuthClientKeySet
         return $algorithms;
     }
 
+    /** @throws KeyResolutionException */
     public function resolvePublicKey(?string $kid, AsymmetricJwtAlgorithm $algorithm): string
     {
         $matches = [];
@@ -96,7 +103,10 @@ final readonly class OAuthClientKeySet
         return ['keys' => $this->keys];
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws ConfigurationException
+     */
     private static function assertPublicSigningKey(array $jwk): void
     {
         foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'] as $privateMember) {
@@ -125,6 +135,7 @@ final readonly class OAuthClientKeySet
     /**
      * @param array<array-key, mixed> $input
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private static function stringKeyArray(array $input): array
     {
@@ -139,7 +150,10 @@ final readonly class OAuthClientKeySet
         return $result;
     }
 
-    /** @return array{array<string, mixed>, string} */
+    /**
+     * @return array{array<string, mixed>, string}
+     * @throws ConfigurationException
+     */
     private static function validatedKey(#[\SensitiveParameter] mixed $key): array
     {
         if (!is_array($key) || array_is_list($key)) {

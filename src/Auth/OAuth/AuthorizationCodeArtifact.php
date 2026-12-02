@@ -23,6 +23,7 @@ final readonly class AuthorizationCodeArtifact
 {
     private const int MAXIMUM_FUTURE_SKEW_SECONDS = 30;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private KeyRing $keys,
         private string $issuer,
@@ -35,6 +36,7 @@ final readonly class AuthorizationCodeArtifact
         }
     }
 
+    /** @throws InvalidTokenException */
     public function decrypt(#[\SensitiveParameter] string $token): AuthorizationCode
     {
         [$keyId, $header] = $this->protectedHeader($token);
@@ -174,7 +176,10 @@ final readonly class AuthorizationCodeArtifact
             : throw new InvalidTokenException(sprintf('Authorization-code %s claim must be a string.', $name));
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
+     */
     private function codeFromClaims(array $claims): AuthorizationCode
     {
         $allowed = [
@@ -239,7 +244,10 @@ final readonly class AuthorizationCodeArtifact
         }
     }
 
-    /** @return array{string, array<string, mixed>} */
+    /**
+     * @return array{string, array<string, mixed>}
+     * @throws InvalidTokenException
+     */
     private function protectedHeader(#[\SensitiveParameter] string $token): array
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Authorization-code artifact');
@@ -261,7 +269,10 @@ final readonly class AuthorizationCodeArtifact
         return [$keyId, $header];
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function validateProtectedHeader(array $header): void
     {
         if (count($header) !== 4
