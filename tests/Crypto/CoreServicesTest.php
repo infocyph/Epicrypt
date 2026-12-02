@@ -100,7 +100,9 @@ it('rejects malformed encoded and binary MAC keys with stable error taxonomy', f
 
 it('matches the RFC 8032 Ed25519 empty-message vector and rejects tampering', function () {
     $seed = sodium_hex2bin('9d61b19deffd5a60ba844af492ec2cc4' . '4449c5697b326919703bac031cae7f60');
-    expect(strlen($seed))->toBe(SODIUM_CRYPTO_SIGN_SEEDBYTES);
+    if ($seed === '' || strlen($seed) !== SODIUM_CRYPTO_SIGN_SEEDBYTES) {
+        throw new RuntimeException('Invalid RFC 8032 fixture seed.');
+    }
     $pair = sodium_crypto_sign_seed_keypair($seed);
     $secret = sodium_crypto_sign_secretkey($pair);
     $public = sodium_crypto_sign_publickey($pair);

@@ -401,4 +401,6 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 | B03d | Record real OpenSSL positive expiry tamper and partial-write controls passed in job 143401578949; correct PKI member ordering and smoke output style | Submitted; exact-head CI pending |
 
+| B04b | Validate the independent RFC 8032 seed before invoking native sodium; preserve known-answer and tamper assertions | Submitted; exact-head CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
