@@ -1,6 +1,6 @@
 # Epicrypt production remediation plan and tracker
 
-Status: OPEN — baseline and planning (2026-12-02). No source fixes or release approval yet.
+Status: OPEN — dependency refresh first (2026-12-02). Release approval pending.
 
 ## Baseline and evidence
 
@@ -35,7 +35,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [ ] B02 — EPC-001: implement approved-peer enforcement, cache/cancellation/redirect policy, integration and independent network regression; document any intentional compatibility change.
 - [ ] B03 — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
 - [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
-- [ ] B05 — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
+- [ ] B05 — IN PROGRESS (dependency refresh moved ahead of B01 at maintainer request) — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
 - [ ] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
 - [ ] B07 — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
 - [ ] B08 — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
@@ -67,6 +67,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 
 | Batch | Commit / CI evidence | State |
 | --- | --- | --- |
-| B00 | Initial plan commit; baseline run 46226037538 | Planning only; new PR checks pending |
+| B00 | Initial plan commit; baseline run 46226037538 | Planning complete |
+| B05a | Composer and documentation dependency refresh; Runwire 4.0.1, Pathwise 4.3, phpseclib 4.0.4, Nyholm 1.8.3, PSR HTTP client 1.0.3; Sphinx 9.2, book theme 1.4, PHP domain 0.15.3, design 0.8 | Changes submitted; CI pending; npm JOSE lockfile refresh and verification remain open |
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

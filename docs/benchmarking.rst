@@ -142,7 +142,7 @@ BusyBox memory units are unsuitable for the RSS guard. Image identities
 and runtime configuration are retained with every report.
 
 The fixture installs one identical production dependency set, including
-host-owned Runwire ^3.0 and Nyholm PSR-7. All variants use the same four static
+host-owned Runwire ^4.0.1 and Nyholm PSR-7. All variants use the same four static
 FPM workers, OPcache configuration, tmpfs and network endpoint. Nginx selects
 the variant's immutable source/dependency tree through an explicit map;
 preflight checks verify the deployment header returned by that tree.
