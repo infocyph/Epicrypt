@@ -36,9 +36,9 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [ ] B03 — IN PROGRESS (native return semantics and staging lifecycle fixes submitted) — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
 - [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
 - [ ] B05 — IN PROGRESS (dependency refresh moved ahead of B01 at maintainer request) — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
-- [ ] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
-- [ ] B07 — IN PROGRESS — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
-- [ ] B08 — IN PROGRESS — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
+- [x] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
+- [x] B07 — VERIFIED ZERO (run 46860263666) — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
+- [x] B08 — VERIFIED ZERO (run 46860263666) — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
 - [ ] B09 — Full file-by-file semantic audit across Auth (105), Certificate (34), Crypto (10), DataProtection (8), Exception (26), Generate (9), Integration (1), Integrity (3), Internal (18), Password (14), Security (20), Token (43); include all tests, docs and workflows. Record findings, evidence and disposition. Review atomic durable stores, replay and worker isolation, bounded parsers, streaming, file publication, native crypto and key purpose isolation.
 - [ ] B10 — EPC-007: evaluate class/file/method reductions, repeated parsing and validation, allocations and I/O on actual hot paths; benchmark baseline vs candidate on matched GitHub-hosted workers; no speculative optimizations or security weakening.
 - [ ] B11 — IN PROGRESS (workflow concurrency submitted early to avoid obsolete batch runs) — EPC-008: CI matrix and workflow hardening; no new revision pins, no analyzer baseline bypass, no vendor modifications, no weakened tests. Preserve production-only and platform-specific gates; use concurrency cancellation for superseded runs. Keep composer.lock ignored.
@@ -363,5 +363,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 | B08bd | Final Pint spacing and verified analyzer closure | Submitted; exact-head QA pending |
 
 - B08bd: run 46859854982 passed all three PHP 8.4/8.5/8.6 Analysis jobs (PHPStan and Psalm, zero findings), independent interoperability and mutation/other active checks. Six QA jobs report final Pint blank-line finding. Correct the formatting only. Keep deferred performance/acceptance gates until active QA passes; release certification remains open.
+
+| B11c | Restore deferred performance and release certification gates | Submitted; full matrix pending |
+
+- B11c: exact-head run 46860263666 at 5a256cf completed with 34 successes, 0 failures and 6 skips. All six QA and three Analysis jobs passed on PHP 8.4/8.5/8.6; independent JOSE/OIDC interoperability, mutation and active runtime checks passed. Mark B06–B08 closed for that verified head. Restore reusable benchmark, release candidate acceptance, matched Alpine FPM acceptance and authentication performance jobs; keep original event gating and thresholds. No claim of full release certification until the restored matrix passes. B01–B04, B09–B13 remain subject to their recorded acceptance criteria.
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
