@@ -42,18 +42,7 @@ final readonly class AsymmetricSigningKeySet
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::INVALID_KEY_ID);
         }
 
-        try {
-            $active = $this->publicKeys->activeForWrite(
-                $this->purpose,
-                $this->algorithm->value,
-                $this->issuer,
-            );
-        } catch (Throwable) {
-            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_NOT_ELIGIBLE);
-        }
-        if (!hash_equals($this->activeKeyId, $active->id)) {
-            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_ID_MISMATCH);
-        }
+        $active = $this->eligibleActiveKey();
 
         if ($this->algorithm->isEdDsa()) {
             $this->assertEdDsaPair($active);
@@ -76,8 +65,11 @@ final readonly class AsymmetricSigningKeySet
         return $this->jwks;
     }
 
+    /** @throws SigningKeyReadinessException */
     public function privateKey(): string
     {
+        $this->eligibleActiveKey();
+
         return $this->privateKey;
     }
 
@@ -145,6 +137,25 @@ final readonly class AsymmetricSigningKeySet
         if (!$matches) {
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::KEY_PAIR_MISMATCH);
         }
+    }
+
+    /** @throws SigningKeyReadinessException */
+    private function eligibleActiveKey(): KeyRingEntry
+    {
+        try {
+            $active = $this->publicKeys->activeForWrite(
+                $this->purpose,
+                $this->algorithm->value,
+                $this->issuer,
+            );
+        } catch (Throwable) {
+            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_NOT_ELIGIBLE);
+        }
+        if (!hash_equals($this->activeKeyId, $active->id)) {
+            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_ID_MISMATCH);
+        }
+
+        return $active;
     }
 
     /**

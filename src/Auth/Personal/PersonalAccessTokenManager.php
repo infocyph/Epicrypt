@@ -79,11 +79,12 @@ final readonly class PersonalAccessTokenManager
                 createdAt: $claims->issuedAt,
                 expiresAt: $claims->expiresAt,
             );
+            $token = $this->sign($claims);
             if (!$this->store->create($record)) {
                 continue;
             }
 
-            return new PersonalAccessTokenIssue($this->sign($claims), $record);
+            return new PersonalAccessTokenIssue($token, $record);
         }
 
         throw new ConfigurationException('Unable to persist a unique personal access token.');

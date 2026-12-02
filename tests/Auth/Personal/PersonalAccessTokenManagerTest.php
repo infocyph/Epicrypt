@@ -12,6 +12,7 @@ use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenValidationStatus;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenWildcardPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Exception\SigningKeyReadinessException;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
@@ -259,6 +260,44 @@ it('preserves the requested absolute expiry across a delayed uniqueness retry', 
     $issue = $manager->issue('user-1', 'retry', ['read'], 1_700_000_060);
     expect($issue->record->createdAt)->toBe(1_700_000_005)
         ->and($issue->record->expiresAt)->toBe(1_700_000_060);
+});
+
+it('does not persist a personal token if its signing key has expired', function () {
+    $clock = patClock();
+    $issuer = 'https://issuer.example.test';
+    $pair = sodium_crypto_sign_keypair();
+    $ring = new KeyRing([
+        new KeyRingEntry(
+            'pat-active',
+            sodium_crypto_sign_publickey($pair),
+            KeyStatus::ACTIVE,
+            KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
+            'EdDSA',
+            notAfter: $clock->timestamp + 1,
+            issuer: $issuer,
+        ),
+    ], $clock);
+    $keys = new AsymmetricSigningKeySet(
+        $issuer,
+        'pat-active',
+        sodium_crypto_sign_secretkey($pair),
+        $ring,
+        AsymmetricJwtAlgorithm::EDDSA,
+        purpose: KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
+    );
+    $store = new InMemoryPersonalAccessTokenStore();
+    $manager = new PersonalAccessTokenManager(
+        $keys,
+        $store,
+        new PersonalAccessTokenPolicy('https://api.example.test'),
+        clock: $clock,
+    );
+    $manager->issue('user-1', 'before-expiry', ['read']);
+    $clock->timestamp++;
+
+    expect(fn () => $manager->issue('user-1', 'after-expiry', ['read']))
+        ->toThrow(SigningKeyReadinessException::class)
+        ->and($manager->list('user-1'))->toHaveCount(1);
 });
 
 it('rejects unbounded personal-token listing before storage dispatch', function (int $limit) {

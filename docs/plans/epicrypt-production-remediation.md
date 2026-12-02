@@ -621,4 +621,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Both artifact protected-header parsers split the entire bounded but untrusted compact string before testing the segment count. Limit to five expected segments plus one sentinel, retaining exact format and empty-field rejection. Added surplus-segment and high-delimiter denial controls to existing positive/negative suites. CORE-01 / TYPE / REQUEST / MEM / SEC: bounded allocation without changing wire format or detector thresholds. B09e1 documentation passed; its security run 46911018947 was in progress at review. No new green claim.
 
+| B09e3 | Revalidate long-lived signing eligibility and sign PAT before persistence | Submitted; hosted verification pending |
+
+- AsymmetricSigningKeySet previously validated active-key eligibility only at construction, allowing a retained signing set to return expired private material. Reuse its existing exact active-purpose/algorithm/issuer/identity check on signing-material retrieval; preserve typed readiness failure. PersonalAccessTokenManager now signs before committing the corresponding record, matching access-token issuance; no record is written for signing failure. Retain bounded uniqueness retries and absolute expiration. Added deterministic clock tests for expired signing keys and absence of orphan records. CORE-01 / SEC / DATA / OPS: explicit key lifetime, failure-safe persistence, no changes to wire format. Expired-key retrieval now intentionally fails closed. No performance claim; new CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

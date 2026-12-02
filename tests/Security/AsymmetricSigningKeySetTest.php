@@ -12,6 +12,7 @@ use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyRingEntry;
 use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Security\SigningKeyReadinessFailureReason;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 
 $rsaPair = static fn(?string $passphrase = null): array => (new KeyPairGenerator(OpenSslRsaBits::BITS_2048))->generate($passphrase);
@@ -189,4 +190,27 @@ it('rejects active-id inconsistencies and invalid fallback public keys with type
     } catch (SigningKeyReadinessException $exception) {
         expect($exception->reason)->toBe(SigningKeyReadinessFailureReason::PUBLIC_KEY_SET_INVALID);
     }
+});
+
+it('rechecks the active signing key window in a long-lived signing set', function () {
+    $issuer = 'https://issuer.example';
+    $clock = new MutableClock(1_700_000_000);
+    $pair = sodium_crypto_sign_keypair();
+    $private = sodium_crypto_sign_secretkey($pair);
+    $ring = new KeyRing([
+        new KeyRingEntry(
+            'ed-active',
+            sodium_crypto_sign_publickey($pair),
+            KeyStatus::ACTIVE,
+            KeyPurpose::JWT_SIGNING,
+            'EdDSA',
+            notAfter: $clock->timestamp + 1,
+            issuer: $issuer,
+        ),
+    ], $clock);
+    $set = new AsymmetricSigningKeySet($issuer, 'ed-active', $private, $ring, AsymmetricJwtAlgorithm::EDDSA);
+
+    expect($set->privateKey())->toBe($private);
+    $clock->timestamp++;
+    expect(fn () => $set->privateKey())->toThrow(SigningKeyReadinessException::class);
 });
