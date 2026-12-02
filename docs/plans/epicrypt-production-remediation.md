@@ -200,4 +200,6 @@ Verified PHP 8.5 analyzer job [143331518401](https://github.com/infocyph/Epicryp
 
 Completed run [46843896283](https://github.com/infocyph/Epicrypt/actions/runs/46843896283) at 4b32b4c: 31 successful jobs, 6 intentionally skipped, 3 failed analyzers only. All mandatory QA and mutation workers passed on that head. Keep certification deferred until analysis reaches zero.
 
+| B08q | Resolve OAuth artifact claim shape, URL component presence, token-status state shape and redundant constructor storage diagnostics; maintain existing fail-closed validation | Submitted; CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -44,7 +44,6 @@ final readonly class OAuthClientKeySet
             $normalized[] = $candidate;
         }
 
-        /** @var non-empty-list<array<string, mixed>> $normalized */
         $this->keys = $normalized;
     }
 

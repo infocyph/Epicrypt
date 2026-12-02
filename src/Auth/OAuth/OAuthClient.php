@@ -172,7 +172,7 @@ final readonly class OAuthClient
         }
         $parts = parse_url($redirectUri);
         if (!is_array($parts)
-            || !is_string($parts['scheme'] ?? null)
+            || !isset($parts['scheme'])
             || $parts['scheme'] === ''
             || isset($parts['fragment'])
             || isset($parts['user'])
@@ -182,7 +182,7 @@ final readonly class OAuthClient
         $scheme = strtolower($parts['scheme']);
 
         return !in_array($scheme, ['http', 'https'], true)
-            || (is_string($parts['host'] ?? null) && $parts['host'] !== '');
+            || (isset($parts['host']) && $parts['host'] !== '');
     }
 
     /** @throws ConfigurationException */

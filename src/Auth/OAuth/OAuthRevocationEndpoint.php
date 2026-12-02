@@ -16,17 +16,17 @@ final readonly class OAuthRevocationEndpoint
 
     public function __construct(
         private OAuthClientStoreInterface $clients,
-        private OAuthAccessTokenService $accessTokens,
+        OAuthAccessTokenService $accessTokens,
         private RefreshTokenManager $refreshTokens,
         private OAuthAuthorizationStoreInterface $authorizations,
         private ClockInterface $clock = new SystemClock(),
     ) {
-        if (!$this->accessTokens->immediateRevocationEnabled()) {
+        if (!$accessTokens->immediateRevocationEnabled()) {
             throw new ConfigurationException(
                 'RFC 7009 access-token revocation requires an authoritative OAuth access-token status store.',
             );
         }
-        $this->accessInspector = new OAuthAccessTokenInspector($this->accessTokens);
+        $this->accessInspector = new OAuthAccessTokenInspector($accessTokens);
     }
 
     public function revoke(

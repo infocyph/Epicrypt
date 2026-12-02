@@ -179,21 +179,26 @@ final readonly class RefreshTokenArtifact
                 throw new InvalidTokenException(sprintf('Refresh-token artifact is missing %s.', $claim));
             }
         }
+        $scope = $claims['scope'] ?? null;
+        $audiences = $claims['aud'] ?? null;
+        $issuedAt = $claims['iat'] ?? null;
+        $expiresAt = $claims['exp'] ?? null;
+        $idleExpiresAt = $claims['idle_exp'] ?? null;
         if (!RefreshTokenArtifactClaims::validTokenUse($claims['token_use'] ?? null)
-            || !is_array($claims['aud']) || !is_string($claims['scope'])
-            || !is_int($claims['iat']) || !is_int($claims['exp']) || !is_int($claims['idle_exp'])) {
+            || !is_array($audiences) || !is_string($scope)
+            || !is_int($issuedAt) || !is_int($expiresAt) || !is_int($idleExpiresAt)) {
             throw new InvalidTokenException('Refresh-token artifact claim profile is invalid.');
         }
-        $scopes = $claims['scope'] === '' ? [] : explode(' ', $claims['scope']);
+        $scopes = $scope === '' ? [] : explode(' ', $scope);
 
         try {
             $grant = new RefreshTokenGrant(
                 authorizationId: self::stringClaim($claims, 'authorization_id'),
                 subject: self::stringClaim($claims, 'sub'),
                 clientId: self::stringClaim($claims, 'client_id'),
-                audiences: $claims['aud'],
+                audiences: $audiences,
                 scopes: $scopes,
-                expiresAt: $claims['exp'],
+                expiresAt: $expiresAt,
                 dpopKeyThumbprint: self::nullableStringClaim($claims, 'dpop_jkt'),
             );
 
@@ -202,8 +207,8 @@ final readonly class RefreshTokenArtifact
                 tokenId: self::stringClaim($claims, 'jti'),
                 familyId: self::stringClaim($claims, 'family_id'),
                 grant: $grant,
-                issuedAt: $claims['iat'],
-                idleExpiresAt: $claims['idle_exp'],
+                issuedAt: $issuedAt,
+                idleExpiresAt: $idleExpiresAt,
             );
         } catch (ConfigurationException $exception) {
             throw new InvalidTokenException('Refresh-token artifact claims are invalid.', 0, $exception);

@@ -212,14 +212,18 @@ final readonly class AuthorizationCodeArtifact
         if (($claims['code_challenge_method'] ?? null) !== 'S256' || !AuthorizationCode::validTokenUse($claims['token_use'] ?? null)) {
             throw new InvalidTokenException('Authorization-code artifact profile markers are invalid.');
         }
-        if (!is_string($claims['scope'])
-            || !is_array($claims['aud'])
-            || !is_int($claims['iat'])
-            || !is_int($claims['exp'])) {
+        $scope = $claims['scope'] ?? null;
+        $audiences = $claims['aud'] ?? null;
+        $issuedAt = $claims['iat'] ?? null;
+        $expiresAt = $claims['exp'] ?? null;
+        if (!is_string($scope)
+            || !is_array($audiences)
+            || !is_int($issuedAt)
+            || !is_int($expiresAt)) {
             throw new InvalidTokenException('Authorization-code artifact claim types are invalid.');
         }
 
-        $scopes = $claims['scope'] === '' ? [] : explode(' ', $claims['scope']);
+        $scopes = $scope === '' ? [] : explode(' ', $scope);
 
         try {
             return new AuthorizationCode(
@@ -231,9 +235,9 @@ final readonly class AuthorizationCodeArtifact
                 redirectUriHash: self::stringClaim($claims, 'redirect_uri_hash'),
                 pkceChallenge: self::stringClaim($claims, 'code_challenge'),
                 scopes: $scopes,
-                audiences: $claims['aud'],
-                issuedAt: $claims['iat'],
-                expiresAt: $claims['exp'],
+                audiences: $audiences,
+                issuedAt: $issuedAt,
+                expiresAt: $expiresAt,
                 nonce: self::nullableStringClaim($claims, 'nonce'),
                 authenticationTime: self::nullableIntClaim($claims, 'auth_time'),
                 authenticationContext: self::nullableStringClaim($claims, 'acr'),

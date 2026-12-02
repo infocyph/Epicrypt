@@ -201,7 +201,7 @@ final readonly class OAuthTokenEndpoint
 
         return is_array($parts)
             && ($parts['scheme'] ?? null) === 'https'
-            && is_string($parts['host'] ?? null)
+            && isset($parts['host'])
             && $parts['host'] !== ''
             && !isset($parts['user'])
             && !isset($parts['pass'])

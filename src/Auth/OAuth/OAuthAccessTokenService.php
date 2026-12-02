@@ -312,7 +312,7 @@ final readonly class OAuthAccessTokenService
         return $custom;
     }
 
-    /** @param array{token_id:string,subject:string,client_id:string,expires_at:int,authorization_id:?string} $state */
+    /** @param array{token_id:string,subject:string,client_id:string,expires_at:int,authorization_id:?string,audiences:list<string>,scopes:list<string>,dpop_jkt:?string} $state */
     private function statusMatches(OAuthAccessTokenStatusRecord $record, array $state): bool
     {
         return hash_equals($record->issuer, $this->keys->issuer)

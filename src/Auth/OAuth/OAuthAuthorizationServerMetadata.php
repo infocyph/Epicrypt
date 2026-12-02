@@ -162,7 +162,7 @@ final readonly class OAuthAuthorizationServerMetadata
 
         return is_array($parts)
             && strtolower($parts['scheme'] ?? '') === 'https'
-            && is_string($parts['host'] ?? null)
+            && isset($parts['host'])
             && $parts['host'] !== ''
             && !isset($parts['user'])
             && !isset($parts['pass'])
