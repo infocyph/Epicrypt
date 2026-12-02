@@ -235,11 +235,12 @@ function authProfileString(array $profile, string $name): string
     return $value;
 }
 
-$operation = $argv[1] ?? '';
-if ($operation === 'produce' && count($argv) === 2) {
+$arguments = $argv ?? [];
+$operation = $arguments[1] ?? '';
+if ($operation === 'produce' && count($arguments) === 2) {
     writeAuthDocument('epicrypt-auth.json', produceAuthFixtures());
     fwrite(STDOUT, "Epicrypt OAuth/OIDC fixtures generated.\n");
-} elseif ($operation === 'consume' && count($argv) === 2) {
+} elseif ($operation === 'consume' && count($arguments) === 2) {
     consumeIndependentAuthFixtures(readAuthDocument('epicrypt-auth.json'), readAuthDocument('independent-auth.json'));
     fwrite(STDOUT, "Independent OAuth/OIDC fixtures accepted by Epicrypt.\n");
 } else {

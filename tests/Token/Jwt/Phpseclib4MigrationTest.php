@@ -17,6 +17,7 @@ use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use phpseclib4\Crypt\PublicKeyLoader;
 
+/** @throws RuntimeException */
 function migrationExportPrivateKey(OpenSSLAsymmetricKey $resource, string $passphrase): string
 {
     $encryptedPrivate = '';

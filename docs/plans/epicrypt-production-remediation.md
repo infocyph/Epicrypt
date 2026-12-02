@@ -356,4 +356,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - B08bb: keep legacy x5t and SHA-256 x5t#S256 metadata for interoperability; use the certificate-specific OpenSSL fingerprint API on already parsed certificate objects. Continue checking both supplied fingerprints and actual public-key equality. Remove repeated leaf DER/base64 conversion and certificate parsing from validation; preserve certificate parsing/export checks. SHA-1 remains only the required legacy x5t identifier, not the basis of trust. Existing mismatch tests remain; add SHA-256 DER and x5t shape assertions.
 
+| B08bc | Resolve exact-head residual type and code-style findings | Submitted; exact-head verification pending |
+
+- B08bc: run 46859288634 confirms independent JOSE/OIDC interoperability, all mutation jobs and Pest on PHP 8.4 stable passed; analysis PHPStan 7 and Psalm 2 (zero security findings). Resolve explicit CLI argument initialization, test fixture shape guards, redundant leaf-null check, helper exception documentation and Pint/Rector constructor/member ordering. No analyzer configuration changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

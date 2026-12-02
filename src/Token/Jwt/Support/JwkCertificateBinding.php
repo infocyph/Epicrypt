@@ -58,22 +58,6 @@ final class JwkCertificateBinding
         }
     }
 
-    /**
-     * @return array{string, OpenSSLCertificate}
-     * @throws KeyResolutionException
-     */
-    private function parseCertificate(string $certificatePem): array
-    {
-        $der = $this->decodeCertificatePem($certificatePem);
-        $certificate = openssl_x509_read($certificatePem);
-        $normalized = '';
-        if ($certificate === false || !openssl_x509_export($certificate, $normalized) || $normalized === '') {
-            throw new KeyResolutionException('Unable to read certificate for JWK binding.');
-        }
-
-        return [$der, $certificate];
-    }
-
     /** @throws KeyResolutionException */
     private function decodeCertificatePem(string $certificatePem): string
     {
@@ -127,11 +111,23 @@ final class JwkCertificateBinding
             }
             $leaf ??= $parsed;
         }
-        if ($leaf === null) {
-            throw new KeyResolutionException('JWK x5c leaf certificate is invalid.');
+        return $leaf;
+    }
+
+    /**
+     * @return array{string, OpenSSLCertificate}
+     * @throws KeyResolutionException
+     */
+    private function parseCertificate(string $certificatePem): array
+    {
+        $der = $this->decodeCertificatePem($certificatePem);
+        $certificate = openssl_x509_read($certificatePem);
+        $normalized = '';
+        if ($certificate === false || !openssl_x509_export($certificate, $normalized) || $normalized === '') {
+            throw new KeyResolutionException('Unable to read certificate for JWK binding.');
         }
 
-        return $leaf;
+        return [$der, $certificate];
     }
 
     /**

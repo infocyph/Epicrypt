@@ -11,17 +11,7 @@ use Throwable;
 
 final readonly class OpenIdUserInfoProjector
 {
-    private OpenIdClaimsProviderInterface $claims;
-
-    private OpenIdSubjectIdentifierProviderInterface $subjects;
-
-    public function __construct(
-        OpenIdSubjectIdentifierProviderInterface $subjects,
-        OpenIdClaimsProviderInterface $claims,
-    ) {
-        $this->subjects = $subjects;
-        $this->claims = $claims;
-    }
+    public function __construct(private OpenIdSubjectIdentifierProviderInterface $subjects, private OpenIdClaimsProviderInterface $claims) {}
 
     /**
      * @param array<array-key, mixed> $scopes

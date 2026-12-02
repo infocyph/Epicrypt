@@ -354,11 +354,12 @@ function interopString(array $object, string $name): string
     return $value;
 }
 
-$operation = $argv[1] ?? '';
-if ($operation === 'produce' && count($argv) === 2) {
+$arguments = $argv ?? [];
+$operation = $arguments[1] ?? '';
+if ($operation === 'produce' && count($arguments) === 2) {
     writeDocument('epicrypt-jose.json', produceFixtures());
     fwrite(STDOUT, "Epicrypt JOSE fixtures generated.\n");
-} elseif ($operation === 'consume' && count($argv) === 2) {
+} elseif ($operation === 'consume' && count($arguments) === 2) {
     assertInteroperable(readDocument('epicrypt-jose.json'), readDocument('independent-jose.json'));
     fwrite(STDOUT, "Independent JOSE fixtures accepted by Epicrypt.\n");
 } else {

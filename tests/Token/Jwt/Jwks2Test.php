@@ -178,7 +178,11 @@ it('binds a JWK to the matching leaf certificate', function () {
     $jwk = $jwks->exportPublicKeyToJwk($pair['public'], 'cert-key', AsymmetricJwtAlgorithm::RS256);
     $bound = $jwks->bindCertificateChain($jwk, [$certificate]);
 
-    $der = base64_decode($bound['x5c'][0], true);
+    $chain = $bound['x5c'] ?? null;
+    if (!is_array($chain) || !is_string($chain[0] ?? null)) {
+        throw new RuntimeException('Invalid certificate chain fixture.');
+    }
+    $der = base64_decode($chain[0], true);
     if ($der === false) {
         throw new RuntimeException('Invalid certificate chain fixture.');
     }
