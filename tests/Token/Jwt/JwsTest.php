@@ -177,3 +177,19 @@ it('does not count one asymmetric key under two algorithms or key identifiers', 
     expect(Jws::verifyGeneral($document, $verifiers, 2))->toBeFalse()
         ->and(Jws::verifyGeneral($document, $verifiers, 1))->toBeTrue();
 });
+
+it('never substitutes embedded JSON JWS content for a caller-supplied detached payload', function () {
+    $key = random_bytes(32);
+    $signer = Jws::signer($key, SymmetricJwtAlgorithm::HS256);
+    $verifier = Jws::verifier($key, SymmetricJwtAlgorithm::HS256);
+    $flattened = $signer->signFlattened('approved');
+    $general = Jws::signGeneral('approved', [$signer]);
+
+    expect($verifier->verifyFlattened($flattened, 'different'))->toBeFalse()
+        ->and($verifier->verifyFlattened($flattened, 'approved'))->toBeFalse()
+        ->and($verifier->verifyFlattened($flattened))->toBeTrue()
+        ->and(Jws::verifyGeneral($general, [$verifier], 1, 'different'))->toBeFalse()
+        ->and(Jws::verifyGeneral($general, [$verifier], 1, 'approved'))->toBeFalse()
+        ->and(Jws::verifyGeneral($general, [$verifier], 1))->toBeTrue()
+        ->and(Jws::verifyGeneral(Jws::signGeneral('approved', [$signer], detached: true), [$verifier], 1, 'approved'))->toBeTrue();
+});

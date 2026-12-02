@@ -420,7 +420,7 @@ final readonly class Jws
         }
         $hasEmbeddedPayload = array_key_exists('payload', $document);
         $payload = $hasEmbeddedPayload ? $document['payload'] : null;
-        if ($hasEmbeddedPayload && !is_string($payload)) {
+        if ($hasEmbeddedPayload && (!is_string($payload) || $detachedPayload !== null)) {
             return false;
         }
         if (!$hasEmbeddedPayload && $detachedPayload === null) {

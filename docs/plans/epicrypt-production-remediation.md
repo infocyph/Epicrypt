@@ -515,4 +515,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46883797887: 32 success, 10 failures, 3 skipped. Six QA jobs rejected JwsSignature public method order; release processor reported the exact same reorder. PHPStan flagged scanner complexity 13; Psalm returned to the two longstanding cURL reports (parser typing fixes verified). Move the object-container predicate into the existing key check and apply the processor-confirmed order. No security-policy change; no analyzer overrides.
 
+| B09b5 | Reject embedded JSON JWS payload when detached verification is requested | Submitted; hosted verification pending |
+
+- The shared flattened/general JWS verifier previously ignored the supplied detached payload whenever the JSON contained an embedded payload. This could report successful verification of an unrelated message at a detached-signature call site. Require exactly one payload source; preserve ordinary embedded and detached verification including empty strings. Added explicit negative tests for mismatching and matching but ambiguous dual-source payloads, and both valid modes. No format or signature primitive change.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
