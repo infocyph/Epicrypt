@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Payload;
 
+/** @api */
 final readonly class SignedPayloadVerificationResult
 {
     /**

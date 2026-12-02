@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Crypto;
 
 use Infocyph\Epicrypt\Internal\Base64Url;
 
+/** @api */
 final class BinaryCodec
 {
     /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */

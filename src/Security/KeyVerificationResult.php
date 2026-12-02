@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Security;
 
+/** @api */
 final readonly class KeyVerificationResult
 {
     public function __construct(

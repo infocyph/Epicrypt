@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Certificate\Enum\KeyExchangeBackend;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Internal\Base64Url;
 
+/** @api */
 final readonly class KeyExchange
 {
     private function __construct(

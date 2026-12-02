@@ -304,4 +304,8 @@ TYPE-01: 21 explicit propagated exception annotations, covering existing signing
 
 TYPE-01/BENCH: 21 distinct exception annotations from run 46853122315; benchmark inputs, attributes and timed operations unchanged.
 
+| B08ap | Mark externally consumed protocol, crypto, password and token capabilities as public API | Submitted; CI pending |
+
+COMPAT-04: preserve public classes and their callable methods rather than deleting them based on repository-local reachability. Existing documented capabilities (OAuth resource validation, binary codec, compromised-password adapter, rotation, payload and key-exchange results) and OIDC host-facing issuance remain supported. API markers describe external use; no issue suppression or execution change.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

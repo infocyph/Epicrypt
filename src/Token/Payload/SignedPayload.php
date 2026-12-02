@@ -14,6 +14,7 @@ use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyVerificationResult;
 use Psr\Clock\ClockInterface;
 
+/** @api */
 final readonly class SignedPayload
 {
     public function __construct(

@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Internal\KeyCandidates;
 use Infocyph\Epicrypt\Internal\SecureCompare;
 use Infocyph\Epicrypt\Internal\SecurityPolicy;
 
+/** @api */
 final class KeyRotationHelper
 {
     /**

@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
 use Psr\Clock\ClockInterface;
 
+/** @api */
 final readonly class OpenIdAuthorizationCodeIssuer
 {
     public function __construct(

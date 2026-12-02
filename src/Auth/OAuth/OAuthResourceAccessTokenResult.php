@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Auth\OAuth;
 
+/** @api */
 final readonly class OAuthResourceAccessTokenResult
 {
     private function __construct(

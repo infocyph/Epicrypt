@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Auth\OAuth;
 
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
 
+/** @api */
 final readonly class OAuthResourceAccessTokenValidator
 {
     public function __construct(

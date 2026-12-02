@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Auth\Token\AuthTokenClass;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 
+/** @api */
 final readonly class JwtPolicy
 {
     public KeyPurpose $keyPurpose;
