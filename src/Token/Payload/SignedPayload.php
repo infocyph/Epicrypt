@@ -157,7 +157,9 @@ final readonly class SignedPayload
                     $result->expired,
                 );
             }
-            $lastResult = $result;
+            if ($result->expired) {
+                $lastResult = $result;
+            }
         }
 
         return $lastResult;

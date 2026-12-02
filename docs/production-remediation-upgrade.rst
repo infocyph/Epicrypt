@@ -49,6 +49,14 @@ Security boundary changes
 * Bcrypt client-secret verification rejects inputs over 72 bytes.
 * Personal access token listing enforces the existing bounded store
   contract before dispatch.
+* Dedicated action, password-reset, email-verification, remember and CSRF
+  tokens require authenticated issuance and expiration claims. Generic
+  signed payloads may still omit expiry but cannot be used before issuance.
+  Multi-key verification preserves authenticated expiration regardless of
+  candidate order.
+* Present null JWK metadata or certificate thumbprints are invalid. X.509
+  JWK binding requires canonical Base64 and exactly one DER certificate per
+  entry. Binding is not a replacement for certificate-chain validation.
 * KeyRing-backed signing requires the eligible active key. Fallback keys
   remain available for verification only. Raw-array signing remains
   unchanged.

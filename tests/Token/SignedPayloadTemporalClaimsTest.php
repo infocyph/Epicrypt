@@ -104,3 +104,17 @@ it('rejects a signed payload before its issuance timestamp', function () {
     $clock->timestamp = 2_000;
     expect($codec->verify($token)['sub'])->toBe('user-1');
 });
+
+it('preserves authenticated expiry across unrelated verification keys', function () {
+    $clock = new MutableClock(2_000);
+    $payloads = new SignedPayload('rotation', $clock);
+    $key = SIGNED_PAYLOAD_TEST_SECRET;
+    $other = str_repeat('x', 32);
+    $token = $payloads->encode(['sub' => 'user-1'], $key, 2_100);
+    $clock->timestamp = 2_100;
+
+    expect($payloads->verifyWithAnyKeyDetailedResult($token, ['old' => $key, 'other' => $other])->expired)->toBeTrue()
+        ->and($payloads->verifyWithAnyKeyDetailedResult($token, ['other' => $other, 'old' => $key])->expired)->toBeTrue()
+        ->and($payloads->verifyWithAnyKeyDetailedResult($token, ['other' => $other])->expired)->toBeFalse()
+        ->and($payloads->verifyWithAnyKey($token, ['old' => $key, 'other' => $other]))->toBeFalse();
+});
