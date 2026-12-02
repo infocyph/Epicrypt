@@ -50,7 +50,9 @@ final class CertificateChainVerifier
                 [$trustPath],
                 $intermediatePath,
             );
+
             // Native OpenSSL verification denial is false/0; execution failure is -1.
+
             return match ($result) {
                 true, 1 => true,
                 false, 0 => false,
@@ -114,6 +116,7 @@ final class CertificateChainVerifier
         if ($path === false) {
             throw new ConfigurationException('Unable to allocate certificate chain staging file.');
         }
+
         try {
             if (!chmod($path, 0600) || file_put_contents($path, $bundle, LOCK_EX) !== strlen($bundle)) {
                 throw new ConfigurationException('Unable to write certificate chain staging file.');

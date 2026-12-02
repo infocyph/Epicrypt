@@ -148,6 +148,7 @@ final readonly class RemoteJwks
                 throw new RemoteJosePolicyException('OpenID discovery metadata does not match the configured issuer.');
             }
             $uri = $metadata['jwks_uri'];
+
             try {
                 $this->configuration->validateJwksUrl($uri);
             } catch (ConfigurationException $exception) {

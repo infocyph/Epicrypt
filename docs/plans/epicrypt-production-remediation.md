@@ -89,4 +89,8 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 
 Initial PR-only CI [run 46831832853](https://github.com/infocyph/Epicrypt/actions/runs/46831832853) completed: 42 success, 5 failure, 2 skipped. Failing jobs: PHPStan/Psalm on 8.4, 8.5, 8.6; release candidate acceptance (processor changes); matched Alpine FPM candidate/unbound/c1. Documentation passed on B05a, B05b, B01a and B02a. New-head security runs are pending; do not infer analyzer or performance improvements yet.
 
+| B06a | Resolve QA Pint formatting in three files and source-correct two PHPForge processor cast rewrites; fix OAuth metadata URI denial for userinfo/fragment individually (multi-argument isset only rejects all present) | Submitted; CI pending |
+
+Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), all three analysis jobs failed (PHP 8.5: PHPStan 471, Psalm 1599). Earlier 46832840907 release acceptance shows processor introducing invalid parentheses in both metadata classes, and host benchmark candidate/borrowed/c1 fails measured spread >5%. No threshold weakening. EXEC-01/02/03: preserve protocol validation, security boundary and hosted verification; FLOW-02: source-level quality repairs, not suppressions.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

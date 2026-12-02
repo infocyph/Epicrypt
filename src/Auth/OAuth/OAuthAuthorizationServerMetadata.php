@@ -158,10 +158,12 @@ final readonly class OAuthAuthorizationServerMetadata
         $parts = parse_url($uri);
 
         return is_array($parts)
-            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            && strtolower($parts['scheme'] ?? '') === 'https'
             && is_string($parts['host'] ?? null)
             && $parts['host'] !== ''
-            && !isset($parts['user'], $parts['pass'], $parts['fragment'])
+            && !isset($parts['user'])
+            && !isset($parts['pass'])
+            && !isset($parts['fragment'])
             && ($allowQuery || !isset($parts['query']));
     }
 

@@ -126,7 +126,7 @@ final readonly class OpenIdProviderMetadata
         $parts = parse_url($uri);
 
         return is_array($parts)
-            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            && strtolower($parts['scheme'] ?? '') === 'https'
             && is_string($parts['host'] ?? null)
             && $parts['host'] !== ''
             && !isset($parts['user'])
