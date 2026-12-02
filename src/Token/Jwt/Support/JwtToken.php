@@ -223,5 +223,4 @@ final class JwtToken
         }
         array_pop($containers);
     }
-
 }

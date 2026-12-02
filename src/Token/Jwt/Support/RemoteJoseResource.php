@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt\Support;
 
+use Exception;
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
@@ -13,7 +14,6 @@ use Infocyph\Runwire\Exception\CancelledException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamInterface;
-use Exception;
 
 /** @internal Bounded approved-peer JSON resource boundary. */
 final readonly class RemoteJoseResource

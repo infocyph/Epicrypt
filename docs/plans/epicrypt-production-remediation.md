@@ -493,4 +493,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Inspected JwtToken, JosePolicy, AesKeyWrap, JweContentCipher, JwkThumbprint, JwsGeneralDocument, JwtReplayStoreInterface, JwtVerificationResult, OpaqueToken, AsymmetricJwtAlgorithm, SymmetricJwtAlgorithm, JwtFailureReason, JwtProfile and JwtReplayMode. Previously the duplicate-key scanner ran before native depth validation, allowing arbitrarily deep object-stack allocation within the byte ceiling and repeatedly copying whole per-object key maps. Bound both object/array nesting and the object-key/comma lower bounds on total members before allocation; maintain exact native JSON and recursive member checks, in-place per-container duplicate tracking and distinct array/object structure. Regression cases cover deep arrays, wide arrays, escaped duplicate keys, unbalanced structures and exact-limit valid input. Remaining Token module sources and tests still require semantic review. No performance claim.
 
+| B02n | Apply release-processor-confirmed import ordering correction | Submitted; hosted verification pending |
+
+- Run 46882256407 independent approved-peer HTTPS passed, including forbidden schemes. PHP 8.5 PHPStan passed; same two Psalm reports. QA Pint and release processor rejected Exception import ordering in B02m. Correct exact formatting and remove an extra closing-class blank line in B09b1. No logic change. Superseded runs cancelled by normal concurrency policy.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
