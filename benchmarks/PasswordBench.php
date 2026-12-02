@@ -32,6 +32,7 @@ final class PasswordBench
         }
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('passwordAlgorithms')]
     public function benchPasswordHash(array $params): void
@@ -39,6 +40,7 @@ final class PasswordBench
         $this->hashers[$params['algorithm']]->hashPassword('benchmark password value');
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('passwordAlgorithms')]
     public function benchPasswordVerify(array $params): void

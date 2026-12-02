@@ -118,6 +118,7 @@ final class TokenBench
         }
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('asymmetricAlgorithms')]
     public function benchAsymmetricJwtIssue(array $params): void
@@ -125,6 +126,7 @@ final class TokenBench
         $this->asymmetricIssuers[$params['algorithm']]->issue($this->claims);
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('asymmetricAlgorithms')]
     public function benchAsymmetricJwtVerify(array $params): void
@@ -145,6 +147,7 @@ final class TokenBench
         $this->ring->resolveForVerification('active', KeyPurpose::JWT_SIGNING, 'HS512', 'benchmark');
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('symmetricAlgorithms')]
     public function benchSymmetricJwtIssue(array $params): void
@@ -152,6 +155,7 @@ final class TokenBench
         $this->symmetricIssuers[$params['algorithm']]->issue($this->claims);
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('symmetricAlgorithms')]
     public function benchSymmetricJwtVerify(array $params): void

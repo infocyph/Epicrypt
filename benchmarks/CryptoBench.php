@@ -80,6 +80,7 @@ final class CryptoBench
         }
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('aeadAlgorithms')]
     public function benchAeadDecrypt(array $params): void
@@ -92,6 +93,7 @@ final class CryptoBench
         );
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('aeadAlgorithms')]
     public function benchAeadEncrypt(array $params): void

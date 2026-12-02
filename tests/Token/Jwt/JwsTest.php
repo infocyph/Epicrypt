@@ -44,6 +44,9 @@ it('rejects unknown critical headers and protected header confusion', function (
     $signer = Jws::signer($key, SymmetricJwtAlgorithm::HS256);
     $verifier = Jws::verifier($key, SymmetricJwtAlgorithm::HS256);
     $valid = json_decode($signer->signFlattened('payload'), true, 8, JSON_THROW_ON_ERROR);
+    if (!is_array($valid)) {
+        throw new RuntimeException('Invalid flattened JWS fixture.');
+    }
     $valid['header'] = ['alg' => 'HS256'];
 
     expect($verifier->verifyFlattened(json_encode($valid, JSON_THROW_ON_ERROR)))->toBeFalse();
@@ -81,6 +84,9 @@ it('bounds general JWS signers signatures verifiers and thresholds', function ()
         ->toThrow(ConfigurationException::class);
 
     $document = json_decode($general, true, 32, JSON_THROW_ON_ERROR);
+    if (!is_array($document) || !is_array($document['signatures'] ?? null) || !isset($document['signatures'][0])) {
+        throw new RuntimeException('Invalid general JWS fixture.');
+    }
     $document['signatures'] = array_fill(0, 33, $document['signatures'][0]);
     expect(Jws::verifyGeneral(json_encode($document, JSON_THROW_ON_ERROR), [$verifier], 1))->toBeFalse();
 });
@@ -98,8 +104,14 @@ it('rejects invalid RFC 7797 header combinations and periods in embedded unencod
 
 it('rejects JWS EC keys whose curve does not match the selected algorithm', function (string $curve, AsymmetricJwtAlgorithm $algorithm) {
     $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve]);
-    openssl_pkey_export($key, $private);
-    $public = openssl_pkey_get_details($key)['key'];
+    if ($key === false || !openssl_pkey_export($key, $private) || !is_string($private)) {
+        throw new RuntimeException('Unable to export EC fixture private key.');
+    }
+    $details = openssl_pkey_get_details($key);
+    if ($details === false) {
+        throw new RuntimeException('Unable to export EC fixture public key.');
+    }
+    $public = $details['key'];
 
     expect(fn () => Jws::signer($private, $algorithm))->toThrow(ConfigurationException::class)
         ->and(fn () => Jws::verifier($public, $algorithm))->toThrow(ConfigurationException::class);
@@ -115,8 +127,14 @@ it('rejects JWS EC keys whose curve does not match the selected algorithm', func
 
 it('round trips JWS with each matching JOSE EC curve', function (string $curve, AsymmetricJwtAlgorithm $algorithm) {
     $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve]);
-    openssl_pkey_export($key, $private);
-    $public = openssl_pkey_get_details($key)['key'];
+    if ($key === false || !openssl_pkey_export($key, $private) || !is_string($private)) {
+        throw new RuntimeException('Unable to export EC fixture private key.');
+    }
+    $details = openssl_pkey_get_details($key);
+    if ($details === false) {
+        throw new RuntimeException('Unable to export EC fixture public key.');
+    }
+    $public = $details['key'];
     $signer = Jws::signer($private, $algorithm);
     $verifier = Jws::verifier($public, $algorithm);
 

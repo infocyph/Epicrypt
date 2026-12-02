@@ -43,6 +43,7 @@ final class JoseBench
         $this->prepareJwe();
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jweAlgorithms')]
     public function benchJweDecrypt(array $params): void
@@ -51,6 +52,7 @@ final class JoseBench
         $this->jweDecryptors[$algorithm]->decryptCompact($this->jweTokens[$algorithm]);
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jweAlgorithms')]
     public function benchJweEncrypt(array $params): void
@@ -58,6 +60,7 @@ final class JoseBench
         $this->jweEncryptors[$params['algorithm']]->encryptCompact('benchmark JOSE payload');
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jwsAlgorithms')]
     public function benchJwsSign(array $params): void
@@ -65,6 +68,7 @@ final class JoseBench
         $this->jwsSigners[$params['algorithm']]->signCompact('benchmark JOSE payload');
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jwsAlgorithms')]
     public function benchJwsVerify(array $params): void

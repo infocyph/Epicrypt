@@ -15,18 +15,11 @@ use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Tests\Support\InMemoryPersonalAccessTokenStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryPersonalAccessTokenUsageStore;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
-use Psr\Clock\ClockInterface;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 
-function patClock(int $timestamp = 1_700_000_000): object
+function patClock(int $timestamp = 1_700_000_000): MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new MutableClock($timestamp);
 }
 
 function patSigningKeys(KeyPurpose $purpose = KeyPurpose::API_PERSONAL_TOKEN_SIGNING): AsymmetricSigningKeySet

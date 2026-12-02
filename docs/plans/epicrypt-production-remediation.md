@@ -130,4 +130,6 @@ TYPE-01: accurately type fixture data and validate native false/error values bef
 
 Verified B07c at 27e4490, [run 46837750920](https://github.com/infocyph/Epicrypt/actions/runs/46837750920): PHPStan 302, Psalm 1474 on each PHP version (combined reduction 294 from peak); all six QA jobs passed, mandatory functional/security checks passed; deferred certification remains open. TYPE-01/FLOW-02: validate native allocation errors and accurately type provider contracts without reducing assertions or analysis scope.
 
+| B07e | Type four benchmark parameter providers, consolidate PAT mutable clock fixture, validate JWS JSON and native OpenSSL key fixture boundaries; target 61 PHPStan findings | Submitted; CI pending; benchmark workloads and negative assertions unchanged |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
