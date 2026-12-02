@@ -11,6 +11,7 @@ final class OpenSslCertificateSigner
     /**
      * @param array<string, mixed> $config
      * @param array{0: string, 1: string}|\OpenSSLAsymmetricKey|\OpenSSLCertificate|string $caPrivateKey
+     * @throws ConfigurationException
      */
     public static function signAndExport(
         \OpenSSLCertificateSigningRequest|string $csr,

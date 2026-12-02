@@ -12,7 +12,10 @@ final readonly class CertificateInspector
 {
     private const int MAX_CERTIFICATE_BYTES = 1_048_576;
 
-    /** @return array{subject: string, issuer: string, public_key: string, extensions: list<string>} */
+    /**
+     * @return array{subject: string, issuer: string, public_key: string, extensions: list<string>}
+     * @throws ConfigurationException
+     */
     public function inspect(string $certificatePem): array
     {
         if ($certificatePem === '' || strlen($certificatePem) > self::MAX_CERTIFICATE_BYTES) {

@@ -10,6 +10,7 @@ final class CertificateParser
 {
     /**
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     public function parse(string $certificatePem): array
     {

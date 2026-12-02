@@ -218,4 +218,10 @@ TYPE-01/COMPAT-04: document existing wrapping and decoding failure boundaries; n
 
 TYPE-01/COMPAT-04: preserve token, configuration and argument error distinctions. Independent source groups use the last verified 99935da diagnostics; B08s result pending, reconcile latest head before further counts.
 
+Verified [46849717083](https://github.com/infocyph/Epicrypt/actions/runs/46849717083) at b9cf1e1: 31 passed, 6 skipped, 3 analysis failures; PHPStan passes, Psalm 649 (-17 net; 515 missing throws). Caller diagnostics expanded, particularly in tests and benchmarks. Continue source contracts before dependent call sites.
+
+| B08u | Certificate inspection, validation, OpenSSL staging/signing and PEM exception propagation; 34 prior direct findings, plus callers; native return checks retained | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: existing native error and cleanup behavior unchanged; broad Throwable rethrow reflects existing staging cleanup, not a new suppression. EPC-002 independent failure reproduction still pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

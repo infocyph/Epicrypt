@@ -14,6 +14,7 @@ final class OpenSslExtensionConfig
 {
     /**
      * @param array<array-key, mixed> $distinguishedName
+     * @throws ConfigurationException
      */
     public static function createTempConfig(CertificateOptions $options, array $distinguishedName = []): string
     {
@@ -58,6 +59,7 @@ final class OpenSslExtensionConfig
         return self::writeConfigFile($lines);
     }
 
+    /** @throws ConfigurationException */
     private static function assertConfigValue(string $value, string $label): void
     {
         if (str_contains($value, "\r") || str_contains($value, "\n") || str_contains($value, "\0")) {
@@ -100,6 +102,7 @@ final class OpenSslExtensionConfig
     /**
      * @param array<array-key, mixed> $distinguishedName
      * @return array<string, string>
+     * @throws ConfigurationException
      */
     private static function validateDistinguishedName(array $distinguishedName): array
     {
@@ -115,7 +118,10 @@ final class OpenSslExtensionConfig
         return $validatedDistinguishedName;
     }
 
-    /** @param list<string> $lines */
+    /**
+     * @param list<string> $lines
+     * @throws ConfigurationException
+     */
     private static function writeConfigFile(array $lines): string
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'epicrypt-openssl-');

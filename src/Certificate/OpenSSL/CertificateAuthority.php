@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Certificate\Support\Pem;
 
 final class CertificateAuthority
 {
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function signCsr(
         string $csrPem,
         string $caCertificatePem,

@@ -12,11 +12,13 @@ use Infocyph\Epicrypt\Internal\Base64Url;
  */
 final class Pem
 {
+    /** @throws ConfigurationException */
     public static function decodeIfEncoded(string $value, bool $isBase64Url): string
     {
         return $isBase64Url ? Base64Url::decode($value) : $value;
     }
 
+    /** @throws ConfigurationException */
     public static function requirePrivateKeyResource(
         #[\SensitiveParameter]
         string $privateKey,
@@ -31,6 +33,7 @@ final class Pem
         return $resource;
     }
 
+    /** @throws ConfigurationException */
     public static function requirePublicKeyResource(string $publicKey): \OpenSSLAsymmetricKey
     {
         $resource = openssl_pkey_get_public($publicKey);

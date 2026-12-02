@@ -21,6 +21,7 @@ final class CertificateChainVerifier
      * @param list<string> $trustedCaCertificatesPem
      * @param list<string> $intermediateCertificatesPem
      * @throws ConfigurationException If inputs, staging or native verification are invalid.
+     * @throws \Throwable
      */
     public function verify(
         string $certificatePem,
@@ -69,6 +70,7 @@ final class CertificateChainVerifier
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertCertificate(string $certificatePem, string $label): void
     {
         if ($certificatePem === '' || strlen($certificatePem) > self::MAX_CERTIFICATE_BYTES) {
@@ -85,6 +87,7 @@ final class CertificateChainVerifier
     /**
      * @param list<string> $certificates
      * @param array<string, true> $seen
+     * @throws ConfigurationException
      */
     private function bundle(array $certificates, string $label, array &$seen): string
     {
@@ -110,6 +113,10 @@ final class CertificateChainVerifier
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Throwable
+     */
     private function writeBundle(string $bundle, string $prefix): string
     {
         $path = tempnam(sys_get_temp_dir(), $prefix);

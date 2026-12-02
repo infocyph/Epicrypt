@@ -12,7 +12,10 @@ final readonly class CsrInspector
 {
     private const int MAX_CSR_BYTES = 1_048_576;
 
-    /** @return array{subject: string, public_key: string, extensions: list<string>} */
+    /**
+     * @return array{subject: string, public_key: string, extensions: list<string>}
+     * @throws ConfigurationException
+     */
     public function inspect(string $csrPem): array
     {
         if ($csrPem === '' || strlen($csrPem) > self::MAX_CSR_BYTES) {

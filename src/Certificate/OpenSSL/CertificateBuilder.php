@@ -19,6 +19,7 @@ final readonly class CertificateBuilder
 
     /**
      * @param array<string, string> $distinguishedName
+     * @throws ConfigurationException
      */
     public function selfSign(
         array $distinguishedName,

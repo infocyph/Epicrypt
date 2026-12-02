@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final class CertificateFingerprint
 {
+    /** @throws ConfigurationException */
     public function fingerprint(
         string $certificatePem,
         CertificateDigest $algorithm = CertificateDigest::SHA256,
@@ -18,6 +19,7 @@ final class CertificateFingerprint
         return hash($algorithm->value, $der);
     }
 
+    /** @throws ConfigurationException */
     private function pemToDer(string $certificatePem): string
     {
         $normalized = preg_replace('/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s+/', '', $certificatePem);

@@ -13,6 +13,7 @@ final class CsrBuilder
 {
     /**
      * @param array<string, string> $distinguishedName
+     * @throws ConfigurationException
      */
     public function build(
         array $distinguishedName,

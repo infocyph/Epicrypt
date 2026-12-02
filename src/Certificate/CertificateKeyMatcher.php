@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final class CertificateKeyMatcher
 {
+    /** @throws ConfigurationException */
     public function privateKeyMatches(
         string $certificatePem,
         #[\SensitiveParameter]
