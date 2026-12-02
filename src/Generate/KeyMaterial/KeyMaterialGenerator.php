@@ -14,6 +14,9 @@ final class KeyMaterialGenerator
 {
     private const int APPLICATION_SECRET_BYTES = 32;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function forAead(
         AeadAlgorithm $algorithm = AeadAlgorithm::XCHACHA20_POLY1305_IETF,
         KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL,
@@ -21,11 +24,17 @@ final class KeyMaterialGenerator
         return $this->generate($algorithm->keyLength(), $encoding);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function forMasterSecret(KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL): string
     {
         return $this->generate(self::APPLICATION_SECRET_BYTES, $encoding);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function forPurpose(
         KeyPurpose $purpose,
         KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL,
@@ -44,21 +53,33 @@ final class KeyMaterialGenerator
         return $this->generate($length, $encoding);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function forSecretBox(KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL): string
     {
         return $this->generate(SODIUM_CRYPTO_SECRETBOX_KEYBYTES, $encoding);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function forSecretStream(KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL): string
     {
         return $this->generate(SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES, $encoding);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function forTokenSecret(KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL): string
     {
         return $this->generate(self::APPLICATION_SECRET_BYTES, $encoding);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function generate(
         int $length = self::APPLICATION_SECRET_BYTES,
         KeyMaterialEncoding $encoding = KeyMaterialEncoding::BASE64URL,

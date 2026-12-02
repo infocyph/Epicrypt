@@ -83,6 +83,7 @@ final readonly class AsymmetricJwt
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function issue(JwtClaims $claims): string
     {
@@ -106,13 +107,19 @@ final readonly class AsymmetricJwt
         return $input . '.' . Base64Url::encode($signature);
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function verify(#[\SensitiveParameter] string $token): bool
     {
         return $this->verifyResult($token)->valid;
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function verifyResult(#[\SensitiveParameter] string $token): JwtVerificationResult
     {
         if ($this->mode !== self::VERIFIER || $this->policy === null) {
@@ -282,7 +289,10 @@ final readonly class AsymmetricJwt
             : throw new ConfigurationException('Unable to configure RSA-PSS public key.');
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function sign(#[\SensitiveParameter] string $input, #[\SensitiveParameter] string $privateKey): string
     {
         if ($this->algorithm->isEdDsa()) {
@@ -379,7 +389,10 @@ final readonly class AsymmetricJwt
         }
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function verifySignature(#[\SensitiveParameter] string $input, string $signature, string $publicKey): bool
     {
         if ($this->algorithm->isEdDsa()) {

@@ -81,6 +81,7 @@ final readonly class AeadCipher
      * @throws EncryptionException
      * @throws InvalidKeyException
      * @throws InvalidNonceException
+     * @throws \InvalidArgumentException
      */
     public function encrypt(
         #[\SensitiveParameter]
@@ -101,6 +102,7 @@ final readonly class AeadCipher
      * @throws EncryptionException
      * @throws InvalidKeyException
      * @throws InvalidNonceException
+     * @throws \InvalidArgumentException
      */
     public function encryptWithBinaryKey(
         #[\SensitiveParameter]

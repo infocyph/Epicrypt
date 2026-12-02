@@ -41,6 +41,7 @@ final class JweKeyManager
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
      * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function wrap(
         JweKeyManagementAlgorithm $algorithm,
@@ -204,6 +205,7 @@ final class JweKeyManager
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
      * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function ecdhWrap(
         JweKeyManagementAlgorithm $algorithm,

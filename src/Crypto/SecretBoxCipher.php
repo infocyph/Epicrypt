@@ -60,6 +60,7 @@ final class SecretBoxCipher
     /**
      * @throws InvalidKeyException
      * @throws InvalidNonceException
+     * @throws \InvalidArgumentException
      */
     public function encrypt(
         #[\SensitiveParameter]
@@ -73,6 +74,7 @@ final class SecretBoxCipher
     /**
      * @throws InvalidKeyException
      * @throws InvalidNonceException
+     * @throws \InvalidArgumentException
      */
     public function encryptWithBinaryKey(
         #[\SensitiveParameter]

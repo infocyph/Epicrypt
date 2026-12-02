@@ -21,6 +21,7 @@ final class WrappedSecretManager
     /**
      * @throws SecretProtectionException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public function rewrap(
         #[\SensitiveParameter]
@@ -37,6 +38,7 @@ final class WrappedSecretManager
      * @param iterable<string, string>|KeyRing $masterSecrets
      * @throws SecretProtectionException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public function rewrapWithAnyBinaryKey(
         #[\SensitiveParameter]
@@ -56,6 +58,7 @@ final class WrappedSecretManager
      * @param iterable<string, string>|KeyRing $masterSecrets
      * @throws SecretProtectionException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public function rewrapWithAnyKey(
         #[\SensitiveParameter]
@@ -71,6 +74,7 @@ final class WrappedSecretManager
     /**
      * @throws SecretProtectionException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public function rewrapWithBinaryKeys(
         #[\SensitiveParameter]
@@ -207,7 +211,10 @@ final class WrappedSecretManager
         return $this->unwrapWithAnyKeyResult($wrappedSecret, $masterSecrets);
     }
 
-    /** @throws SecretProtectionException */
+    /**
+     * @throws SecretProtectionException
+     * @throws \InvalidArgumentException
+     */
     public function wrap(
         #[\SensitiveParameter]
         string $secret,
@@ -218,7 +225,10 @@ final class WrappedSecretManager
         return $this->wrapWithBinaryKey($secret, $this->decodeMasterSecret($masterSecret, false), $keyId);
     }
 
-    /** @throws SecretProtectionException */
+    /**
+     * @throws SecretProtectionException
+     * @throws \InvalidArgumentException
+     */
     public function wrapWithBinaryKey(
         #[\SensitiveParameter]
         string $secret,
@@ -240,7 +250,10 @@ final class WrappedSecretManager
         );
     }
 
-    /** @throws SecretProtectionException */
+    /**
+     * @throws SecretProtectionException
+     * @throws \InvalidArgumentException
+     */
     public function wrapWithBinaryKeyRing(
         #[\SensitiveParameter]
         string $secret,
@@ -256,7 +269,10 @@ final class WrappedSecretManager
         return $this->wrapWithBinaryKey($secret, $entry->key, $entry->id);
     }
 
-    /** @throws SecretProtectionException */
+    /**
+     * @throws SecretProtectionException
+     * @throws \InvalidArgumentException
+     */
     public function wrapWithKeyRing(
         #[\SensitiveParameter]
         string $secret,

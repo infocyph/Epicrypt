@@ -32,6 +32,7 @@ final readonly class JwsSignature
     /**
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function sign(#[\SensitiveParameter] string $input): string
     {
@@ -64,6 +65,7 @@ final readonly class JwsSignature
     /**
      * @throws ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function verify(#[\SensitiveParameter] string $input, string $signature): bool
     {

@@ -15,6 +15,9 @@ final readonly class ActionToken extends AbstractPurposeToken
 
     /**
      * @param array<string, scalar> $metadata
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     public function issue(string $subject, string $action, array $metadata = []): string
     {
@@ -28,6 +31,10 @@ final readonly class ActionToken extends AbstractPurposeToken
         ]);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function verify(#[\SensitiveParameter] string $token, string $subject, string $action): bool
     {
         if (!$this->isValidIdentifier($subject, 'Action-token subject')

@@ -260,4 +260,8 @@ CI on ea73a9c: [46851380942](https://github.com/infocyph/Epicrypt/actions/runs/4
 
 TYPE-01/TEST: directory enumeration failure now fails rather than passing empty results; permission reads are explicitly checked; stream ownership still asserted; throwing resolver return types are precise. No production changes or test removals.
 
+| B08ae | Purpose tokens, symmetric cipher encoding, generator guards, password option and JOSE exception propagation | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: 46 explicit method-level exception annotations for already existing failure paths, including forwarding boundaries; executable PHP unchanged.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
