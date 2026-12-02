@@ -429,4 +429,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Maintainer requested functional implementation and green before performance review. Other PRs continue running matched-host acceptance normally. For this branch add the `performance-certification` label to re-enable the unchanged matrix; labeled/unlabeled events trigger CI. Restore unconditional PR acceptance before merge and complete B10/B13 with recorded evidence. Reusable benchmarks, authentication evidence, release candidate guard, independent HTTPS/PKI/interoperability, analysis, QA, mutation and runtime checks remain active. No threshold or workload changes. Prior run 46866099156: unstable baseline/candidate spreads and 2.877% median successful-RPM regression remain open; a skipped matrix is not release green.
 
+| B12a | Update README and migration/security documentation for approved-peer cURL, Runwire 4, v3 cache namespace and PKI denial semantics | Submitted; documentation CI pending |
+
+- No release version selected. No claim of all-format audit closure; documentation describes the specific boundary changes. Final documentation/packaging audit remains open.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

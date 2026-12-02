@@ -20,8 +20,9 @@ the destination hostname and rejects the request unless every returned address
 is a syntactically valid public IP address. Empty answers, malformed answers,
 non-public addresses (including multicast), IPv4-mapped non-public IPv6
 addresses, and mixed public/non-public answer sets all fail closed.
-A later refresh resolves the host again; a previous public answer is never treated as authority for a future
-request.
+The returned address list is limited to 64 entries. IPv6 transition ranges
+that can conceal IPv4 destinations are rejected. A later refresh resolves the
+host again; a previous public answer is never authority for a future request.
 
 The default resolver uses native A and AAAA DNS lookup. Applications may
 inject ``RemoteJoseHostResolverInterface`` to use their trusted DNS resolver.
@@ -116,7 +117,10 @@ For synchronous hosts, install the PHP curl extension with libcurl 7.85 or
 later and pass a ``CurlRemoteJoseTransport`` to ``RemoteJwks``. It accepts a
 PSR-17 response factory and stream factory (the same factory may implement
 both). The original authority and TLS name are retained, and the exact
-numeric peer is checked before the HTTP request is sent. Redirects, proxies
+numeric peer and port are checked before the HTTP request is sent. HTTP
+request targets must use unambiguous origin-form with valid URI characters
+and complete percent-encoded triplets; network-path references beginning
+with two slashes are rejected. Redirects, proxies
 and connection reuse are disabled. Response and header sizes and total
 transfer time are bounded. Curl is not a required core extension. This
 adapter is synchronous; borrowed execution is checked before, during and
@@ -124,3 +128,43 @@ after transfer, but it does not provide a nonblocking Runwire HTTP client.
 Set the transport's maximum response size to match the remote configuration
 if using a non-default bound. Hosts requiring asynchronous execution should
 provide their own verified transport implementing the same interface.
+
+Migration from generic PSR-18 and Runwire 3
+-----------------------------------------
+
+Existing remote JWKS consumers must replace the plain PSR-18 client with a
+verified approved-peer adapter. The optional synchronous adapter can be
+constructed without a Runwire runtime:
+
+.. code-block:: php
+
+   <?php
+
+   declare(strict_types=1);
+
+   use Infocyph\Epicrypt\Token\Jwt\CurlRemoteJoseTransport;
+   use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
+   use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
+
+   // Supply the application's PSR-17 response, stream and request factories.
+   $transport = new CurlRemoteJoseTransport($responseFactory, $streamFactory);
+   $remote = new RemoteJwks(
+       $transport,
+       $requestFactory,
+       new RemoteJwksConfiguration('https://issuer.example'),
+   );
+
+Upgrade optional Runwire integration to the tested 4.0.1 minimum and retain
+caller-owned request and scope lifetimes. The synchronous adapter checks
+borrowed deadlines while transferring but does not yield to a coroutine
+scheduler. If the host needs asynchronous HTTP, provide a verified adapter;
+never wrap a generic client without enforcing the connected-peer contract.
+
+The remote cache namespace changes to v3. Expect an initial network fetch;
+no manual copying of old cached key sets is supported. TLS identity and
+other explicit policy denials never permit stale fallback. Core cryptography
+without remote JOSE does not require curl or Runwire. PKI verification now
+returns false for native certificate verification denial and throws for an
+operational failure; trust inputs must contain exactly one certificate per
+list entry. Existing encrypted payload and token formats are unchanged by
+these boundary changes.

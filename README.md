@@ -44,6 +44,12 @@ host-owned runtime, request and active scope into Epicrypt operations. The
 covers explicit context forwarding and cancellation. Pathwise 4.3 is used
 for development interoperability tests and is not a production dependency.
 
+Remote JWKS and OpenID discovery require an approved-peer transport. Install
+`ext-curl` with libcurl 7.85 or later for the optional synchronous
+`CurlRemoteJoseTransport`, or supply a verified host adapter. Plain PSR-18
+clients are no longer accepted for remote JOSE. See the
+[remote JOSE security and migration guide](https://docs.infocyph.com/projects/Epicrypt/remote-jose-security.html).
+
 See the [3.3.0 release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.3.0.html)
 for Runwire 3 support, dependency minimums and resolver cancellation hardening.
 
