@@ -32,7 +32,7 @@ final class Pem
             throw new ConfigurationException('Certificate PEM encoding is invalid.');
         }
 
-        $normalized = new PemNormalizer()->normalize("-----BEGIN CERTIFICATE-----\n" . chunk_split($body, 64, "\n") . "-----END CERTIFICATE-----");
+        $normalized = new PemNormalizer()->normalize("-----BEGIN CERTIFICATE-----\n" . chunk_split($body, 64, "\n") . '-----END CERTIFICATE-----');
         $certificate = openssl_x509_read($normalized);
         $exported = '';
         if ($certificate === false || !openssl_x509_export($certificate, $exported)) {

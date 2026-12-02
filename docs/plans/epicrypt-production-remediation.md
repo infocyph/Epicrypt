@@ -662,4 +662,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 268e3c2 run 46917159976: 32 passed, ten failed, three conditional skips; Documentation 46917158446 passed. Six QA failures were Pint-only (Pest and all other QA stages passed); three analysis jobs shared one PHPStan return.type and two Psalm findings; release acceptance stopped on canonical formatting. PHP 8.5 analysis job 143588874179 and QA 143588874755, release job 143588480080. Retain public PemNormalizer by using it on canonical generated PEM; validate native mixed by-reference output at typed helper boundaries, consistent with earlier B08bi/B08bj. Apply processor-confirmed import ordering, blank line and static method ordering. No security guard removed, no analyzer suppression or workflow change. Exact-head CI required.
 
+| B09g4 | Apply exact PHPForge processor output; stabilize cumulative gate | Submitted; hosted verification pending |
+
+- At 93e799c run 46918696028: 35 passed, seven failed, three conditional skips; Documentation 46918695188 passed. All three analysis jobs now pass; six QA jobs fail only Pint and the release processor fails only no-diff. Release job 143593776292 shows exactly two changes: move removeTempFile before requireNormalizedPem and use single quotes for the certificate end marker. Apply both verbatim, no runtime changes or suppressions. Do not start another implementation batch until this cumulative head passes required non-deferred checks.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

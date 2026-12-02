@@ -105,6 +105,17 @@ final class CertificateChainVerifier
         return $this->requireNormalizedPem($normalized);
     }
 
+    /** @throws ConfigurationException */
+    private function removeTempFile(string $path): void
+    {
+        if (is_file($path) && !unlink($path)) {
+            clearstatcache(true, $path);
+            if (is_file($path)) {
+                throw new ConfigurationException('Unable to remove certificate chain staging file.');
+            }
+        }
+    }
+
     /**
      * @param mixed $normalized Native OpenSSL output validated at runtime.
      * @throws ConfigurationException
@@ -116,17 +127,6 @@ final class CertificateChainVerifier
         }
 
         return $normalized;
-    }
-
-    /** @throws ConfigurationException */
-    private function removeTempFile(string $path): void
-    {
-        if (is_file($path) && !unlink($path)) {
-            clearstatcache(true, $path);
-            if (is_file($path)) {
-                throw new ConfigurationException('Unable to remove certificate chain staging file.');
-            }
-        }
     }
 
     /**
