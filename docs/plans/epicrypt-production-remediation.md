@@ -31,7 +31,7 @@ Status: OPEN — dependency refresh first (2026-12-02). Release approval pending
 One logical batch = one commit; for analyzer queues target 50–100 actionable findings per commit, grouped by root cause, not duplicated matrix counts. Reconcile GitHub Actions results and tracker after each commit. Do not stop at arbitrary counts if a logical batch must be smaller. Security boundary takes priority; collect diagnostic baselines and unblock test tooling in parallel where safe.
 
 - [x] B00 — recursive inventory, targeted source/feedback/CI triage, create branch and tracker. Full semantic audit is NOT complete.
-- [ ] B01 — EPC-001: inspect current transport APIs and all RemoteJwks call sites; reproduce peer-boundary failure and establish secure contract.
+- [ ] B01 — IN PROGRESS (historical job verified; contract selected, new controlled reproduction pending) — EPC-001: inspect current transport APIs and all RemoteJwks call sites; reproduce peer-boundary failure and establish secure contract.
 - [ ] B02 — EPC-001: implement approved-peer enforcement, cache/cancellation/redirect policy, integration and independent network regression; document any intentional compatibility change.
 - [ ] B03 — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
 - [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
@@ -44,6 +44,14 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [ ] B11 — EPC-008: CI matrix and workflow hardening; no new revision pins, no analyzer baseline bypass, no vendor modifications, no weakened tests. Preserve production-only and platform-specific gates; use concurrency cancellation for superseded runs. Keep composer.lock ignored.
 - [ ] B12 — docs/README/security guide, migration and release notes if required, verify packaging and declared extensions, update external feedback with exact package/job evidence; no unrelated changes to other libraries.
 - [ ] B13 — release certification: all applicable CI green on exact head; independent JOSE/OAuth/OIDC interoperability and mutation/fuzz, negative and positive controls, matched host performance, long-lived runtime, lowest/stable, published-package consumer retest on PHP 8.5 and supported upstream versions. Any post-publication tests explicitly tracked rather than falsely marked complete. Select release version from compatibility findings; no automatic merge or publish.
+
+### B01 transport decision (2026-12-02)
+
+- [Original consumer job](https://github.com/infocyph/infbyte-app-experiment/actions/runs/45661843498/job/139376674746) log confirms the reported private dispatch and Runwire 3.1 at that time. Current head has not yet reproduced this independently.
+- Runwire 4.0.1 exposes `Network/OutboundAddressPolicy` (checks numeric candidate and connected kernel peer) and `Http/Client/HttpOutboundDispatcher` (asynchronous, with explicit dial options). These are not generic PSR-18, and public-range validation alone does not convey Epicrypt's exact per-request approved answer set. Do not assume the dependency bump repairs the boundary.
+- Selected design: explicit Epicrypt approved-peer transport interface, receives the unchanged PSR-7 URI/authority plus the validated per-request numeric peer set and cancellation context. The adapter must enforce exact peer identity before request transmission, preserve TLS SNI/hostname verification, reject unapproved proxy/retry/redirect paths, and distinguish policy rejection from ordinary transient failure. Generic PSR-18 clients without this capability must fail closed; no silent fallback. Keep Runwire optional. Cache provenance must change and policy denials must never return stale data.
+- Known call sites: RemoteJwksTest, RunwireExecutionContextTest, host-workload benchmark, token and remote-JOSE documentation, external consumer fixture. Preserve matched historical benchmark comparability and test mock transport behavior separately from actual socket evidence.
+- B02 remains open until independent connected-peer regression, public positive control, mixed DNS, redirects, cancellation and cache behavior are verified on the new head. Coordinate concrete transport adapters with their owners.
 
 ## Engineering review matrix
 
@@ -70,5 +78,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 | B00 | Initial plan commit; baseline run 46226037538 | Planning complete |
 | B05a | Composer and documentation dependency refresh; Runwire 4.0.1, Pathwise 4.3, phpseclib 4.0.4, Nyholm 1.8.3, PSR HTTP client 1.0.3; Sphinx 9.2, book theme 1.4, PHP domain 0.15.3, design 0.8 | Changes submitted; CI pending; verification remains open |
 | B05b | JOSE 6.2.19, npm 12.2.3, Node 26.14.0, matching lockfile and workflow tooling; npm integrity corroborated by three public lockfiles, registry verification via npm ci pending | Changes submitted; CI pending |
+
+| B01a | Original lab job verified, Runwire 4.0.1 outbound contracts and Epicrypt call sites inspected | Design selected; independent current-head reproduction pending |
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
