@@ -129,6 +129,26 @@ it('validates Ed25519 signing pairs and exports OKP JWKS without private materia
         ->and($jwk)->not->toHaveKey('d');
 });
 
+it('rejects Ed25519 secret material with a mismatched seed and public suffix', function () {
+    $issuer = 'https://issuer.example';
+    $pair = sodium_crypto_sign_keypair();
+    $publicKey = sodium_crypto_sign_publickey($pair);
+    $privateKey = sodium_crypto_sign_secretkey($pair);
+    $invalid = $privateKey;
+    $invalid[0] = chr(ord($invalid[0]) ^ 1);
+    $ring = new KeyRing([
+        new KeyRingEntry('ed-active', $publicKey, KeyStatus::ACTIVE, KeyPurpose::JWT_SIGNING, 'EdDSA', issuer: $issuer),
+    ]);
+
+    expect(fn () => new AsymmetricSigningKeySet(
+        $issuer,
+        'ed-active',
+        $invalid,
+        $ring,
+        AsymmetricJwtAlgorithm::EDDSA,
+    ))->toThrow(SigningKeyReadinessException::class);
+});
+
 it('reports a typed key-pair mismatch without cryptographic backend details', function () use ($rsaPair) {
     $issuer = 'https://issuer.example';
     $publicPair = $rsaPair();

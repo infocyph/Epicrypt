@@ -104,8 +104,9 @@ final readonly class AsymmetricSigningKeySet
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::PUBLIC_KEY_SET_INVALID);
         }
 
-        $derived = sodium_crypto_sign_publickey_from_secretkey($this->privateKey);
-        if (!hash_equals($active->key, $derived)) {
+        $pair = sodium_crypto_sign_seed_keypair(substr($this->privateKey, 0, SODIUM_CRYPTO_SIGN_SEEDBYTES));
+        if (!hash_equals($this->privateKey, sodium_crypto_sign_secretkey($pair))
+            || !hash_equals($active->key, sodium_crypto_sign_publickey($pair))) {
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::KEY_PAIR_MISMATCH);
         }
     }

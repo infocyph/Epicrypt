@@ -629,4 +629,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed symmetric/asymmetric JWT header validation, JWS signing and verification, client assertion headers and access-token state. Use key presence rather than isset for prohibited headers and optional typed identifiers. Signed negative controls for JWS/JWT and access-token state alongside valid absent-field controls. Updated migration guide for strict headers and key lifetime/PAT ordering. CORE-01 / TYPE / SEC: no implicit null-to-absent conversion at security boundary. No format or algorithm change. Exact-head CI required.
 
+| B09e5 | Validate Ed25519 seed/public consistency during signing readiness | Submitted; hosted verification pending |
+
+- The libsodium public-key extraction helper reads the embedded public suffix of a 64-byte Ed25519 secret key; it does not recompute the public identity from the seed. Reconstruct the key pair once at signing-set readiness and compare both the full secret and the configured public key. A deterministic seed-bit mutation preserving the public suffix must fail; existing valid Ed25519 readiness and interoperable signing controls remain. SEC / CORE-01: no cryptographic primitive change or extra per-request derivation. New exact-head CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
