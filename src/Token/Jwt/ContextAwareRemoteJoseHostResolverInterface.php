@@ -15,5 +15,6 @@ interface ContextAwareRemoteJoseHostResolverInterface extends RemoteJoseHostReso
      *
      * @return list<string>
      */
+    #[\Override]
     public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array;
 }
