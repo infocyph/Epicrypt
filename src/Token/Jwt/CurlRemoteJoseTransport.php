@@ -111,10 +111,12 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
     /**
      * The destination and target are validated separately before assembly.
      * This scalar is used exclusively by CURLOPT_URL with HTTP(S)-only protocols.
+     * The only caller has validated the public peer set and installs exact peer and port admission before transfer.
      * @param non-empty-string $origin
      * @param non-empty-string $target
      * @return non-empty-string
      * @psalm-taint-escape file
+     * @psalm-taint-escape ssrf
      * @throws RemoteJosePolicyException
      */
     private static function httpUrl(string $origin, string $target): string

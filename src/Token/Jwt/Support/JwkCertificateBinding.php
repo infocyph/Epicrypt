@@ -121,7 +121,7 @@ final class JwkCertificateBinding
         $der = $this->decodeCertificatePem($certificatePem);
         $certificate = openssl_x509_read($certificatePem);
         $normalized = '';
-        if ($certificate === false || !openssl_x509_export($certificate, $normalized) || $normalized === '') {
+        if ($certificate === false || !openssl_x509_export($certificate, $normalized) || !is_string($normalized) || $normalized === '') {
             throw new KeyResolutionException('Unable to read certificate for JWK binding.');
         }
 

@@ -600,4 +600,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46903517754, release job 143539260231: exact processor diff relocates the private static httpUrl method before instance methods. Independent HTTPS acceptance job 143539260741 passed the new direct peer-denial controls. Apply only the processor-confirmed relocation and update both exact-file evidence hashes to 034193ecc6ba5cbf8e6f9f7d0554fdb2e5daeec7dca08eb9afe6349be862527a. No validation or taint-contract behavior changes.
 
+| B08bh | Complete the composed transport taint contract and native X.509 output typing | Submitted; hosted verification pending |
+
+- Run 46903517754 verified that the file and DNS-pin flows are cleared and the directive scanner accepts the exact-file evidence. The remaining Psalm trace starts at discovery response jwks_uri and reaches the private httpUrl scalar, whose exclusive caller already validates public peers and requires connected-peer admission before execution. Record the SSRF contract on that specific scalar as well; no unchecked URL or raw path receives the contract. Updated exact-file evidence digest ab3beb9949fb5311509a463d4193b709eda5533a8aaa70bfb634d1fe1c8c98a9. PHPStan reported one native by-reference mixed output in JwkCertificateBinding; explicitly require the exported PEM to be a nonempty string before decoding. Preserve canonical DER equality, malformed controls and all analyzer categories. The preceding ordering fix is included; recheck cumulative HEAD.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
