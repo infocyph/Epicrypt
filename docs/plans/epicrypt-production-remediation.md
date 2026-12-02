@@ -276,4 +276,8 @@ TYPE-01/BENCH: 53 precise exception annotations mapped to existing benchmark met
 
 TYPE-01/BENCH: 43 exception annotations for existing benchmark methods and setup calls from run 46851380942. Benchmark timing, input, and framework attributes retained.
 
+| B08ai | Independent JOSE and OAuth interop, parser-property and lifecycle fixture contracts | Submitted; CI pending |
+
+TYPE-01/TEST: 37 method-level exception annotations on test helper functions, mapped to actual diagnostic sites from run 46851380942. No test cases, fixtures, or execution logic changed.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

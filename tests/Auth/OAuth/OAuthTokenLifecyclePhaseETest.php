@@ -59,6 +59,8 @@ use Psr\Clock\ClockInterface;
  *     accessTokens: OAuthAccessTokenService,
  *     tokenEndpoint: OAuthTokenEndpoint
  * }
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
  */
 function phaseEFixture(): array
 {
@@ -179,6 +181,8 @@ function phaseEFixture(): array
  *     accessTokens: OAuthAccessTokenService,
  *     tokenEndpoint: OAuthTokenEndpoint
  * } $fixture
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Throwable
  */
 function phaseEAuthorizationCode(array $fixture): string
 {

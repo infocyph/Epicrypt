@@ -17,7 +17,10 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 const INTEROP_PAYLOAD = 'Epicrypt JOSE interoperability payload v1';
 
-/** @param array<string, mixed> $document */
+/**
+ * @param array<string, mixed> $document
+ * @throws \RuntimeException
+ */
 function writeDocument(string $path, array $document): void
 {
     $json = json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
@@ -26,7 +29,10 @@ function writeDocument(string $path, array $document): void
     }
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \RuntimeException
+ */
 function readDocument(string $path): array
 {
     $json = file_get_contents($path);
@@ -41,13 +47,23 @@ function readDocument(string $path): array
     return interopObject($document);
 }
 
-/** @return array{private: string, public: string} */
+/**
+ * @return array{private: string, public: string}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function generateEcPair(OpenSslCurveName $curve): array
 {
     return KeyPairGenerator::ec($curve)->generate();
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ */
 function produceFixtures(): array
 {
     $jwks = new Jwks();
@@ -189,6 +205,8 @@ function assertInteroperable(array $fixtures, array $candidate): void
 /**
  * @param array<string, mixed> $keys
  * @param array<string, mixed> $candidate
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \RuntimeException
  */
 function assertInteropJws(array $keys, array $candidate): void
 {
@@ -227,6 +245,8 @@ function assertInteropJws(array $keys, array $candidate): void
 /**
  * @param array<string, mixed> $keys
  * @param array<string, mixed> $candidate
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \RuntimeException
  */
 function assertInteropJwe(array $keys, array $candidate): void
 {
@@ -255,6 +275,7 @@ function assertInteropJwe(array $keys, array $candidate): void
 /**
  * @param array<string, mixed> $keys
  * @param array<string, mixed> $candidate
+ * @throws \RuntimeException
  */
 function assertInteropGeneralJwe(array $keys, array $candidate): void
 {
@@ -276,6 +297,8 @@ function assertInteropGeneralJwe(array $keys, array $candidate): void
 
 /**
  * @param array<string, mixed> $values
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \RuntimeException
  */
 function assertJwsValues(
     array $values,
@@ -294,7 +317,10 @@ function assertJwsValues(
     }
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \RuntimeException
+ */
 function interopObject(mixed $value): array
 {
     if (!is_array($value)) {
@@ -311,7 +337,10 @@ function interopObject(mixed $value): array
     return $result;
 }
 
-/** @param array<string, mixed> $object */
+/**
+ * @param array<string, mixed> $object
+ * @throws \RuntimeException
+ */
 function interopString(array $object, string $name): string
 {
     $value = $object[$name] ?? null;

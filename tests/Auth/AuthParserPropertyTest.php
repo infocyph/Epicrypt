@@ -34,7 +34,10 @@ use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 
-/** @param Closure(): mixed $operation */
+/**
+ * @param Closure(): mixed $operation
+ * @throws \Error
+ */
 function runAuthParserBoundary(Closure $operation): void
 {
     try {
@@ -59,6 +62,9 @@ function runAuthParserBoundary(Closure $operation): void
  *     pat: PersonalAccessTokenManager,
  *     audience: string
  * }
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
  */
 function authParserFixture(): array
 {

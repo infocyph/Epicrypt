@@ -29,7 +29,10 @@ const AUTH_INTEROP_CODE = 'interop-authorization-code';
 const AUTH_INTEROP_STATE = 'interop-state';
 const AUTH_INTEROP_KID = 'interop-ps256';
 
-/** @param array<string, mixed> $document */
+/**
+ * @param array<string, mixed> $document
+ * @throws \RuntimeException
+ */
 function writeAuthDocument(string $path, array $document): void
 {
     $json = json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
@@ -38,7 +41,10 @@ function writeAuthDocument(string $path, array $document): void
     }
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \RuntimeException
+ */
 function readAuthDocument(string $path): array
 {
     $json = file_get_contents($path);
@@ -61,7 +67,15 @@ function readAuthDocument(string $path): array
     return $result;
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ */
 function produceAuthFixtures(): array
 {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
@@ -156,6 +170,9 @@ function produceAuthFixtures(): array
 /**
  * @param array<string, mixed> $fixtures
  * @param array<string, mixed> $candidate
+ * @throws \RuntimeException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
  */
 function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 {
@@ -203,7 +220,10 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
     );
 }
 
-/** @param array<array-key, mixed> $profile */
+/**
+ * @param array<array-key, mixed> $profile
+ * @throws \RuntimeException
+ */
 function authProfileString(array $profile, string $name): string
 {
     $value = $profile[$name] ?? null;
