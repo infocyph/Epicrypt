@@ -98,6 +98,7 @@ final readonly class AuthorizationCodeArtifact
         ?int $authenticationTime = null,
         ?string $authenticationContext = null,
         array $authenticationMethods = [],
+        ?int $maximumExpiresAt = null,
     ): AuthorizationCodeIssue {
         $code = AuthorizationCode::issue(
             issuer: $this->issuer,
@@ -114,6 +115,7 @@ final readonly class AuthorizationCodeArtifact
             authenticationContext: $authenticationContext,
             authenticationMethods: $authenticationMethods,
             clock: $this->clock,
+            maximumExpiresAt: $maximumExpiresAt,
         );
         $entry = $this->keys->activeForWrite(
             KeyPurpose::OAUTH_AUTHORIZATION_CODE_PROTECTION,

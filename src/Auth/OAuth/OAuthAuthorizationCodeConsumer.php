@@ -45,12 +45,16 @@ final readonly class OAuthAuthorizationCodeConsumer
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::PKCE_MISMATCH);
         }
 
-        $now = $this->clock->now()->getTimestamp();
         $authorization = $this->authorizations->find($code->authorizationId);
+        $now = $this->clock->now()->getTimestamp();
         if (!$authorization instanceof OAuthAuthorizationRecord
             || !$authorization->isActive($now)
             || !$authorization->matchesCode($code)) {
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::AUTHORIZATION_INACTIVE);
+        }
+
+        if ($now >= $code->expiresAt) {
+            return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::EXPIRED);
         }
 
         $status = $this->codes->consume(AuthorizationCodeRecord::fromCode($code), $now);
@@ -63,10 +67,15 @@ final readonly class OAuthAuthorizationCodeConsumer
         }
 
         $authorization = $this->authorizations->find($code->authorizationId);
+        $now = $this->clock->now()->getTimestamp();
         if (!$authorization instanceof OAuthAuthorizationRecord
             || !$authorization->isActive($now)
             || !$authorization->matchesCode($code)) {
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::AUTHORIZATION_INACTIVE);
+        }
+
+        if ($now >= $code->expiresAt) {
+            return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::EXPIRED);
         }
 
         return OAuthAuthorizationCodeConsumeResult::success($code, $authorization);

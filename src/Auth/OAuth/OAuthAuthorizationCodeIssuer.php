@@ -51,8 +51,13 @@ final readonly class OAuthAuthorizationCodeIssuer
                     authenticationTime: $approval->authenticationTime,
                     authenticationContext: $approval->authenticationContext,
                     authenticationMethods: $approval->authenticationMethods,
+                    maximumExpiresAt: $authorization->expiresAt,
                 );
                 if ($this->codes->create(AuthorizationCodeRecord::fromCode($issue->code))) {
+                    if ($this->clock->now()->getTimestamp() >= $issue->code->expiresAt) {
+                        throw new ConfigurationException('OAuth authorization code expired during persistence.');
+                    }
+
                     return new OAuthAuthorizationCodeIssueResult(
                         token: $issue->token,
                         code: $issue->code,

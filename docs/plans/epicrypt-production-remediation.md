@@ -457,4 +457,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46877984348: independent approved-peer HTTPS and documentation passed. PHPStan reports one impossible upper-bound comparison because parse_url rejects ports above 65535; retain explicit zero-port rejection. Psalm reports two flows: DNS answer to CURLOPT_RESOLVE and discovery JSON to CURLOPT_URL (file sink). Do not bypass taint analysis; native approved-peer and HTTP-only protocol enforcement remain enabled. Composer codeload HTTP 429 caused dependency setup failures in jobs 143449763533 and 143449763604; rerun on a clean hosted run. Full semantic review and certification remain open.
 
+| B09a3 | Cap authorization-code expiration and resample time after durable store operations | Submitted; hosted verification pending |
+
+- AuthorizationCode::issue and AuthorizationCodeArtifact::issue now accept an optional absolute expiry ceiling; OAuthAuthorizationCodeIssuer supplies authoritative expiration and refuses a code expired during persistence, revoking authorization via its existing failure path. OAuthAuthorizationCodeConsumer rechecks time after both authority reads and rejects expiration during consumption; atomically consumed codes are not reusable. Two deterministic clock-advancing store tests cover delayed issuance and expiry during consume. Existing API calls remain compatible; no persisted format change. Review of remaining Auth files continues.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
