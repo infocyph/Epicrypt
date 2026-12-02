@@ -35,6 +35,19 @@ final class PublicUnicastAddress
             && (ord($packed[0]) < 224 || ord($packed[0]) > 239);
     }
 
+    /** Return an equivalent packed representation for IPv4 and mapped IPv6 peers. */
+    public static function canonical(string $address): ?string
+    {
+        $packed = inet_pton($address);
+        if ($packed === false) {
+            return null;
+        }
+
+        return strlen($packed) === 16 && substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff"
+            ? substr($packed, 12)
+            : $packed;
+    }
+
     /**
      * @param array<array-key, mixed> $addresses Untrusted runtime resolver output.
      * @return non-empty-list<string>
@@ -52,18 +65,5 @@ final class PublicUnicastAddress
         }
 
         return $addresses;
-    }
-
-    /** Return an equivalent packed representation for IPv4 and mapped IPv6 peers. */
-    public static function canonical(string $address): ?string
-    {
-        $packed = inet_pton($address);
-        if ($packed === false) {
-            return null;
-        }
-
-        return strlen($packed) === 16 && substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff"
-            ? substr($packed, 12)
-            : $packed;
     }
 }

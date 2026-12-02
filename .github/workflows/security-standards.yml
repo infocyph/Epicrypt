@@ -300,6 +300,7 @@ jobs:
             for pid in $(sudo ip netns pids "$ns" 2>/dev/null); do sudo kill "$pid" 2>/dev/null || :; done
             sudo ip netns del "$ns" 2>/dev/null || :
             sudo rm -rf "/etc/netns/$ns"
+            if [[ -d "$work" ]]; then cat "$work/"*.log 2>/dev/null || :; fi
             rm -rf "$work"
           }
           trap cleanup EXIT
@@ -308,10 +309,14 @@ jobs:
           sudo ip -n "$ns" addr add 8.8.8.8/32 dev lo
           sudo ip -n "$ns" -6 addr add 2606:4700:4700::1111/128 dev lo nodad
           sudo mkdir -p "/etc/netns/$ns"
+          sudo chmod 755 "/etc/netns/$ns"
           printf '%s\n' '127.0.0.1 localhost' '127.0.0.2 issuer.example other.example' | sudo tee "/etc/netns/$ns/hosts" >/dev/null
+          sudo chmod 644 "/etc/netns/$ns/hosts"
+          sudo ip netns exec "$ns" runuser -u "$(id -un)" -- getent ahostsv4 issuer.example
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -subj '/CN=issuer.example' -addext 'subjectAltName=DNS:issuer.example' \
             -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+          touch "$work/public4.log" "$work/private.log" "$work/public6.log"
           for entry in 'public4 8.8.8.8' 'private 127.0.0.2' 'public6 2606:4700:4700::1111'; do
             read -r label address <<< "$entry"
             sudo ip netns exec "$ns" runuser -u "$(id -un)" -- python3 tests/Smoke/remote-jose-peer-server.py \

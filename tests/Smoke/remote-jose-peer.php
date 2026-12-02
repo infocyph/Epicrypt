@@ -85,4 +85,4 @@ if ($remote->load(true) !== ['keys' => []]) {
     throw new RuntimeException('Approved IPv6 positive control failed.');
 }
 
-echo "Approved peer and TLS regression passed.\n";
+fwrite(STDOUT, "Approved peer and TLS regression passed.\n");
