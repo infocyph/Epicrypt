@@ -152,4 +152,8 @@ Verified baseline: [46839748032](https://github.com/infocyph/Epicrypt/actions/ru
 
 | B07j | Replace tautological assertions with concrete token, configuration and corpus checks; keep all conformance assertions; split JWE interop and refresh replacement predicates without changing behavior | Submitted; CI pending; certificate type-only test remains for targeted review |
 
+| B08d | Document precise DPoP, OIDC ID-token validation, ECDSA DER codec, signed payload and JWT claims exception contracts after inspecting 77 reported throw sites and relevant callers | Submitted; CI pending; no runtime change or suppression |
+
+COMPAT-04/TYPE-01/FLOW-02: native and propagated domain exceptions remain distinct; no generic exception replacement or weakened validation.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

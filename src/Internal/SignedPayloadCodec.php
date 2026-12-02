@@ -37,6 +37,7 @@ final readonly class SignedPayloadCodec
      * verification key. Call verify() before trusting any value.
      *
      * @return array<string, mixed>
+     * @throws InvalidTokenException
      */
     public static function unverifiedPayload(#[\SensitiveParameter] string $token): array
     {
@@ -54,6 +55,7 @@ final readonly class SignedPayloadCodec
 
     /**
      * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
      */
     public function issue(#[\SensitiveParameter] array $claims, ?int $expiresAt = null, ?string $type = null): string
     {
@@ -93,6 +95,11 @@ final readonly class SignedPayloadCodec
 
     /**
      * @return array<string, mixed>
+     * @throws InvalidTokenException
+     * @throws UnsupportedTokenFormatException
+     * @throws WrongTokenContextException
+     * @throws NotYetValidTokenException
+     * @throws ExpiredTokenException
      */
     public function verify(#[\SensitiveParameter] string $token, ?string $expectedType = null): array
     {
@@ -121,6 +128,7 @@ final readonly class SignedPayloadCodec
         return $payload;
     }
 
+    /** @throws InvalidTokenException */
     private function assertTemporalOrder(?int $issuedAt, ?int $notBefore, ?int $expiresAt): void
     {
         if ($issuedAt !== null && $notBefore !== null && $issuedAt > $notBefore) {
@@ -134,7 +142,10 @@ final readonly class SignedPayloadCodec
         }
     }
 
-    /** @param array<string, mixed> $payload */
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidTokenException
+     */
     private function integerClaim(#[\SensitiveParameter] array $payload, string $name): ?int
     {
         if (!array_key_exists($name, $payload)) {
@@ -154,7 +165,12 @@ final readonly class SignedPayloadCodec
         return Base64Url::encode(hash_hmac($this->algorithm->value, $value, $this->secret, true));
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     * @throws UnsupportedTokenFormatException
+     * @throws WrongTokenContextException
+     */
     private function validateHeader(array $header, ?string $expectedType): void
     {
         $expectedKeys = $expectedType === null ? ['alg', 'typ', 'v'] : ['alg', 'ctx', 'typ', 'v'];
@@ -175,6 +191,9 @@ final readonly class SignedPayloadCodec
 
     /**
      * @param array<string, mixed> $payload
+     * @throws InvalidTokenException
+     * @throws NotYetValidTokenException
+     * @throws ExpiredTokenException
      */
     private function validateTemporalClaims(#[\SensitiveParameter] array $payload): void
     {

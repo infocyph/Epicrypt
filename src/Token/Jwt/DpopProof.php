@@ -25,6 +25,7 @@ final readonly class DpopProof
 
     /**
      * @param array<string, mixed> $publicJwk
+     * @throws ConfigurationException
      */
     public function issue(
         string $method,
@@ -65,6 +66,7 @@ final readonly class DpopProof
     /**
      * @param array<string, mixed> $accessTokenClaims
      * @param array<string, mixed> $publicJwk
+     * @throws InvalidTokenException
      */
     public function validateAccessTokenBinding(array $accessTokenClaims, array $publicJwk): void
     {
@@ -75,7 +77,11 @@ final readonly class DpopProof
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     */
     public function verify(
         #[\SensitiveParameter]
         string $proof,
@@ -102,7 +108,11 @@ final readonly class DpopProof
         )['claims'];
     }
 
-    /** @return array{claims: array<string, mixed>, publicJwk: array<string, mixed>, keyThumbprint: string} */
+    /**
+     * @return array{claims: array<string, mixed>, publicJwk: array<string, mixed>, keyThumbprint: string}
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     */
     public function verifyResult(
         #[\SensitiveParameter]
         string $proof,
@@ -156,7 +166,10 @@ final readonly class DpopProof
         return ['claims' => $claims, 'publicJwk' => $jwk, 'keyThumbprint' => $thumbprint];
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws ConfigurationException
+     */
     private function assertConfiguredPublicJwk(array $jwk): void
     {
         try {
@@ -166,6 +179,7 @@ final readonly class DpopProof
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertOptionalIdentifier(?string $value, string $label): void
     {
         if ($value !== null && !$this->isValidIdentifier($value)) {
@@ -173,7 +187,10 @@ final readonly class DpopProof
         }
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws InvalidTokenException
+     */
     private function assertPublicJwk(array $jwk): void
     {
         foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'] as $privateMember) {
@@ -186,6 +203,7 @@ final readonly class DpopProof
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertTemporalPolicy(int $maximumAgeSeconds, int $maximumFutureSkewSeconds): void
     {
         if ($maximumAgeSeconds < 1 || $maximumAgeSeconds > self::MAX_PROOF_AGE_SECONDS) {
@@ -209,6 +227,7 @@ final readonly class DpopProof
             && preg_match('/[\x00-\x1F\x7F]/', $value) !== 1;
     }
 
+    /** @throws ConfigurationException */
     private function normalizeMethod(string $method): string
     {
         $method = strtoupper($method);
@@ -219,6 +238,7 @@ final readonly class DpopProof
         return $method;
     }
 
+    /** @throws ConfigurationException */
     private function normalizeUri(string $uri): string
     {
         $parts = parse_url($uri);
@@ -242,7 +262,10 @@ final readonly class DpopProof
         return $scheme . '://' . $authority . ($parts['path'] ?? '/');
     }
 
-    /** @return array{array<string, mixed>, array<string, mixed>} */
+    /**
+     * @return array{array<string, mixed>, array<string, mixed>}
+     * @throws InvalidTokenException
+     */
     private function parse(#[\SensitiveParameter] string $proof): array
     {
         $parts = explode('.', $proof);
@@ -272,7 +295,10 @@ final readonly class DpopProof
         return $result;
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
+     */
     private function validateOptionalBinding(array $claims, string $name, ?string $expected): void
     {
         if ($expected !== null && (!is_string($claims[$name] ?? null) || !hash_equals($expected, $claims[$name]))) {

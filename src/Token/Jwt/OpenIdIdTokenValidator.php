@@ -25,7 +25,11 @@ final readonly class OpenIdIdTokenValidator
 
     public function __construct(private ClockInterface $clock = new SystemClock()) {}
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws ConfigurationException
+     * @throws InvalidClaimException
+     */
     public function validate(
         array $claims,
         AsymmetricJwtAlgorithm $signingAlgorithm,
@@ -48,7 +52,10 @@ final readonly class OpenIdIdTokenValidator
         $this->validateHalfHash($claims, 's_hash', $state, $signingAlgorithm);
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws InvalidClaimException
+     */
     private function audiences(mixed $audience): array
     {
         if (is_string($audience)) {
@@ -89,7 +96,10 @@ final readonly class OpenIdIdTokenValidator
             && preg_match('/[\x00-\x1F\x7F]/', $value) !== 1;
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidClaimException
+     */
     private function validateAudience(array $claims, string $clientId): void
     {
         $audiences = $this->audiences($claims['aud'] ?? null);
@@ -104,7 +114,10 @@ final readonly class OpenIdIdTokenValidator
         }
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidClaimException
+     */
     private function validateAuthentication(
         array $claims,
         #[\SensitiveParameter]
@@ -132,6 +145,7 @@ final readonly class OpenIdIdTokenValidator
         }
     }
 
+    /** @throws InvalidClaimException */
     private function validateAuthenticationMethods(mixed $methods): void
     {
         if (!is_array($methods)
@@ -151,7 +165,10 @@ final readonly class OpenIdIdTokenValidator
         }
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidClaimException
+     */
     private function validateAuthenticationTime(array $claims, ?int $maximumAuthenticationAge): void
     {
         $now = $this->clock->now()->getTimestamp();
@@ -166,6 +183,7 @@ final readonly class OpenIdIdTokenValidator
         }
     }
 
+    /** @throws ConfigurationException */
     private function validateConfiguration(
         string $clientId,
         #[\SensitiveParameter]
@@ -183,7 +201,10 @@ final readonly class OpenIdIdTokenValidator
         }
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidClaimException
+     */
     private function validateHalfHash(
         array $claims,
         string $claim,

@@ -22,6 +22,7 @@ final readonly class JwtClaims
     /**
      * @param list<string> $audiences
      * @param array<string, mixed> $custom
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $issuer,
@@ -55,6 +56,7 @@ final readonly class JwtClaims
     /**
      * @param list<string> $audiences
      * @param array<string, mixed> $custom
+     * @throws ConfigurationException
      */
     public static function issue(
         string $issuer,
@@ -97,6 +99,7 @@ final readonly class JwtClaims
         ] + $this->custom;
     }
 
+    /** @throws ConfigurationException */
     private static function normalizeClaimValue(string $name, mixed $value): mixed
     {
         return match ($name) {
@@ -115,6 +118,7 @@ final readonly class JwtClaims
     /**
      * @param array<string, mixed> $custom
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private static function normalizeCustomClaims(array $custom): array
     {
@@ -133,7 +137,10 @@ final readonly class JwtClaims
         return $custom;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws ConfigurationException
+     */
     private static function normalizeStringList(mixed $value, string $name, bool $allowString = true): array
     {
         if ($allowString && is_string($value)) {
@@ -154,6 +161,7 @@ final readonly class JwtClaims
         return $normalized;
     }
 
+    /** @throws ConfigurationException */
     private static function validatedJsonValue(mixed $value): mixed
     {
         try {
