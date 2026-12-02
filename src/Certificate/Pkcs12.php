@@ -43,12 +43,13 @@ final class Pkcs12
         $this->assertExportInput($certificatePem, $privateKeyPem, $password, $privateKeyPassphrase, $friendlyName, $caCertificatesPem);
 
         try {
+            $certificateResource = Pem::requireCertificateResource($certificatePem);
             $certificate = X509::load($certificatePem);
             $privateKey = PublicKeyLoader::loadPrivateKey($privateKeyPem, $privateKeyPassphrase);
             $this->assertCertificateKeyPair($certificate, $privateKey);
             $this->validateCaCertificates($caCertificatesPem);
             $encoded = $this->serializeOpenSsl(
-                $certificatePem,
+                $certificateResource,
                 $privateKeyPem,
                 $password,
                 $privateKeyPassphrase,
@@ -254,7 +255,7 @@ final class Pkcs12
      * @throws ConfigurationException
      */
     private function serializeOpenSsl(
-        string $certificatePem,
+        \OpenSSLCertificate $certificateResource,
         #[\SensitiveParameter]
         string $privateKeyPem,
         #[\SensitiveParameter]
@@ -264,10 +265,6 @@ final class Pkcs12
         ?string $friendlyName,
         array $caCertificatesPem,
     ): string {
-        $certificateResource = openssl_x509_read($certificatePem);
-        if ($certificateResource === false) {
-            throw new ConfigurationException('PKCS#12 certificate could not be loaded by the export backend.');
-        }
         $privateKeyResource = Pem::requirePrivateKeyResource($privateKeyPem, $privateKeyPassphrase);
         $encoded = null;
         $exported = openssl_pkcs12_export(
@@ -306,8 +303,7 @@ final class Pkcs12
     private function validateCaCertificates(array $caCertificatesPem): void
     {
         foreach ($caCertificatesPem as $caCertificatePem) {
-            $this->assertPemSize($caCertificatePem, 'CA certificate');
-            X509::load($caCertificatePem);
+            Pem::requireCertificateResource($caCertificatePem);
         }
     }
 

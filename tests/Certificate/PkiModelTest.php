@@ -143,6 +143,15 @@ it('reproduces the consumer direct CA chain with passphrase-protected keys', fun
         ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_CLIENT))->toBeFalse()
         ->and(fn () => $verifier->verify($leaf, [$foreign . $root]))->toThrow(ConfigurationException::class)
         ->and(fn () => $verifier->verify($leaf . $foreign, [$root]))->toThrow(ConfigurationException::class);
+    $rootBody = str_replace(["\r", "\n", '-----BEGIN CERTIFICATE-----', '-----END CERTIFICATE-----'], '', $root);
+    $der = base64_decode($rootBody, true);
+    if ($der === false) {
+        throw new RuntimeException('Invalid root fixture.');
+    }
+    $trailing = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der . $der), 64, "\n") . "-----END CERTIFICATE-----\n";
+    expect(fn () => $verifier->verify($leaf, [$trailing]))->toThrow(ConfigurationException::class)
+        ->and(fn () => new CertificateInspector()->inspect($trailing))->toThrow(ConfigurationException::class)
+        ->and(fn () => new CertificateInspector()->inspect($root . $root))->toThrow(ConfigurationException::class);
     $rewrapped = str_replace("\n", "\r\n", $root);
     expect(fn () => $verifier->verify($leaf, [$root, $rewrapped]))->toThrow(ConfigurationException::class);
 });

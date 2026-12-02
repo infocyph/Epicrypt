@@ -6,13 +6,11 @@ namespace Infocyph\Epicrypt\Certificate;
 
 use Infocyph\Epicrypt\Certificate\Enum\CertificatePurpose;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
-use phpseclib4\File\X509;
+use Infocyph\Epicrypt\Certificate\Support\Pem;
 use Throwable;
 
 final class CertificateChainVerifier
 {
-    private const int MAX_CERTIFICATE_BYTES = 1_048_576;
-
     private const int MAX_INTERMEDIATES = 16;
 
     private const int MAX_TRUST_ANCHORS = 32;
@@ -94,24 +92,14 @@ final class CertificateChainVerifier
     /** @throws ConfigurationException */
     private function normalizeCertificate(string $certificatePem, string $label): string
     {
-        if ($certificatePem === '' || strlen($certificatePem) > self::MAX_CERTIFICATE_BYTES) {
-            throw new ConfigurationException(sprintf('Certificate chain %s is empty or exceeds the size bound.', $label));
-        }
-
-        $pem = new PemNormalizer()->normalize($certificatePem);
-        if (preg_match('/\A-----BEGIN CERTIFICATE-----\n([A-Za-z0-9+\/=\s]+)-----END CERTIFICATE-----\n\z/D', $pem, $matches) !== 1) {
-            throw new ConfigurationException(sprintf('Certificate chain requires exactly one PEM %s.', $label));
-        }
-        $der = base64_decode($matches[1], true);
-        if ($der === false || $der === '') {
-            throw new ConfigurationException(sprintf('Certificate chain contains an invalid %s.', $label));
-        }
-        $normalized = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n";
-
         try {
-            X509::load($normalized);
-        } catch (Throwable $exception) {
+            $certificate = Pem::requireCertificateResource($certificatePem);
+        } catch (ConfigurationException $exception) {
             throw new ConfigurationException(sprintf('Certificate chain contains an invalid %s.', $label), 0, $exception);
+        }
+        $normalized = '';
+        if (!openssl_x509_export($certificate, $normalized)) {
+            throw new ConfigurationException(sprintf('Unable to normalize certificate chain %s.', $label));
         }
 
         return $normalized;
