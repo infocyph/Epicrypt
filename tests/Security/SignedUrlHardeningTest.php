@@ -110,3 +110,20 @@ it('rejects invalid HTTP method token syntax', function () {
     expect(fn () => new SignedUrlOptions(method: "GET\nPOST"))
         ->toThrow(ConfigurationException::class);
 });
+
+it('rejects URL credentials and ambiguous raw URL characters at both boundaries', function () {
+    $signer = new SignedUrl(str_repeat('u', 32));
+    $valid = $signer->generate('https://example.com/download');
+    foreach ([
+        'https://user@example.com/download',
+        'https://user:pass@example.com/download',
+        "https://example.com/down\tload",
+        'https://example.com/down load',
+        'https://example.com/down\\load',
+    ] as $invalid) {
+        expect(fn () => $signer->generate($invalid))->toThrow(ConfigurationException::class);
+    }
+
+    expect($signer->verify($valid))->toBeTrue()
+        ->and($signer->verify(str_replace('https://', 'https://user@', $valid)))->toBeFalse();
+});

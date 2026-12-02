@@ -350,12 +350,15 @@ final readonly class SignedUrl
      */
     private function parseUrlWithQuery(string $url): ?array
     {
+        if (preg_match('/[\x00-\x20\x7f\\\\]/', $url) !== 0) {
+            return null;
+        }
         $parts = parse_url($url);
         if (!is_array($parts)) {
             return null;
         }
 
-        if (isset($parts['fragment'])) {
+        if (isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
             return null;
         }
 
