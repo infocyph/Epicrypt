@@ -95,4 +95,6 @@ Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), al
 
 | B06b | Apply 66 processor-reported Override attributes with exact source-context matches, no signature changes; 13 code files | Submitted; CI pending; remaining overrides and other processor findings not assumed resolved |
 
+| B06c | 20 additional exact-context interface overrides in core certificate, OAuth and test store implementations; explicit Pest PHPUnit TestCase binding in test directories | Submitted; CI pending; no analyzer exclusions |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Password\Contract\CompromisedPasswordCheckerInterface;
 
 final class NullCompromisedPasswordChecker implements CompromisedPasswordCheckerInterface
 {
+    #[\Override]
     public function isCompromised(#[\SensitiveParameter] string $password): bool
     {
         unset($password);

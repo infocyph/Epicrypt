@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
 /** @internal */
 final class NativeRemoteJoseHostResolver implements RemoteJoseHostResolverInterface
 {
+    #[\Override]
     public function resolve(string $hostname): array
     {
         if (filter_var($hostname, FILTER_VALIDATE_IP) !== false) {

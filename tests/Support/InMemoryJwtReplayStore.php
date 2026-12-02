@@ -11,6 +11,7 @@ final class InMemoryJwtReplayStore implements JwtReplayStoreInterface
     /** @var array<string, array<string, int>> */
     private array $consumed = [];
 
+    #[\Override]
     public function consume(string $namespace, string $tokenId, int $expiresAt): bool
     {
         if (isset($this->consumed[$namespace][$tokenId])) {
@@ -21,6 +22,7 @@ final class InMemoryJwtReplayStore implements JwtReplayStoreInterface
         return true;
     }
 
+    #[\Override]
     public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
     {
         return ($this->consumed[$namespace][$tokenId] ?? null) === $expiresAt;

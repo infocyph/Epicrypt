@@ -12,6 +12,7 @@ final readonly class OpenIdTokenResponseExtension implements OAuthAuthorizationC
 {
     public function __construct(#[\SensitiveParameter] private OpenIdIdTokenIssuer $idTokens) {}
 
+    #[\Override]
     public function parameters(
         AuthorizationCode $code,
         #[\SensitiveParameter]

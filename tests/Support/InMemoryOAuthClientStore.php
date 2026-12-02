@@ -20,6 +20,7 @@ final class InMemoryOAuthClientStore implements OAuthClientStoreInterface
         }
     }
 
+    #[\Override]
     public function find(string $clientId): ?OAuthClient
     {
         return $this->clients[$clientId] ?? null;

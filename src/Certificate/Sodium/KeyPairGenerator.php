@@ -13,6 +13,7 @@ final class KeyPairGenerator implements KeyPairGeneratorInterface
     /**
      * @return array{private: string, public: string}
      */
+    #[\Override]
     public function generate(#[\SensitiveParameter] ?string $passphrase = null, bool $asBase64Url = false): array
     {
         if ($passphrase !== null) {

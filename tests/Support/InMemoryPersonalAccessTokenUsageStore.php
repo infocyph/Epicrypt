@@ -13,6 +13,7 @@ final class InMemoryPersonalAccessTokenUsageStore implements PersonalAccessToken
 
     public int $writes = 0;
 
+    #[\Override]
     public function touch(
         string $tokenId,
         string $subject,
@@ -30,6 +31,7 @@ final class InMemoryPersonalAccessTokenUsageStore implements PersonalAccessToken
         return $usedAt;
     }
 
+    #[\Override]
     public function lastUsedAt(string $tokenId, string $subject): ?int
     {
         return $this->used[$this->key($tokenId, $subject)] ?? null;

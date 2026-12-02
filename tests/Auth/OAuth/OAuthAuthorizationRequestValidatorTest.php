@@ -125,6 +125,7 @@ it('requires an explicit audience resolver for a multi-resource client', functio
 it('accepts an explicit registered audience resolution for a multi-resource client', function () {
     $client = authorizationClient(['orders-api', 'billing-api']);
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
+        #[\Override]
         public function resolve(OAuthClient $client, array $scopes): array
         {
             return $client->allowsScope('read') && $scopes === ['read'] ? ['billing-api'] : [];
@@ -139,6 +140,7 @@ it('accepts an explicit registered audience resolution for a multi-resource clie
 
 it('rejects an audience resolver that expands beyond client registration', function () {
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
+        #[\Override]
         public function resolve(OAuthClient $client, array $scopes): array
         {
             return $client->allowsScope('read') && $scopes === ['read'] ? ['attacker-api'] : [];
