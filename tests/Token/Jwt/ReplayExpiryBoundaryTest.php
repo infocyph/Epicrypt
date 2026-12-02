@@ -48,6 +48,7 @@ function expiringReplayStore(ClockInterface $clock): JwtReplayStoreInterface
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -191,6 +192,7 @@ it('saturates single-use retention at the maximum integer expiry', function () {
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);

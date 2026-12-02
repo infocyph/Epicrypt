@@ -27,6 +27,7 @@ function phaseDClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(public int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);

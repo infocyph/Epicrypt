@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 
 it('derives a stable authoritative record from the authenticated authorization code state', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable { return new DateTimeImmutable('@1700000000'); }
     };
     $code = AuthorizationCode::issue(

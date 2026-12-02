@@ -66,6 +66,7 @@ it('authenticates private_key_jwt and exposes replay only as an audit-safe inter
     $clock = new class($now) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return (new DateTimeImmutable('@' . $this->timestamp))->setTimezone(new DateTimeZone('UTC'));

@@ -188,4 +188,6 @@ Intermediate [46843057778](https://github.com/infocyph/Epicrypt/actions/runs/468
 
 | B08m | Specify borrowed Runwire lifecycle, remote JOSE peer/cache/body, purpose-token and signed-payload exception contracts and shared security-policy validators (58 prior findings); retain cancellation, invalid input and policy failures distinctly | Submitted; CI pending; no runtime changes |
 
+| B08n | Add 21 missing Override attributes to verified fixture implementations (clock, store, resolver, cache, replay and subject contracts); no changes to fixture logic | Submitted; CI pending; remaining three overrides grouped with next test correction |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

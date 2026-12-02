@@ -142,6 +142,7 @@ it('rejects duplicate singleton parameters without redirecting', function () {
 
 it('contains audience resolver failures within an already validated redirect', function () {
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
+        #[\Override]
         public function resolve(OAuthClient $client, array $scopes): array
         {
             if (!$client->enabled || $scopes !== ['read']) {

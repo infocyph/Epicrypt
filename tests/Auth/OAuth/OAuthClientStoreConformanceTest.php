@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Tests\Support\OAuthClientStoreConformance;
 
 it('provides a reusable OAuth client-store conformance contract', function () {
     $suite = new class extends OAuthClientStoreConformance {
+        #[\Override]
         protected function newStore(OAuthClient $client): OAuthClientStoreInterface
         {
             return new InMemoryOAuthClientStore([$client]);

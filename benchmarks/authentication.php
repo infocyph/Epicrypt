@@ -134,6 +134,7 @@ $idKeys = new AsymmetricSigningKeySet(
     purpose: KeyPurpose::OIDC_ID_TOKEN_SIGNING,
 );
 $idSubjects = new class implements OpenIdSubjectIdentifierProviderInterface {
+    #[\Override]
     public function subject(string $principalId, string $clientId): string
     {
         return hash('sha256', $clientId . "\0" . $principalId);

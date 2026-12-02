@@ -58,6 +58,7 @@ function remoteJwksCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function clear(): bool
         {
             $this->values = [];
@@ -65,6 +66,7 @@ function remoteJwksCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function getMultiple(iterable $keys, mixed $default = null): iterable
         {
             foreach ($keys as $key) {
@@ -83,6 +85,7 @@ function remoteJwksCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function deleteMultiple(iterable $keys): bool
         {
             foreach ($keys as $key) {
@@ -557,6 +560,7 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function clear(): bool
         {
             $this->values = [];
@@ -564,6 +568,7 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function getMultiple(iterable $keys, mixed $default = null): iterable
         {
             foreach ($keys as $key) {
@@ -582,6 +587,7 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        #[\Override]
         public function deleteMultiple(iterable $keys): bool
         {
             foreach ($keys as $key) {
