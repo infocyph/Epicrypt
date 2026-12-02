@@ -22,6 +22,7 @@ final readonly class SignedPayloadCodec
 {
     private const int MAX_TOKEN_BYTES = 16 * 1024;
 
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string $secret,

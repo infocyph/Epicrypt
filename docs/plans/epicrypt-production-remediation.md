@@ -186,4 +186,6 @@ TYPE-01/COMPAT-04: keep malformed data, invalid key material and configuration f
 
 Intermediate [46843057778](https://github.com/infocyph/Epicrypt/actions/runs/46843057778) on 1cbf996 was superseded; ten mutation shards failed their initial suite because KeyRingTest attempted JSON serialization of non-backed enums, not because mutation scores fell. Fix the test, retain the secret absence and exact public metadata assertions, and verify all shards on new head. No mutation thresholds changed.
 
+| B08m | Specify borrowed Runwire lifecycle, remote JOSE peer/cache/body, purpose-token and signed-payload exception contracts and shared security-policy validators (58 prior findings); retain cancellation, invalid input and policy failures distinctly | Submitted; CI pending; no runtime changes |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

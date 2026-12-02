@@ -30,6 +30,7 @@ final readonly class PurposeToken
     /** @var list<string> */
     private const array RESERVED_CLAIMS = ['exp', 'iat', 'kid', 'nbf', 'purpose', 'sub', 'tid'];
 
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string|KeyRing $keys,
@@ -52,6 +53,9 @@ final readonly class PurposeToken
 
     /**
      * @param array<string, mixed> $claims
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
      */
     public function issue(
         #[\SensitiveParameter]
@@ -93,6 +97,7 @@ final readonly class PurposeToken
         );
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token): PurposeTokenVerificationResult
     {
         $selected = $this->verificationKey($token);
@@ -132,6 +137,7 @@ final readonly class PurposeToken
 
     /**
      * @param array<string, mixed> $claims
+     * @throws ConfigurationException
      */
     private function assertCallerClaims(#[\SensitiveParameter] array $claims): void
     {
@@ -155,7 +161,10 @@ final readonly class PurposeToken
         return $payload;
     }
 
-    /** @param array<string, mixed> $payload */
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidTokenException
+     */
     private function integerClaim(#[\SensitiveParameter] array $payload, string $name, bool $required): ?int
     {
         if (!array_key_exists($name, $payload)) {
@@ -171,6 +180,7 @@ final readonly class PurposeToken
     /**
      * @param array<string, mixed> $payload
      * @return array{subject_id: ?string, token_id: string, issued_at: int, not_before: ?int, expires_at: int}
+     * @throws InvalidTokenException
      */
     private function metadata(#[\SensitiveParameter] array $payload): array
     {
@@ -242,6 +252,7 @@ final readonly class PurposeToken
 
     /**
      * @return array{string, ?string, bool}|PurposeTokenVerificationResult
+     * @throws ConfigurationException
      */
     private function verificationKey(#[\SensitiveParameter] string $token): array|PurposeTokenVerificationResult
     {
@@ -310,6 +321,7 @@ final readonly class PurposeToken
 
     /**
      * @return array{string, ?string}
+     * @throws ConfigurationException
      */
     private function writeKey(): array
     {

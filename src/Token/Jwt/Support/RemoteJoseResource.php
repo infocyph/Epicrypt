@@ -26,7 +26,15 @@ final readonly class RemoteJoseResource
         private RemoteJoseHostResolverInterface $hostResolver,
     ) {}
 
-    /** @return array{array<string, mixed>, array{maxAge: int|null, noStore: bool, noCache: bool}} */
+    /**
+     * @return array{array<string, mixed>, array{maxAge: int|null, noStore: bool, noCache: bool}}
+     * @throws KeyResolutionException
+     * @throws RemoteJosePolicyException
+     * @throws CancelledException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     public function fetch(string $uri, bool $jwks = false, ?RunwireExecutionContext $context = null): array
     {
         $context?->assertActive();
@@ -85,7 +93,12 @@ final readonly class RemoteJoseResource
         return $addresses;
     }
 
-    /** @return non-empty-list<string> */
+    /**
+     * @return non-empty-list<string>
+     * @throws RemoteJosePolicyException
+     * @throws KeyResolutionException
+     * @throws CancelledException
+     */
     private function approvedPeers(string $uri): array
     {
         $host = parse_url($uri, PHP_URL_HOST);
@@ -121,6 +134,11 @@ final readonly class RemoteJoseResource
         ];
     }
 
+    /**
+     * @throws KeyResolutionException
+     * @throws \RuntimeException
+     * @throws CancelledException
+     */
     private function readBoundedBody(StreamInterface $body, ?RunwireExecutionContext $context): string
     {
         if (($size = $body->getSize()) !== null && $size > $this->maximumBytes) {

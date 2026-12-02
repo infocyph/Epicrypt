@@ -28,6 +28,12 @@ final class RunwireExecutionContext
 
     private int $checkpoints = 0;
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
     public function __construct(
         public readonly RuntimeContext $runtime,
         public readonly ?RequestContext $request = null,
@@ -49,6 +55,11 @@ final class RunwireExecutionContext
         $this->assertActive();
     }
 
+    /**
+     * @throws LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
     public function assertActive(): void
     {
         if ($this->runtime->pid !== getmypid()) {
@@ -71,6 +82,9 @@ final class RunwireExecutionContext
 
     /**
      * Reject stale/cancelled borrowed work and yield only with a live scoped scheduler.
+     * @throws LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     public function checkpoint(): void
     {

@@ -26,6 +26,10 @@ final readonly class RemoteJwks
 
     private RemoteJoseResource $resource;
 
+    /**
+     * @throws RemoteJosePolicyException
+     * @throws \JsonException
+     */
     public function __construct(
         ClientInterface|RemoteJoseTransportInterface $client,
         RequestFactoryInterface $requestFactory,
@@ -60,7 +64,12 @@ final readonly class RemoteJwks
         $this->cacheKey = hash('sha256', "epicrypt\0jwks\0v3\0" . json_encode($identity, JSON_THROW_ON_ERROR));
     }
 
-    /** @return array{keys: list<array<string, mixed>>} */
+    /**
+     * @return array{keys: list<array<string, mixed>>}
+     * @throws KeyResolutionException
+     * @throws RemoteJosePolicyException
+     * @throws CancelledException
+     */
     public function load(bool $forceRefresh = false, ?RunwireExecutionContext $context = null): array
     {
         $context?->assertActive();
@@ -98,6 +107,10 @@ final readonly class RemoteJwks
         return $result;
     }
 
+    /**
+     * @throws KeyResolutionException
+     * @throws CancelledException
+     */
     public function resolve(string $kid, AsymmetricJwtAlgorithm $algorithm, ?RunwireExecutionContext $context = null): string
     {
         $jwks = $this->load(false, $context);
@@ -144,7 +157,15 @@ final readonly class RemoteJwks
         }
     }
 
-    /** @return array{array{keys: list<array<string, mixed>>}, array{maxAge: int|null, noStore: bool, noCache: bool}} */
+    /**
+     * @return array{array{keys: list<array<string, mixed>>}, array{maxAge: int|null, noStore: bool, noCache: bool}}
+     * @throws RemoteJosePolicyException
+     * @throws KeyResolutionException
+     * @throws CancelledException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     private function fetch(?RunwireExecutionContext $context): array
     {
         $uri = $this->configuration->jwksUri;
@@ -205,6 +226,8 @@ final readonly class RemoteJwks
      * @param array{keys: list<array<string, mixed>>} $jwks
      * @param array{maxAge: int|null, noStore: bool, noCache: bool} $cachePolicy
      * @return array{keys: list<array<string, mixed>>}
+     * @throws KeyResolutionException
+     * @throws CancelledException
      */
     private function storeFetched(array $jwks, array $cachePolicy, int $now, ?RunwireExecutionContext $context): array
     {
@@ -239,6 +262,10 @@ final readonly class RemoteJwks
         }
     }
 
+    /**
+     * @throws CancelledException
+     * @throws KeyResolutionException
+     */
     private function throwCacheFailure(string $message, Throwable $exception, ?RunwireExecutionContext $context): never
     {
         $context?->assertActive();
