@@ -147,3 +147,33 @@ it('round trips JWS with each matching JOSE EC curve', function (string $curve, 
     'P-384 with ES384' => ['secp384r1', AsymmetricJwtAlgorithm::ES384],
     'P-521 with ES512' => ['secp521r1', AsymmetricJwtAlgorithm::ES512],
 ]);
+
+it('counts distinct verification keys rather than duplicate verifier slots or kid aliases', function () {
+    $key = random_bytes(64);
+    $signer = Jws::signer($key, SymmetricJwtAlgorithm::HS256, 'first');
+    $verifier = Jws::verifier($key, SymmetricJwtAlgorithm::HS256, 'first');
+    $alias = Jws::signer($key, SymmetricJwtAlgorithm::HS512, 'second');
+    $aliasVerifier = Jws::verifier($key, SymmetricJwtAlgorithm::HS512, 'second');
+    $duplicate = Jws::signGeneral('payload', [$signer, $signer]);
+    $aliased = Jws::signGeneral('payload', [$signer, $alias]);
+
+    expect(Jws::verifyGeneral($duplicate, [$verifier, $verifier], 2))->toBeFalse()
+        ->and(Jws::verifyGeneral($duplicate, [$verifier, Jws::verifier($key, SymmetricJwtAlgorithm::HS256, 'first')], 2))->toBeFalse()
+        ->and(Jws::verifyGeneral($aliased, [$verifier, $aliasVerifier], 2))->toBeFalse()
+        ->and(Jws::verifyGeneral($aliased, [$verifier, $aliasVerifier], 1))->toBeTrue();
+});
+
+it('does not count one asymmetric key under two algorithms or key identifiers', function () {
+    $pair = KeyPairGenerator::rsa()->generate();
+    $document = Jws::signGeneral('payload', [
+        Jws::signer($pair['private'], AsymmetricJwtAlgorithm::RS256, 'one'),
+        Jws::signer($pair['private'], AsymmetricJwtAlgorithm::PS256, 'two'),
+    ]);
+    $verifiers = [
+        Jws::verifier($pair['public'], AsymmetricJwtAlgorithm::RS256, 'one'),
+        Jws::verifier($pair['public'], AsymmetricJwtAlgorithm::PS256, 'two'),
+    ];
+
+    expect(Jws::verifyGeneral($document, $verifiers, 2))->toBeFalse()
+        ->and(Jws::verifyGeneral($document, $verifiers, 1))->toBeTrue();
+});

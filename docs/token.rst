@@ -273,7 +273,9 @@ Sign a detached webhook and require multiple signatures
 
 ``Jws`` supports compact, flattened, and general JSON serialization. Detached
 payload bytes are supplied explicitly at verification time. This example
-requires both the billing and audit signatures.
+requires both the billing and audit signatures. A threshold counts distinct
+verification keys, not repeated verifier objects, repeated signatures, key ID
+aliases or alternative algorithms using the same underlying key.
 
 .. code-block:: php
 

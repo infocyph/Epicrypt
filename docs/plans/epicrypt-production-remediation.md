@@ -497,4 +497,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46882256407 independent approved-peer HTTPS passed, including forbidden schemes. PHP 8.5 PHPStan passed; same two Psalm reports. QA Pint and release processor rejected Exception import ordering in B02m. Correct exact formatting and remove an extra closing-class blank line in B09b1. No logic change. Superseded runs cancelled by normal concurrency policy.
 
+| B09b2 | Enforce distinct cryptographic verification keys in general JWS quorum checks | Submitted; hosted verification pending |
+
+- Reviewed Jws, JwsSignature, JwsGeneralDocument and Jwe serialization/recipient paths. General JWS previously counted verifier array indexes, allowing one signing key to satisfy a threshold through duplicate verifier instances, repeated signatures or alternate key IDs/algorithms. Track consumed canonical verification-key identities instead; HMAC and Ed25519 use raw key identity, RSA/EC use native canonical public-key representation. The private quorum map is not exposed; no raw key or fingerprint is logged. Retain existing independent verifier matching and threshold bounds. Added duplicate same-instance, separate-instance, same-secret alias, same-RSA-key cross-algorithm and one-key positive regressions. Existing distinct-signature interoperability remains mandatory. Document the intentional rejection of insecure duplicate-key quorums; review other JWS/JWE profile questions separately.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

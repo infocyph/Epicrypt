@@ -118,14 +118,15 @@ final readonly class Jws
             if ($requiredSignatures > count($signatures)) {
                 return false;
             }
+            $identities = array_map(static fn(self $verifier): string => $verifier->signature->verificationIdentity(), $verifiers);
             $verified = 0;
             $used = [];
             foreach ($signatures as $entry) {
                 foreach ($verifiers as $index => $verifier) {
-                    if (isset($used[$index]) || !$verifier->verifyDocumentEntry($document, $entry, $detachedPayload)) {
+                    if (isset($used[$identities[$index]]) || !$verifier->verifyDocumentEntry($document, $entry, $detachedPayload)) {
                         continue;
                     }
-                    $used[$index] = true;
+                    $used[$identities[$index]] = true;
                     $verified++;
 
                     break;
