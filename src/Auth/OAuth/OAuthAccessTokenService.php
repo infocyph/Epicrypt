@@ -196,6 +196,7 @@ final readonly class OAuthAccessTokenService
         if ($state['authorization_id'] !== null) {
             $authorization = $this->authorizations->find($state['authorization_id']);
             if (!$authorization instanceof OAuthAuthorizationRecord
+                || $authorization->authorizationId !== $state['authorization_id']
                 || !$authorization->isActive($this->clock->now()->getTimestamp())
                 || !$this->authorizationAllows(
                     $authorization,
@@ -300,6 +301,7 @@ final readonly class OAuthAccessTokenService
         $authorization = $authorizationId === null ? null : $this->authorizations->find($authorizationId);
         $now = $this->clock->now()->getTimestamp();
         if ($authorizationId !== null && (!$authorization instanceof OAuthAuthorizationRecord
+            || $authorization->authorizationId !== $authorizationId
             || !$authorization->isActive($now)
             || !$this->authorizationAllows($authorization, $subject, $clientId, $audiences, $scopes))) {
             throw new ConfigurationException('OAuth authorization is not active for the requested access token.');

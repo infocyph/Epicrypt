@@ -45,7 +45,7 @@ final readonly class OAuthAuthorizationRequestValidator
             return $this->reject(OAuthErrorCode::INVALID_REQUEST);
         }
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || !$client->enabled) {
+        if (!$client instanceof OAuthClient || !$client->enabled || !hash_equals($clientId, $client->clientId)) {
             return $this->reject(OAuthErrorCode::UNAUTHORIZED_CLIENT);
         }
 

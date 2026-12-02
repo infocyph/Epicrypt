@@ -80,7 +80,7 @@ final readonly class OAuthRevocationEndpoint
             return null;
         }
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || !$client->enabled) {
+        if (!$client instanceof OAuthClient || !$client->enabled || !hash_equals($clientId, $client->clientId)) {
             return null;
         }
 

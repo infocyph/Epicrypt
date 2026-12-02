@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationAudienceResolverInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequestValidator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationMethod;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthClientStoreInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientType;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthErrorCode;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthGrantType;
@@ -185,4 +186,15 @@ it('accepts registered consent aliases while rejecting unknown and repeated scop
         $parameters['scope'] = $invalid;
         expect($validator->validate($parameters)->error?->code)->toBe(OAuthErrorCode::INVALID_SCOPE);
     }
+});
+
+it('never accepts or redirects for a client record returned under a different identity', function () {
+    $store = $this->createMock(OAuthClientStoreInterface::class);
+    $store->expects($this->once())->method('find')->with('alias')->willReturn(authorizationClient());
+    $parameters = validAuthorizationParameters();
+    $parameters['client_id'] = 'alias';
+    $result = new OAuthAuthorizationRequestValidator($store)->validate($parameters);
+
+    expect($result->error?->code)->toBe(OAuthErrorCode::UNAUTHORIZED_CLIENT)
+        ->and($result->error?->mayRedirect())->toBeFalse();
 });

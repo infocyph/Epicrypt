@@ -448,3 +448,27 @@ it('caps access-token claims at the authoritative authorization expiry after a s
         $authorization->authorizationId,
     ))->toThrow(ConfigurationException::class);
 });
+
+it('does not issue an access token against a mismatched authorization identity', function () {
+    $fixture = phaseEFixture();
+    $authorization = new OAuthAuthorizationRecord(
+        'different-authorization',
+        'user-1',
+        $fixture['client']->clientId,
+        ['orders:read'],
+        [$fixture['audience']],
+        $fixture['now'],
+        $fixture['now'] + 300,
+    );
+    $store = $this->createMock(OAuthAuthorizationStoreInterface::class);
+    $store->expects($this->once())->method('find')->with('requested-authorization')->willReturn($authorization);
+    $service = new OAuthAccessTokenService($fixture['signingKeys'], $store, clock: $fixture['clock']);
+
+    expect(fn () => $service->issue(
+        $authorization->subject,
+        $authorization->clientId,
+        $authorization->audiences,
+        $authorization->scopes,
+        'requested-authorization',
+    ))->toThrow(ConfigurationException::class);
+});

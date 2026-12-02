@@ -296,7 +296,7 @@ final readonly class OAuthTokenEndpoint
             return OAuthErrorCode::INVALID_CLIENT;
         }
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || !$client->enabled) {
+        if (!$client instanceof OAuthClient || !$client->enabled || !hash_equals($clientId, $client->clientId)) {
             return OAuthErrorCode::INVALID_CLIENT;
         }
         if (!$client->allowsGrant($grantType)) {
