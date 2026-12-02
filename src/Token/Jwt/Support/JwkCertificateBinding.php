@@ -70,7 +70,7 @@ final class JwkCertificateBinding
         }
         $body = preg_replace('/\s+/', '', $matches[1]);
         $der = is_string($body) ? base64_decode($body, true) : false;
-        if (!is_string($der) || $der === '') {
+        if (!is_string($der) || $der === '' || base64_encode($der) !== $body) {
             throw new KeyResolutionException('Unable to encode certificate for JWK binding.');
         }
 
@@ -101,14 +101,11 @@ final class JwkCertificateBinding
         $leaf = null;
         foreach ($chain as $certificate) {
             $der = is_string($certificate) ? base64_decode($certificate, true) : false;
-            if (!is_string($der) || $der === '') {
+            if (!is_string($der) || $der === '' || base64_encode($der) !== $certificate) {
                 throw new KeyResolutionException('JWK x5c contains an invalid certificate.');
             }
             $pem = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n";
-            $parsed = openssl_x509_read($pem);
-            if ($parsed === false) {
-                throw new KeyResolutionException('JWK x5c contains an unparseable certificate.');
-            }
+            [, $parsed] = $this->parseCertificate($pem);
             $leaf ??= $parsed;
         }
 
@@ -128,6 +125,10 @@ final class JwkCertificateBinding
             throw new KeyResolutionException('Unable to read certificate for JWK binding.');
         }
 
+        if (!hash_equals($der, $this->decodeCertificatePem($normalized))) {
+            throw new KeyResolutionException('JWK certificate must contain exactly one DER certificate.');
+        }
+
         return [$der, $certificate];
     }
 
@@ -137,7 +138,7 @@ final class JwkCertificateBinding
      */
     private function validateThumbprint(array $jwk, string $name, string $hash, OpenSSLCertificate $leaf): void
     {
-        if (!isset($jwk[$name])) {
+        if (!array_key_exists($name, $jwk)) {
             return;
         }
         if (!is_string($jwk[$name]) || !hash_equals($this->fingerprint($leaf, $hash), $jwk[$name])) {

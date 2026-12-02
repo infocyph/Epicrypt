@@ -92,13 +92,13 @@ final class JwkOkpCodec
     public function importPublic(array $jwk, string $algorithm, string $curve): string
     {
         if (($jwk['kty'] ?? null) !== 'OKP' || ($jwk['crv'] ?? null) !== $curve
-            || (isset($jwk['alg']) && $jwk['alg'] !== $algorithm)) {
+            || (array_key_exists('alg', $jwk) && $jwk['alg'] !== $algorithm)) {
             throw new KeyResolutionException('OKP JWK metadata does not match the intended algorithm and curve.');
         }
         $use = $curve === 'Ed25519' ? 'sig' : 'enc';
         $validKeyOperations = $curve === 'Ed25519' ? [['verify']] : [[]];
-        if ((isset($jwk['use']) && $jwk['use'] !== $use)
-            || (isset($jwk['key_ops']) && !in_array($jwk['key_ops'], $validKeyOperations, true))
+        if ((array_key_exists('use', $jwk) && $jwk['use'] !== $use)
+            || (array_key_exists('key_ops', $jwk) && !in_array($jwk['key_ops'], $validKeyOperations, true))
             || !is_string($jwk['x'] ?? null)) {
             throw new KeyResolutionException('OKP JWK metadata is incompatible with the requested operation.');
         }

@@ -239,8 +239,8 @@ final class Jwks
     {
         $operation = $use === 'sig' ? 'verify' : 'decrypt';
         if (($jwk['kty'] ?? null) !== 'oct' || ($jwk['alg'] ?? null) !== $algorithm
-            || (isset($jwk['use']) && $jwk['use'] !== $use)
-            || (isset($jwk['key_ops']) && $jwk['key_ops'] !== [$operation])) {
+            || (array_key_exists('use', $jwk) && $jwk['use'] !== $use)
+            || (array_key_exists('key_ops', $jwk) && $jwk['key_ops'] !== [$operation])) {
             throw new KeyResolutionException('Symmetric JWK metadata is incompatible with the requested operation.');
         }
         $encoded = $jwk['k'] ?? null;
@@ -454,10 +454,10 @@ final class Jwks
         if (($jwk['alg'] ?? null) !== $algorithm->value) {
             throw new KeyResolutionException('JWK alg must exactly match the intended JWT algorithm.');
         }
-        if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
+        if (array_key_exists('use', $jwk) && $jwk['use'] !== 'sig') {
             throw new KeyResolutionException('JWK use must be sig when provided.');
         }
-        if (isset($jwk['key_ops']) && (!is_array($jwk['key_ops']) || $jwk['key_ops'] !== ['verify'])) {
+        if (array_key_exists('key_ops', $jwk) && (!is_array($jwk['key_ops']) || $jwk['key_ops'] !== ['verify'])) {
             throw new KeyResolutionException('Public verification JWK key_ops must be exactly ["verify"] when provided.');
         }
 

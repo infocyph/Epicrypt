@@ -75,6 +75,10 @@ it('supports OKP, oct, thumbprints and mixed algorithm sets', function () {
 
     expect($jwks->importOkpPublicKey($okp, 'EdDSA', 'Ed25519'))->toBe($ed['public'])
         ->and($jwks->importSymmetricKey($oct, 'HS512'))->toBe($secret)
+        ->and(fn () => $jwks->importOkpPublicKey(array_replace($okp, ['alg' => null]), 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importOkpPublicKey(array_replace($okp, ['key_ops' => null]), 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importSymmetricKey(array_replace($oct, ['use' => null]), 'HS512'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importSymmetricKey(array_replace($oct, ['key_ops' => null]), 'HS512'))->toThrow(KeyResolutionException::class)
         ->and($jwks->thumbprint($okp))->toHaveLength(43)
         ->and($jwks->thumbprintUri($okp))->toStartWith('urn:ietf:params:oauth:jwk-thumbprint:sha-256:');
 
@@ -100,6 +104,8 @@ it('rejects duplicate kid and incompatible JWK metadata', function () {
 
     foreach ([
         ['use' => 'enc'],
+        ['use' => null],
+        ['key_ops' => null],
         ['alg' => 'RS512'],
         ['kty' => 'EC'],
         ['key_ops' => ['sign']],
@@ -198,6 +204,12 @@ it('binds a JWK to the matching leaf certificate', function () {
         ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5t' => str_repeat('A', 27)])))
         ->toThrow(KeyResolutionException::class)
         ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5t#S256' => str_repeat('A', 43)])))
+        ->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5t#S256' => null])))
+        ->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5c' => [base64_encode($der . $der)]])))
+        ->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5c' => [base64_encode($der . "\0")]])))
         ->toThrow(KeyResolutionException::class)
         ->and(fn () => $jwks->bindCertificateChain($jwk, [$certificate, 'not-a-certificate']))
         ->toThrow(KeyResolutionException::class);
