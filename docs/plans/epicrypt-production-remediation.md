@@ -328,4 +328,8 @@ TYPE-01/TEST: 11 exception annotations describe explicit fixture failure and can
 
 BENCH/TYPE-01: annotate actual external reflection entry points, initialize reusable fixture services and typed fields, keep expensive key generation and file writes in setup outside measured operations, and fail explicitly on native certificate parse failure. All subject names, iteration counts and workload attributes retained; performance equivalence still requires matched benchmark verification.
 
+| B08av | Centralize bounded JSON serializability guard and compose PSR-18 mock transport | Submitted; CI pending |
+
+TYPE-01/SEC: preserve JSON_THROW_ON_ERROR, depth limits, and exception wrapping while checking the native output explicitly; remove test inheritance from the deprecated HTTPlug interface, retain actual mock request recording and peer-set assertions. No production transport substitution. Align benchmark member order.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

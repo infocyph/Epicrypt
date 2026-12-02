@@ -47,6 +47,15 @@ final class TokenBench
 
     private KeyRing $ring;
 
+    /** @var array<string, SymmetricJwt> */
+    private array $symmetricIssuers = [];
+
+    /** @var array<string, string> */
+    private array $symmetricTokens = [];
+
+    /** @var array<string, SymmetricJwt> */
+    private array $symmetricVerifiers = [];
+
     /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function __construct()
     {
@@ -57,15 +66,6 @@ final class TokenBench
             new KeyRingEntry('active', $key, KeyStatus::ACTIVE, KeyPurpose::JWT_SIGNING, 'HS512', issuer: 'benchmark'),
         ]);
     }
-
-    /** @var array<string, SymmetricJwt> */
-    private array $symmetricIssuers = [];
-
-    /** @var array<string, string> */
-    private array $symmetricTokens = [];
-
-    /** @var array<string, SymmetricJwt> */
-    private array $symmetricVerifiers = [];
 
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException

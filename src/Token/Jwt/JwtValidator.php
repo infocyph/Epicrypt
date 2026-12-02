@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use Infocyph\Epicrypt\Internal\Json;
 use Throwable;
 
 /** @internal */
@@ -93,7 +94,7 @@ final class JwtValidator
     private static function isBoundedJsonValue(mixed $value): bool
     {
         try {
-            json_encode($value, JSON_THROW_ON_ERROR, 8);
+            Json::requireEncodable($value, 8);
 
             return true;
         } catch (Throwable) {

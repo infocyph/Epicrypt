@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use Infocyph\Epicrypt\Internal\Json;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
@@ -165,7 +166,7 @@ final readonly class JwtClaims
     private static function validatedJsonValue(mixed $value): mixed
     {
         try {
-            json_encode($value, JSON_THROW_ON_ERROR, 8);
+            Json::requireEncodable($value, 8);
 
             return $value;
         } catch (Throwable $exception) {
