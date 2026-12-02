@@ -5,18 +5,11 @@ declare(strict_types=1);
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\SignedUrl;
 use Infocyph\Epicrypt\Security\SignedUrlOptions;
-use Psr\Clock\ClockInterface;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 
-function signedUrlClock(int $timestamp): ClockInterface
+function signedUrlClock(int $timestamp): MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@'.$this->timestamp);
-        }
-    };
+    return new MutableClock($timestamp);
 }
 
 it('supports method-bound signed urls', function () {

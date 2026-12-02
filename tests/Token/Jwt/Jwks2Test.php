@@ -43,15 +43,24 @@ L4Bl760o/+mUptRaQ6DaSVxuGeo5OXMda8UYziueQnxCXDFnK0K5ZFcrbA==
 PEM;
     $resource = openssl_pkey_get_public($publicKey);
     expect($resource)->not->toBeFalse();
+    if ($resource === false) {
+        throw new RuntimeException('Unable to read EC fixture public key.');
+    }
     $details = openssl_pkey_get_details($resource);
+    if ($details === false || !is_array($details['ec'] ?? null) || !is_string($details['ec']['x'] ?? null) || !is_string($details['ec']['y'] ?? null)) {
+        throw new RuntimeException('Missing EC fixture coordinates.');
+    }
     expect($details)->toBeArray()
         ->and(strlen($details['ec']['x']))->toBe(31)
         ->and(strlen($details['ec']['y']))->toBe(32);
 
     $jwks = new Jwks();
     $jwk = $jwks->exportPublicKeyToJwk($publicKey, 'short-x', AsymmetricJwtAlgorithm::ES256);
-    $x = sodium_base642bin((string) $jwk['x'], SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
-    $y = sodium_base642bin((string) $jwk['y'], SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    if (!is_string($jwk['x'] ?? null) || !is_string($jwk['y'] ?? null)) {
+        throw new RuntimeException('Missing JWK fixture coordinates.');
+    }
+    $x = sodium_base642bin($jwk['x'], SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    $y = sodium_base642bin($jwk['y'], SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
 
     expect(strlen($x))->toBe(32)
         ->and($x[0])->toBe("\x00")

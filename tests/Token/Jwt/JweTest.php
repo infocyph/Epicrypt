@@ -15,6 +15,9 @@ it('matches the RFC 3394 AES-256 key-wrap vector', function () {
     $kek = hex2bin('000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F');
     $key = hex2bin('00112233445566778899AABBCCDDEEFF');
     $expected = hex2bin('64E8C3F9CE0F5BA263E9777905818A2A93C8191E7D6E8AE7');
+    if ($kek === false || $key === false || $expected === false) {
+        throw new RuntimeException('Invalid RFC 3394 fixture.');
+    }
     $wrap = new AesKeyWrap();
 
     expect($wrap->wrap($kek, $key))->toBe($expected)
@@ -59,6 +62,9 @@ it('rejects JWE critical compression overlap and corrupt authenticated fields', 
     }
 
     $general = json_decode($jwe->encryptGeneral('payload', [['key' => $key, 'kid' => 'one']]), true, 32, JSON_THROW_ON_ERROR);
+    if (!is_array($general)) {
+        throw new RuntimeException('Invalid general JWE fixture.');
+    }
     $general['unprotected'] = ['alg' => 'A256KW'];
     expect(fn () => $jwe->decryptGeneral(json_encode($general, JSON_THROW_ON_ERROR), 'one'))
         ->toThrow(InvalidTokenException::class);
@@ -71,6 +77,9 @@ it('rejects malformed ECDH agreement party info and ephemeral keys', function ()
     $parts = explode('.', $issuer->encryptCompact('payload'));
     $header = json_decode(Base64Url::decode($parts[0]), true, 32, JSON_THROW_ON_ERROR);
 
+    if (!is_array($header)) {
+        throw new RuntimeException('Invalid ECDH fixture header.');
+    }
     foreach ([
         ['apu' => '%'],
         ['apv' => '%'],
@@ -140,6 +149,9 @@ it('supports authenticated recipient selection and nested sign then encrypt', fu
     expect((new Jwe($second, JweKeyManagementAlgorithm::A256KW))->decryptGeneral($general, 'second'))
         ->toBe('shared record');
     $document = json_decode($general, true, 16, JSON_THROW_ON_ERROR);
+    if (!is_array($document) || !is_string($document['protected'] ?? null)) {
+        throw new RuntimeException('Missing general JWE protected header.');
+    }
     $protected = json_decode(\Infocyph\Epicrypt\Internal\Base64Url::decode($document['protected']), true, 16, JSON_THROW_ON_ERROR);
     expect($protected)->not->toHaveKey('kids');
 
