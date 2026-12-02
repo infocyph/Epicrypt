@@ -76,7 +76,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             default => throw new RemoteJosePolicyException('Remote JOSE Accept header is invalid.'),
         };
 
-        $this->configure($handle, $url . $target, $host, $port, $literal, $peers, $accept);
+        $this->configure($handle, self::httpUrl($url, $target), $host, $port, $literal, $peers, $accept);
         $peerApproved = false;
         $peerDenied = false;
         $this->configureAdmission($handle, $packedPeers, $port, $context, $peerApproved, $peerDenied);
@@ -241,6 +241,24 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
     }
 
     /**
+     * The destination and target are validated separately before assembly.
+     * This scalar is used exclusively by CURLOPT_URL with HTTP(S)-only protocols.
+     * @param non-empty-string $origin
+     * @param non-empty-string $target
+     * @return non-empty-string
+     * @psalm-taint-escape file
+     * @throws RemoteJosePolicyException
+     */
+    private static function httpUrl(string $origin, string $target): string
+    {
+        if (!str_starts_with($origin, 'http://') && !str_starts_with($origin, 'https://')) {
+            throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL.');
+        }
+
+        return $origin . $target;
+    }
+
+    /**
      * @throws RemoteJosePolicyException
      * @throws KeyResolutionException
      * @throws \Throwable
@@ -302,6 +320,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
      * The caller installs the matching pre-transmission connected-peer callback before execution.
      * @param non-empty-list<string> $peers
      * @return non-empty-string
+     * @psalm-taint-escape ssrf
      * @throws RemoteJosePolicyException
      */
     private function resolveEntry(string $host, int $port, array $peers): string

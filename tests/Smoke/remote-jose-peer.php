@@ -56,6 +56,14 @@ try {
 } catch (RemoteJosePolicyException) {
 }
 
+foreach ([['127.0.0.2'], ['8.8.8.8', '127.0.0.2'], ['::ffff:127.0.0.2'], ['8.8.8.8,127.0.0.2']] as $unapproved) {
+    try {
+        $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $issuer . '/jwks'), $issuer . '/jwks', $unapproved);
+        throw new RuntimeException('Direct transport accepted an invalid or non-public DNS pin.');
+    } catch (RemoteJosePolicyException) {
+    }
+}
+
 $resolver->answers = ['8.8.8.8'];
 $redirect = new RemoteJwks($transport, $factory, new RemoteJwksConfiguration($issuer, $issuer . '/redirect'), hostResolver: $resolver);
 try {
