@@ -477,4 +477,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46879580615 PHP 8.5 analysis still reported complexity 13 after the first matching helper extraction. Separate public credential binding validation from private atomic consumption, preserving all statuses and time checks. Independent HTTPS passed. Two existing transport taint reports remain, with no suppressions.
 
+| B09a7 | Preserve absolute personal-token expiry across uniqueness retries and bound listing before dispatch | Submitted; hosted verification pending |
+
+- Reviewed OpenIdAuthorizationRequestValidator, OpenIdIdTokenIssuer, OpenIdInteractionPolicy, OpenIdTokenResponseExtension, OpenIdUserInfoProjector, PersonalAccessTokenManager/Policy/Record/StoreInterface/UsageStoreInterface. PAT issuance reused a relative TTL after a fresh clock sample and retry, extending an explicit absolute expiry. Construct claims with the original expiry, fresh issuance timestamp and random JTI, validating lifetime policy for each attempt. Enforce existing 1–1000 listing contract at the manager boundary before adapter I/O. Add retry and invalid-limit regressions. Foundation transaction ownership remains out of scope. No completed-audit claim for other modules.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

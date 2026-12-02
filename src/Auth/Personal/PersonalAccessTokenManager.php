@@ -7,6 +7,7 @@ namespace Infocyph\Epicrypt\Auth\Personal;
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Auth\Token\AuthTokenClass;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
@@ -54,20 +55,21 @@ final readonly class PersonalAccessTokenManager
         $abilitySet = new PersonalAccessTokenAbilities($abilities, $this->policy->wildcardPolicy);
         $now = $this->clock->now()->getTimestamp();
         $expiresAt = $this->policy->expiresAt($now, $expiresAt);
-        $ttl = $expiresAt - $now;
-
         for ($attempt = 0; $attempt < self::STORAGE_ATTEMPTS; $attempt++) {
-            $claims = JwtClaims::issue(
+            $issuedAt = $this->clock->now()->getTimestamp();
+            $claims = new JwtClaims(
                 issuer: $this->keys->issuer,
                 subject: $subject,
                 audiences: [$this->policy->audience],
-                ttlSeconds: $ttl,
+                expiresAt: $this->policy->expiresAt($issuedAt, $expiresAt),
+                notBefore: $issuedAt,
+                issuedAt: $issuedAt,
+                jwtId: Base64Url::encode(random_bytes(24)),
                 custom: [
                     'token_use' => 'personal_access_token',
                     'name' => $name,
                     'abilities' => $abilitySet->values,
                 ],
-                clock: $this->clock,
             );
             $record = new PersonalAccessTokenRecord(
                 tokenId: $claims->jwtId,
@@ -94,6 +96,10 @@ final readonly class PersonalAccessTokenManager
     public function list(string $subject, int $limit = 100): array
     {
         AuthProtocolPolicy::assertText($subject, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'Personal-token subject');
+
+        if ($limit < 1 || $limit > AuthProtocolPolicy::MAX_STORE_LIST_RECORDS) {
+            throw new ConfigurationException('Personal-token list limit is outside the supported bounds.');
+        }
 
         return $this->store->listForSubject($subject, $limit);
     }

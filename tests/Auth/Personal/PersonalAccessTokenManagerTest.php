@@ -7,6 +7,8 @@ namespace Infocyph\Epicrypt\Tests\Auth\Personal;
 use Fiber;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenPolicy;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenValidationStatus;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenWildcardPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
@@ -229,3 +231,44 @@ it('fails closed when personal-token uniqueness conflicts exhaust the retry budg
     expect(fn () => $manager->issue('user-1', 'blocked', ['read']))
         ->toThrow(ConfigurationException::class, 'Unable to persist a unique personal access token.');
 });
+
+it('preserves the requested absolute expiry across a delayed uniqueness retry', function () {
+    $clock = patClock();
+    $store = $this->createMock(PersonalAccessTokenStoreInterface::class);
+    $attempts = 0;
+    $store->expects($this->exactly(2))->method('create')->willReturnCallback(
+        static function (PersonalAccessTokenRecord $record) use ($clock, &$attempts): bool {
+            if ($record->expiresAt !== 1_700_000_060) {
+                throw new \RuntimeException('Personal-token expiry changed during retry.');
+            }
+            if (++$attempts === 1) {
+                $clock->timestamp += 5;
+
+                return false;
+            }
+
+            return true;
+        },
+    );
+    $manager = new PersonalAccessTokenManager(
+        patSigningKeys(),
+        $store,
+        new PersonalAccessTokenPolicy('https://api.example.test'),
+        clock: $clock,
+    );
+    $issue = $manager->issue('user-1', 'retry', ['read'], 1_700_000_060);
+    expect($issue->record->createdAt)->toBe(1_700_000_005)
+        ->and($issue->record->expiresAt)->toBe(1_700_000_060);
+});
+
+it('rejects unbounded personal-token listing before storage dispatch', function (int $limit) {
+    $store = $this->createMock(PersonalAccessTokenStoreInterface::class);
+    $store->expects($this->never())->method('listForSubject');
+    $manager = new PersonalAccessTokenManager(
+        patSigningKeys(),
+        $store,
+        new PersonalAccessTokenPolicy('https://api.example.test'),
+    );
+
+    expect(fn () => $manager->list('user-1', $limit))->toThrow(ConfigurationException::class);
+})->with([0, -1, 1001]);
