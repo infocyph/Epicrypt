@@ -380,4 +380,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Use fresh connections, CURLOPT_RESOLVE for exact DNS authorization, CURLOPT_PREREQFUNCTION for actual connected address and port before HTTP bytes, TLS verification, no proxy/redirect/reuse, bounded header/body/timeout, cancellation checks and fixed GET behavior. Share public-peer validation with resource boundary. New adapter is optional synchronous infrastructure, with curl in development/suggest only; core production extensions unchanged. It does not claim asynchronous Runwire behavior. Independent network evidence and analyzer/release acceptance remain mandatory.
 
+| B02c | Independent network namespace HTTPS regression | Submitted; hosted verification pending |
+
+- Isolated Linux namespace with no external route, approved globally formatted IPv4/IPv6 loopback-interface addresses and a separate private listener; OS hostname resolution deliberately points to private listener. Test actual HTTPS authority, original TLS hostname, re-resolution and mixed-answer denial, redirect denial, unapproved literal, body bound and proxy environment. Independent server logs must show three approved IPv4 requests, one approved IPv6 request and zero private requests. No external destination contacted. Real mid-transfer cancellation evidence still outstanding; borrowed-context checkpoints covered separately.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

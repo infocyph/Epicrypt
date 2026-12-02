@@ -224,6 +224,67 @@ jobs:
           cat "${{ runner.temp }}/host-first.json"
           cat "${{ runner.temp }}/host-replacement.json"
 
+  remote-jose-peer-acceptance:
+    if: github.event_name == 'pull_request'
+    name: "Independent approved-peer HTTPS acceptance"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
+          coverage: none
+          tools: composer:v2
+      - name: Install integration dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Verify approved peers against independent HTTPS listeners
+        shell: bash
+        run: |
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/epicrypt-peer.XXXXXXXX")
+          ns=epicrypt-peer-${GITHUB_RUN_ID}
+          cleanup() {
+            for pid in $(sudo ip netns pids "$ns" 2>/dev/null); do sudo kill "$pid" 2>/dev/null || :; done
+            sudo ip netns del "$ns" 2>/dev/null || :
+            sudo rm -rf "/etc/netns/$ns"
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+          sudo ip netns add "$ns"
+          sudo ip -n "$ns" link set lo up
+          sudo ip -n "$ns" addr add 8.8.8.8/32 dev lo
+          sudo ip -n "$ns" -6 addr add 2606:4700:4700::1111/128 dev lo nodad
+          sudo mkdir -p "/etc/netns/$ns"
+          printf '%s\n' '127.0.0.1 localhost' '127.0.0.2 issuer.example other.example' | sudo tee "/etc/netns/$ns/hosts" >/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj '/CN=issuer.example' -addext 'subjectAltName=DNS:issuer.example' \
+            -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+          for entry in 'public4 8.8.8.8' 'private 127.0.0.2' 'public6 2606:4700:4700::1111'; do
+            read -r label address <<< "$entry"
+            sudo ip netns exec "$ns" runuser -u "$(id -un)" -- python3 tests/Smoke/remote-jose-peer-server.py \
+              "$address" "$work/cert.pem" "$work/key.pem" > "$work/$label.log" 2>&1 &
+          done
+          for attempt in {1..50}; do
+            if grep -Fxq ready "$work/public4.log" && grep -Fxq ready "$work/private.log" && grep -Fxq ready "$work/public6.log"; then break; fi
+            sleep 0.2
+          done
+          grep -Fxq ready "$work/public4.log"
+          grep -Fxq ready "$work/private.log"
+          grep -Fxq ready "$work/public6.log"
+          sudo ip netns exec "$ns" runuser -u "$(id -un)" -- env \
+            HTTPS_PROXY=https://127.0.0.2:19443 https_proxy=https://127.0.0.2:19443 NO_PROXY= no_proxy= \
+            php -d "curl.cainfo=$work/cert.pem" tests/Smoke/remote-jose-peer.php
+          cat "$work/"*.log
+          test "$(grep -c '^request ' "$work/public4.log")" = 3
+          test "$(grep -c '^request ' "$work/public6.log")" = 1
+          if grep -q '^request ' "$work/private.log"; then exit 1; fi
+          grep -Fxq 'request 8.8.8.8 issuer.example:19443 /jwks' "$work/public4.log"
+          grep -Fxq 'request 2606:4700:4700::1111 issuer.example:19443 /jwks' "$work/public6.log"
+
   jose-interoperability:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     name: "Independent JOSE interoperability"
