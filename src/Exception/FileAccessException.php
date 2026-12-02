@@ -4,4 +4,5 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Exception;
 
+/** @api */
 class FileAccessException extends EpicryptException {}
