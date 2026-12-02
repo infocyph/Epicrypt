@@ -101,4 +101,8 @@ Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), al
 
 | B07b | OAuth token lifecycle fixture: replace mixed array with explicit typed shape and guarded successful responses; target 99 PHPStan diagnostics in this file from 83dbfa3 baseline, retain all lifecycle assertions | Submitted; actual analyzer reduction pending |
 
+| B06d | Apply exact Pint corrections from release processor output in three files; verified no logic change | Submitted; CI pending |
+
+Verified baseline [run 46835903556](https://github.com/infocyph/Epicrypt/actions/runs/46835903556), head 8169c33: PHP 8.5 PHPStan 353 (-118), Psalm 1495 (-104); six QA jobs fail on Pint only in host-workload.php, RemoteJwks.php, RemoteJoseResource.php. Inspected QA reports Pest, Rector, PHPCS, Deptrac, syntax and normalization passing. Documentation passed. Release processor successfully formatted these three files but the committed source differs; use its exact formatting. EXEC-02/FLOW-02: preserve runtime logic and formatter configuration; require new-head verification.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

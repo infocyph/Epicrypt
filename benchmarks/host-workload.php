@@ -168,8 +168,7 @@ try {
         // Historical comparison variants predate the approved-peer contract.
         $transport = $client;
         if (interface_exists(RemoteJoseTransportInterface::class)) {
-            $transport = new class($client) implements RemoteJoseTransportInterface
-            {
+            $transport = new class ($client) implements RemoteJoseTransportInterface {
                 public function __construct(private ClientInterface $fixture) {}
 
                 /** @param non-empty-list<string> $approvedPeers */

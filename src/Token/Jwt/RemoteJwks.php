@@ -111,6 +111,14 @@ final readonly class RemoteJwks
         }
     }
 
+    /** @throws CancelledException|RemoteJosePolicyException */
+    private function assertRefreshFailureMayUseStale(Throwable $exception): void
+    {
+        if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException) {
+            throw $exception;
+        }
+    }
+
     /** @return array{jwks: array{keys: list<array<string, mixed>>}, freshUntil: int, staleUntil: int}|null */
     private function cached(): ?array
     {
@@ -125,14 +133,6 @@ final readonly class RemoteJwks
         }
 
         return ['jwks' => ['keys' => $keys], 'freshUntil' => $entry['freshUntil'], 'staleUntil' => $entry['staleUntil']];
-    }
-
-    /** @throws CancelledException|RemoteJosePolicyException */
-    private function assertRefreshFailureMayUseStale(Throwable $exception): void
-    {
-        if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException) {
-            throw $exception;
-        }
     }
 
     private function currentTimestamp(?RunwireExecutionContext $context): int
