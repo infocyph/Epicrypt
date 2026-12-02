@@ -182,4 +182,8 @@ TYPE-01/COMPAT-04: keep malformed data, invalid key material and configuration f
 
 | B08l | Specify PAT, OIDC issuer/request/discovery/UserInfo and OAuth metadata/refresh grant failure contracts (66 prior findings); document signing failure propagation; no auth behavior changes | Submitted; CI pending |
 
+| B07l | Correct B07k metadata assertion: non-backed enums are not JSON-serializable; assert direct exposed property values and exact keys without serializing enum objects | Submitted; CI pending |
+
+Intermediate [46843057778](https://github.com/infocyph/Epicrypt/actions/runs/46843057778) on 1cbf996 was superseded; ten mutation shards failed their initial suite because KeyRingTest attempted JSON serialization of non-backed enums, not because mutation scores fell. Fix the test, retain the secret absence and exact public metadata assertions, and verify all shards on new head. No mutation thresholds changed.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
