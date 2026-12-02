@@ -59,9 +59,9 @@ final class JwkCertificateBinding
     }
 
     /** @throws KeyResolutionException */
-    private function decodeCertificatePem(string $certificatePem): string
+    private function decodeCertificatePem(mixed $certificatePem): string
     {
-        if (preg_match(
+        if (!is_string($certificatePem) || preg_match(
             '/\A-----BEGIN CERTIFICATE-----\R([A-Za-z0-9+\/=\r\n]+)-----END CERTIFICATE-----\R?\z/',
             $certificatePem,
             $matches,
@@ -121,7 +121,7 @@ final class JwkCertificateBinding
         $der = $this->decodeCertificatePem($certificatePem);
         $certificate = openssl_x509_read($certificatePem);
         $normalized = '';
-        if ($certificate === false || !openssl_x509_export($certificate, $normalized) || !is_string($normalized) || $normalized === '') {
+        if ($certificate === false || !openssl_x509_export($certificate, $normalized) || $normalized === '') {
             throw new KeyResolutionException('Unable to read certificate for JWK binding.');
         }
 
