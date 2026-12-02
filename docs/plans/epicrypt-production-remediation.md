@@ -41,7 +41,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [ ] B08 — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
 - [ ] B09 — Full file-by-file semantic audit across Auth (105), Certificate (34), Crypto (10), DataProtection (8), Exception (26), Generate (9), Integration (1), Integrity (3), Internal (18), Password (14), Security (20), Token (43); include all tests, docs and workflows. Record findings, evidence and disposition. Review atomic durable stores, replay and worker isolation, bounded parsers, streaming, file publication, native crypto and key purpose isolation.
 - [ ] B10 — EPC-007: evaluate class/file/method reductions, repeated parsing and validation, allocations and I/O on actual hot paths; benchmark baseline vs candidate on matched GitHub-hosted workers; no speculative optimizations or security weakening.
-- [ ] B11 — EPC-008: CI matrix and workflow hardening; no new revision pins, no analyzer baseline bypass, no vendor modifications, no weakened tests. Preserve production-only and platform-specific gates; use concurrency cancellation for superseded runs. Keep composer.lock ignored.
+- [ ] B11 — IN PROGRESS (workflow concurrency submitted early to avoid obsolete batch runs) — EPC-008: CI matrix and workflow hardening; no new revision pins, no analyzer baseline bypass, no vendor modifications, no weakened tests. Preserve production-only and platform-specific gates; use concurrency cancellation for superseded runs. Keep composer.lock ignored.
 - [ ] B12 — docs/README/security guide, migration and release notes if required, verify packaging and declared extensions, update external feedback with exact package/job evidence; no unrelated changes to other libraries.
 - [ ] B13 — release certification: all applicable CI green on exact head; independent JOSE/OAuth/OIDC interoperability and mutation/fuzz, negative and positive controls, matched host performance, long-lived runtime, lowest/stable, published-package consumer retest on PHP 8.5 and supported upstream versions. Any post-publication tests explicitly tracked rather than falsely marked complete. Select release version from compatibility findings; no automatic merge or publish.
 
@@ -82,5 +82,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 | B01a | Original lab job verified, Runwire 4.0.1 outbound contracts and Epicrypt call sites inspected | Design selected; independent current-head reproduction pending |
 
 | B02a | Explicit approved-peer transport interface, generic PSR-18 rejection, v3 cache identity, stale policy denial, adapted test/benchmark fixtures and docs | Changes submitted; real transport adapter and independent network evidence still pending; CI pending |
+
+| B11a | Add workflow-level concurrency cancellation for superseded PR/branch runs; keep schedules and release tags isolated, do not interrupt release publication | Changes submitted; CI pending |
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
