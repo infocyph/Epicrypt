@@ -9,10 +9,13 @@ use Infocyph\Epicrypt\Password\Enum\PasswordHashAlgorithm;
 
 final readonly class PasswordHasher
 {
-    /**
-     * @throws PasswordHashException
-     */
-    public function __construct(private PasswordHashOptions $options = new PasswordHashOptions()) {}
+    private PasswordHashOptions $options;
+
+    /** @throws PasswordHashException */
+    public function __construct(?PasswordHashOptions $options = null)
+    {
+        $this->options = $options ?? new PasswordHashOptions();
+    }
 
     /** @throws PasswordHashException */
     public function hashPassword(#[\SensitiveParameter] string $password): string

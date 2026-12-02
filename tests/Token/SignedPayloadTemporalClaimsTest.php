@@ -81,7 +81,7 @@ it('rejects tampered signed payloads', function () {
 
     $parts = explode('.', $token, 3);
     if (count($parts) !== 3) {
-        throw new RuntimeException('Expected a three-part signed payload.');
+        throw new \RuntimeException('Expected a three-part signed payload.');
     }
     [$encodedHeader, $encodedPayload, $signature] = $parts;
 

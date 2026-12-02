@@ -288,4 +288,8 @@ TYPE-01/TEST: 21 method-level exception annotations on 10 test files. Preserve f
 
 TYPE-01/TEST: 15 explicit exception annotations on 8 store support files from run 46851380942. No changes to persistence, state, or conformance assertions.
 
+| B08al | Correct QA namespace regression and default password option exception boundary | Submitted; CI pending |
+
+Verified [46853122315](https://github.com/infocyph/Epicrypt/actions/runs/46853122315) at f52c293: Psalm 207 (down from 532), PHPStan 3, six QA failures from one unqualified fixture exception, 25 passing, 6 skipped. Construct default password options inside the constructor so both analyzers see the true exception boundary; explicit null now selects the same defaults as omission. No hashing option or algorithm changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
