@@ -41,7 +41,7 @@ final class ProtectedPayload
         self::assertProtectedPayloadSize($payload);
 
         try {
-            $parts = explode('.', $payload);
+            $parts = explode('.', $payload, 5);
             if (count($parts) !== 4 || $parts[0] !== self::PREFIX) {
                 throw new DecryptionException('Invalid Epicrypt 2.0 protected payload framing.');
             }
@@ -159,7 +159,7 @@ final class ProtectedPayload
         ProtectionAlgorithm $algorithm,
     ): ?string {
         self::assertProtectedPayloadSize($payload);
-        $parts = explode('.', $payload);
+        $parts = explode('.', $payload, 5);
         if (count($parts) !== 4 || $parts[0] !== self::PREFIX) {
             throw new DecryptionException('Invalid Epicrypt 2.0 protected payload framing.');
         }

@@ -40,7 +40,7 @@ final readonly class Jwe
     public function decryptCompact(#[\SensitiveParameter] string $token): string
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_JWE_SERIALIZED_BYTES, 'JWE compact serialization');
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 6);
         if (count($parts) !== 5 || $parts[0] === '' || $parts[2] === '' || $parts[3] === '' || $parts[4] === '') {
             throw new InvalidTokenException('JWE compact serialization must contain five valid segments.');
         }
@@ -140,7 +140,7 @@ final readonly class Jwe
     public function decryptNested(#[\SensitiveParameter] string $encryptedJwt): string
     {
         JosePolicy::assertInputSize($encryptedJwt, JosePolicy::MAX_JWE_SERIALIZED_BYTES, 'Nested JWT outer JWE');
-        $parts = explode('.', $encryptedJwt);
+        $parts = explode('.', $encryptedJwt, 6);
         if (count($parts) !== 5) {
             throw new InvalidTokenException('Nested JWT outer value must be a compact JWE.');
         }
@@ -150,7 +150,7 @@ final readonly class Jwe
         }
         $signed = $this->decryptCompact($encryptedJwt);
         JosePolicy::assertInputSize($signed, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Nested JWT inner JWS');
-        if (count(explode('.', $signed)) !== 3) {
+        if (count(explode('.', $signed, 4)) !== 3) {
             throw new InvalidTokenException('Nested JWT inner value must be a compact JWS.');
         }
 
@@ -284,7 +284,7 @@ final readonly class Jwe
     public function encryptNested(#[\SensitiveParameter] string $signedJwt): string
     {
         JosePolicy::assertInputSize($signedJwt, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Nested JWT input JWS');
-        if (count(explode('.', $signedJwt)) !== 3) {
+        if (count(explode('.', $signedJwt, 4)) !== 3) {
             throw new InvalidTokenException('Nested JWT input must be a compact JWS.');
         }
 

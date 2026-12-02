@@ -211,7 +211,7 @@ final readonly class Jws
         if ($jws === '' || strlen($jws) > JosePolicy::MAX_COMPACT_TOKEN_BYTES) {
             return false;
         }
-        $parts = explode('.', $jws);
+        $parts = explode('.', $jws, 4);
         if (count($parts) !== 3 || $parts[0] === '' || $parts[2] === '') {
             return false;
         }

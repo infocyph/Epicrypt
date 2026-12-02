@@ -192,3 +192,18 @@ it('decrypts the stable Epicrypt 2.0 XChaCha fixture', function () {
         ->and($result->createdAt)->toBe(1_700_000_000)
         ->and($result->keyId)->toBe('fixture-key');
 });
+
+it('rejects surplus protected payload fields before key selection and authentication', function () {
+    $key = sodium_bin2base64(random_bytes(32), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    $ring = new KeyRing([
+        new KeyRingEntry('current', $key, KeyStatus::ACTIVE, KeyPurpose::DATA_PROTECTION, 'xchacha20-poly1305-ietf'),
+    ]);
+    $options = new ProtectionOptions('bounded');
+    $protector = new StringProtector();
+    $payload = $protector->protectWithKeyRing('value', $ring, $options);
+    $malformed = $payload . str_repeat('.', 100_000);
+
+    expect(fn () => $protector->unprotect($malformed, $key, $options))->toThrow(DecryptionException::class)
+        ->and(fn () => $protector->unprotectWithKeyRing($malformed, $ring, $options))->toThrow(DecryptionException::class)
+        ->and($protector->unprotectWithKeyRing($payload, $ring, $options)->value)->toBe('value');
+});

@@ -547,4 +547,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Inspected AeadCipher, Mac, PublicKeyBoxCipher, SealedBoxCipher, SecretBoxCipher, Signature, SecretStream, Ristretto255 and shared VersionedPayload. The shared fixed-field parser previously allocated an array for every attacker-supplied delimiter before validating the count. Limit splitting to the required field count plus one sentinel; preserve exact rejection of extra and empty fields and all formats. Added valid, extra-segment and high-delimiter regressions. Crypto review not yet certified; native exception taxonomy and stream contracts remain in scope.
 
+| B09c5 | Extend bounded fixed-field parsing across data-protection and JOSE formats | Submitted; hosted verification pending |
+
+- Reviewed ProtectedPayload, EnvelopeProtector, StringProtector, ProtectionOptions/Algorithm/Metadata/Result and FileProtector framing. The same delimiter-driven allocation existed in the 24 MiB protected-value parser and compact JOSE parsers. Apply an expected-field-count-plus-one sentinel in each fixed-field parser, preserving exact counts, empty-segment rules and existing maximum byte bounds. Add regression tests for primitive/KeyRing selection and compact/nested JOSE surplus fields. No change to wire formats, authenticated bytes, or performance acceptance thresholds.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

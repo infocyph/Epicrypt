@@ -193,3 +193,14 @@ it('never substitutes embedded JSON JWS content for a caller-supplied detached p
         ->and(Jws::verifyGeneral($general, [$verifier], 1))->toBeTrue()
         ->and(Jws::verifyGeneral(Jws::signGeneral('approved', [$signer], detached: true), [$verifier], 1, 'approved'))->toBeTrue();
 });
+
+it('rejects compact JWS inputs with surplus delimiter fields', function () {
+    $key = random_bytes(32);
+    $signer = Jws::signer($key, SymmetricJwtAlgorithm::HS256);
+    $verifier = Jws::verifier($key, SymmetricJwtAlgorithm::HS256);
+    $valid = $signer->signCompact('payload');
+
+    expect($verifier->verifyCompact($valid))->toBeTrue()
+        ->and($verifier->verifyCompact($valid . '.extra'))->toBeFalse()
+        ->and($verifier->verifyCompact($valid . str_repeat('.', 100_000)))->toBeFalse();
+});

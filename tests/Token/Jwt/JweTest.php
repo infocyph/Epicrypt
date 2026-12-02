@@ -195,3 +195,12 @@ it('rejects unsupported additional authenticated data and mixed JWE JSON forms',
     expect($jwe->decryptFlattened(json_encode($flattened, JSON_THROW_ON_ERROR)))->toBe('payload')
         ->and($jwe->decryptGeneral(json_encode($general, JSON_THROW_ON_ERROR), 'one'))->toBe('payload');
 });
+
+it('rejects compact JWE and nested JWT inputs with surplus delimiter fields', function () {
+    $jwe = new Jwe(random_bytes(32));
+    $valid = $jwe->encryptCompact('payload');
+
+    expect($jwe->decryptCompact($valid))->toBe('payload')
+        ->and(fn () => $jwe->decryptCompact($valid . str_repeat('.', 100_000)))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $jwe->encryptNested('header.claims.signature.extra'))->toThrow(InvalidTokenException::class);
+});

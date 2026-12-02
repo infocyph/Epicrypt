@@ -72,7 +72,7 @@ final class JwtToken
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'JWT');
 
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 4);
         if (count($parts) !== 3 || in_array('', $parts, true)) {
             throw new InvalidTokenException('JWT must contain exactly three non-empty compact segments.');
         }

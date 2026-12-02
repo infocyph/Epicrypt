@@ -486,7 +486,7 @@ final readonly class FileProtector
             throw new DecryptionException('Invalid or truncated protected-file header.');
         }
 
-        $parts = explode('.', $prefix);
+        $parts = explode('.', $prefix, 3);
         if (count($parts) !== 2 || $parts[0] !== ProtectedPayload::PREFIX) {
             throw new DecryptionException('Invalid protected-file framing.');
         }
