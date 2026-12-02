@@ -53,6 +53,9 @@ abstract class RefreshTokenStoreConformance
         Assert::assertSame(RefreshTokenRotationStatus::REVOKED, $store->rotate($successor, $afterReuse, 'client', str_repeat('A', 43), 1_700_000_102));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertBindingsAndScopeDoNotConsume(): void
     {
         $store = $this->newStore();
@@ -93,6 +96,9 @@ abstract class RefreshTokenStoreConformance
         Assert::assertSame(RefreshTokenRotationStatus::REVOKED, $authorizationStore->rotate($authorization, $this->replacement($authorization, 'authorization-next', 1_700_000_100), 'client', str_repeat('A', 43), 1_700_000_100));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertExactReplacementState(): void
     {
         $store = $this->newStore();
@@ -104,6 +110,9 @@ abstract class RefreshTokenStoreConformance
         Assert::assertSame(RefreshTokenRotationStatus::ROTATED, $store->rotate($current, $valid, 'client', str_repeat('A', 43), 1_700_000_100));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function record(string $seed, string $familySeed, int $idleExpiresAt = 1_700_001_000): RefreshTokenRecord
     {
         return new RefreshTokenRecord(
@@ -113,7 +122,10 @@ abstract class RefreshTokenStoreConformance
         );
     }
 
-    /** @param null|list<string> $scopes */
+    /**
+     * @param null|list<string> $scopes
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function replacement(RefreshTokenRecord $current, string $seed = 'replacement', int $now = 1_700_000_100, ?array $scopes = null, ?string $tokenId = null): RefreshTokenRecord
     {
         $grant = $scopes === null ? $current->grant : $current->grant->withScopes($scopes);

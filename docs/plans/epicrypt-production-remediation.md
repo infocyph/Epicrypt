@@ -284,4 +284,8 @@ TYPE-01/TEST: 37 method-level exception annotations on test helper functions, ma
 
 TYPE-01/TEST: 21 method-level exception annotations on 10 test files. Preserve fixture execution and all assertions. Existing report sites from run 46851380942 mapped to named function boundaries.
 
+| B08ak | OAuth and PAT in-memory stores and store-conformance exception contracts | Submitted; CI pending |
+
+TYPE-01/TEST: 15 explicit exception annotations on 8 store support files from run 46851380942. No changes to persistence, state, or conformance assertions.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

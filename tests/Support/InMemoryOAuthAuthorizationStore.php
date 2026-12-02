@@ -29,6 +29,9 @@ final class InMemoryOAuthAuthorizationStore implements OAuthAuthorizationStoreIn
         return $this->records[$authorizationId] ?? null;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[\Override]
     public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
     {

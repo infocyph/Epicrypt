@@ -30,6 +30,9 @@ final class InMemoryOAuthAccessTokenStatusStore implements OAuthAccessTokenStatu
         return $this->records[self::key($issuer, $tokenId)] ?? null;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[\Override]
     public function revoke(string $issuer, string $tokenId, int $revokedAt): ?OAuthAccessTokenStatusRecord
     {

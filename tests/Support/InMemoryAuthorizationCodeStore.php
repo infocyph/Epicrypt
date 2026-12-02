@@ -14,6 +14,9 @@ final class InMemoryAuthorizationCodeStore implements AuthorizationCodeStoreInte
     /** @var array<string, array{record: AuthorizationCodeRecord, consumed: bool}> */
     private array $records = [];
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function __construct(private int $createConflictsRemaining = 0)
     {
         if ($this->createConflictsRemaining < 0) {

@@ -18,6 +18,9 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
     /** @var array<string, true> */
     private array $revokedFamilies = [];
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function __construct(
         private int $createConflictsRemaining = 0,
         private int $rotateConflictsRemaining = 0,
