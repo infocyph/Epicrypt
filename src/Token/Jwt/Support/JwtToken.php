@@ -148,7 +148,7 @@ final class JwtToken
     }
 
     /**
-     * @param list<array<array-key, true>|null> $containers
+     * @param array<int, array<array-key, true>|null> $containers
      * @throws JsonException
      */
     private static function recordObjectKey(array &$containers, #[\SensitiveParameter] string $json, int $start, int $end): void
@@ -157,8 +157,8 @@ final class JwtToken
         if (!is_string($key)) {
             throw new JsonException('JSON object key must be a string.');
         }
-        $index = count($containers) - 1;
-        if ($index < 0 || $containers[$index] === null) {
+        $index = array_key_last($containers);
+        if ($index === null || $containers[$index] === null) {
             throw new JsonException('JSON object key is outside an object.');
         }
         if (isset($containers[$index][$key])) {
@@ -170,14 +170,14 @@ final class JwtToken
     /** @throws JsonException */
     private static function rejectDuplicateObjectKeys(#[\SensitiveParameter] string $json, int $maximumMembers): void
     {
-        /** @var list<array<array-key, true>|null> $containers */
+        /** @var array<int, array<array-key, true>|null> $containers */
         $containers = [];
         $length = strlen($json);
         $keys = 0;
         $commas = 0;
         for ($offset = 0; $offset < $length; $offset++) {
             $character = $json[$offset];
-            if (str_contains('{}[]', $character)) {
+            if (in_array($character, ['{', '}', '[', ']'], true)) {
                 self::trackContainer($containers, $character);
 
                 continue;
@@ -191,8 +191,8 @@ final class JwtToken
 
             $start = $offset;
             $offset = self::findStringEnd($json, $offset + 1);
-            $index = count($containers) - 1;
-            if (!self::isObjectKey($json, $offset + 1, is_array($containers[$index] ?? null))) {
+            $index = array_key_last($containers);
+            if (!self::isObjectKey($json, $offset + 1, $index !== null && is_array($containers[$index]))) {
                 continue;
             }
             if (++$keys > $maximumMembers) {
@@ -204,7 +204,7 @@ final class JwtToken
     }
 
     /**
-     * @param list<array<array-key, true>|null> $containers
+     * @param array<int, array<array-key, true>|null> $containers
      * @throws JsonException
      */
     private static function trackContainer(array &$containers, string $character): void
@@ -217,8 +217,8 @@ final class JwtToken
 
             return;
         }
-        $index = count($containers) - 1;
-        if ($index < 0 || is_array($containers[$index]) !== ($character === '}')) {
+        $index = array_key_last($containers);
+        if ($index === null || is_array($containers[$index]) !== ($character === '}')) {
             throw new JsonException('JOSE JSON has unbalanced containers.');
         }
         array_pop($containers);
