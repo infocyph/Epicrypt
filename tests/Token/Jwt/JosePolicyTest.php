@@ -85,3 +85,17 @@ it('uses one JOSE key-id grammar across JWS and JWE configuration', function () 
         ->and(JosePolicy::isKeyId(str_repeat('a', JosePolicy::MAX_KEY_ID_BYTES)))->toBeTrue()
         ->and(JosePolicy::isKeyId(str_repeat('a', JosePolicy::MAX_KEY_ID_BYTES + 1)))->toBeFalse();
 });
+
+it('bounds structural JSON before decoding and preserves escaped string content', function () {
+    $nested = '{"a":' . str_repeat('[', JosePolicy::MAX_JSON_DEPTH + 1) . '0' . str_repeat(']', JosePolicy::MAX_JSON_DEPTH + 1) . '}';
+    $wide = '{"a":[' . str_repeat('0,', 1000) . '0]}';
+    $duplicate = '{"a":[{"x":1,"\u0078":2}]}';
+    $valid = '{"a":[{"x":"[{},]"},{"x":2}]}';
+
+    expect(fn () => JwtToken::decodeJsonObject($nested, 'nested arrays'))->toThrow(InvalidTokenException::class)
+        ->and(fn () => JwtToken::decodeJsonObject($wide, 'wide arrays'))->toThrow(InvalidTokenException::class)
+        ->and(fn () => JwtToken::decodeJsonObject($duplicate, 'escaped duplicate'))->toThrow(InvalidTokenException::class)
+        ->and(fn () => JwtToken::decodeJsonObject('{"a":[{}]}]', 'unbalanced containers'))->toThrow(InvalidTokenException::class)
+        ->and(JwtToken::decodeJsonObject($valid, 'valid independent objects', maximumMembers: 5))
+        ->toBe(['a' => [['x' => '[{},]'], ['x' => 2]]]);
+});
