@@ -168,4 +168,6 @@ TYPE-01/COMPAT-04/FLOW-02: tests are package-owned internal consumers; use their
 
 No new optional framework dependency. ext-filter is called by production URI, email and IP validators; ext-tokenizer is used by documentation snippet syntax tests. Keep tokenizer outside the runtime-only dependency contract. FLOW-02/TYPE-01: fix manifest/operational contract, not detector configuration.
 
+| B08i | Put six package-internal JOSE, token-store, OAuth lifecycle and binary-key tests in their package namespaces (72 prior internal-access findings), preserve native class imports and helper behavior | Submitted; CI pending; no production visibility changes |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

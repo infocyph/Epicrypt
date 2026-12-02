@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
+use RuntimeException;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenService;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationApproval;
@@ -344,7 +348,7 @@ it('keeps RFC 7009 non-oracular and RFC 7662 protected', function () {
 
     $introspection = new OAuthIntrospectionEndpoint($fixture['accessTokens'], $fixture['refreshTokens']);
     $failed = OAuthClientAuthenticationResult::failure(
-        Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationFailureReason::INVALID_CLIENT,
+        \Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationFailureReason::INVALID_CLIENT,
     );
     expect($introspection->introspect($failed, 'not-a-real-token')->error)->toBe(OAuthErrorCode::INVALID_CLIENT)
         ->and($introspection->introspect($authentication, 'not-a-real-token')->response?->toArray())

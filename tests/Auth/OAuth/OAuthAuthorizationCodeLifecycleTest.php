@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationApproval;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeConsumer;

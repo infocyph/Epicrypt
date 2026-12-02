@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\Personal;
+
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Tests\Support\InMemoryPersonalAccessTokenStore;
