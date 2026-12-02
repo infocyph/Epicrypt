@@ -15,12 +15,9 @@ use Infocyph\Epicrypt\Tests\Support\InMemoryRefreshTokenStore;
 use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Psr\Clock\ClockInterface;
 
-function oauthRefreshManagerClock(int $timestamp): ClockInterface
+function oauthRefreshManagerClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-        public function now(): DateTimeImmutable { return new DateTimeImmutable('@' . $this->timestamp); }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 function oauthRefreshManagerGrant(int $expiresAt, string $authorizationId = 'authorization-1'): RefreshTokenGrant

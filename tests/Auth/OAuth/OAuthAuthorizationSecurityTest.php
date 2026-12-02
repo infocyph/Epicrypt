@@ -13,6 +13,10 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthProtocolError;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 
+/**
+ * @param list<string> $redirectUris
+ * @param list<OAuthGrantType> $grantTypes
+ */
 function phaseDSecurityClient(
     bool $enabled = true,
     array $redirectUris = ['https://client.example/callback'],

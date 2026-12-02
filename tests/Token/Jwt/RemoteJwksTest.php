@@ -67,10 +67,12 @@ function remoteJwksCache(): CacheInterface
             }
         }
 
+        /** @param iterable<string, mixed> $values */
+        #[\Override]
         public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
         {
             foreach ($values as $key => $value) {
-                $this->set((string) $key, $value, $ttl);
+                $this->set($key, $value, $ttl);
             }
 
             return true;
@@ -190,13 +192,13 @@ it('binds discovery to the configured issuer and enforces response bounds', func
 });
 
 it('enforces same-host or explicitly allowed JWKS destinations', function () {
-    expect(new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks'))
-        ->toBeInstanceOf(RemoteJwksConfiguration::class)
+    expect(new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks')->jwksUri)
+        ->toBe('https://issuer.example/jwks')
         ->and(new RemoteJwksConfiguration(
             'https://issuer.example',
             'https://cdn.example/jwks',
             allowedJwksHosts: ['cdn.example'],
-        ))->toBeInstanceOf(RemoteJwksConfiguration::class)
+        )->jwksUri)->toBe('https://cdn.example/jwks')
         ->and(fn () => new RemoteJwksConfiguration('https://issuer.example', 'https://cdn.example/jwks'))
         ->toThrow(ConfigurationException::class)
         ->and(fn () => new RemoteJwksConfiguration('http://issuer.example'))
@@ -233,6 +235,12 @@ it('requires approved media types and rejects every visible redirect status', fu
 });
 
 it('rejects private reserved mixed empty and malformed DNS answers before sending', function (array $addresses) {
+    foreach ($addresses as $address) {
+        if (!is_string($address)) {
+            throw new RuntimeException('Unexpected DNS fixture type.');
+        }
+    }
+    $addresses = array_values($addresses);
     $factory = new Psr17Factory();
     $client = new Client($factory);
     $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}'));
@@ -469,7 +477,7 @@ it('rejects non-public literal JOSE issuer addresses during configuration', func
 ]);
 
 it('accepts allowed public literal JOSE issuer addresses', function (string $url) {
-    expect(new RemoteJwksConfiguration($url))->toBeInstanceOf(RemoteJwksConfiguration::class);
+    expect(new RemoteJwksConfiguration($url)->issuer)->toBe($url);
 })->with([
     'global IPv4' => ['https://8.8.8.8'],
     'global IPv6' => ['https://[2001:4860:4860::8888]'],
@@ -558,10 +566,12 @@ function remoteJwksStrictCache(): CacheInterface
             }
         }
 
+        /** @param iterable<string, mixed> $values */
+        #[\Override]
         public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
         {
             foreach ($values as $key => $value) {
-                $this->set((string) $key, $value, $ttl);
+                $this->set($key, $value, $ttl);
             }
 
             return true;

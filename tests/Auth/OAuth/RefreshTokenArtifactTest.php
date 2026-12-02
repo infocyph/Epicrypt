@@ -36,6 +36,7 @@ function oauthRefreshArtifactRing(string $key, KeyStatus $status = KeyStatus::AC
     ], oauthRefreshArtifactClock(2_000));
 }
 
+/** @param list<string> $scopes */
 function oauthRefreshArtifactGrant(int $expiresAt, array $scopes = ['orders:read', 'orders:write']): RefreshTokenGrant
 {
     return new RefreshTokenGrant(
@@ -111,6 +112,7 @@ it('rejects refresh-token type substitution, expiry, and mutated profile claims'
     expect(fn () => $expired->decrypt($issue->token))->toThrow(ExpiredTokenException::class)
         ->and($expired->decryptForStateResolution($issue->token)->tokenId)->toBe($issue->claims->tokenId);
 
+    /** @var \Closure(array<string, mixed>): string $encrypt */
     $encrypt = static fn(array $claims): string => new Jwe($key, keyId: 'oauth-refresh-v1')->encryptCompact(
         Json::encode($claims), ['typ' => AuthTokenClass::OAUTH_REFRESH_TOKEN->joseType()],
     );

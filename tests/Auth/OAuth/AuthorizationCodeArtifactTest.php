@@ -178,6 +178,7 @@ it('rejects expired, future-issued, extended, and profile-mutated authorization 
     $expired = new AuthorizationCodeArtifact($ring, 'https://issuer.example', oauthAuthorizationCodeClock(2_300));
     expect(fn () => $expired->decrypt($issue->token))->toThrow(InvalidTokenException::class);
 
+    /** @var \Closure(array<string, mixed>): string $encrypt */
     $encrypt = static fn(array $claims): string => new Jwe($key, keyId: 'oauth-code-v1')->encryptCompact(
         Json::encode($claims),
         ['typ' => AuthTokenClass::OAUTH_AUTHORIZATION_CODE->joseType()],

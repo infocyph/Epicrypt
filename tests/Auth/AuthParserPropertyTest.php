@@ -41,7 +41,20 @@ function runAuthParserBoundary(Closure $operation): void
     }
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array{
+ *     authorization: OAuthAuthorizationRequestValidator,
+ *     assertion: OAuthClientAssertionValidator,
+ *     client: OAuthClient,
+ *     code: AuthorizationCodeArtifact,
+ *     refresh: RefreshTokenArtifact,
+ *     dpop: DpopProof,
+ *     replay: InMemoryJwtReplayStore,
+ *     id-token: AsymmetricJwt,
+ *     pat: PersonalAccessTokenManager,
+ *     audience: string
+ * }
+ */
 function authParserFixture(): array
 {
     $issuer = 'https://auth-fuzz.example.test';
@@ -140,6 +153,7 @@ it('rejects a deterministic authentication parser corpus without crashes or hang
         'a=b&a=c', 'client_id=x&client_id=y',
     ];
 
+    $processed = 0;
     foreach ($corpus as $input) {
         runAuthParserBoundary(fn () => $fixture['authorization']->validate([
             'client_id' => $input,
@@ -152,7 +166,7 @@ it('rejects a deterministic authentication parser corpus without crashes or hang
         runAuthParserBoundary(fn () => $fixture['assertion']->validate(
             $fixture['client'],
             $input,
-            $fixture['issuer'] ?? 'https://auth-fuzz.example.test/token',
+            'https://auth-fuzz.example.test/token',
         ));
         runAuthParserBoundary(fn () => $fixture['code']->decrypt($input));
         runAuthParserBoundary(fn () => $fixture['refresh']->decryptForStateResolution($input));
@@ -165,7 +179,8 @@ it('rejects a deterministic authentication parser corpus without crashes or hang
         ));
         runAuthParserBoundary(fn () => $fixture['id-token']->verifyResult($input));
         runAuthParserBoundary(fn () => $fixture['pat']->verify($input));
+        $processed++;
     }
 
-    expect(true)->toBeTrue();
+    expect($processed)->toBe(count($corpus));
 });

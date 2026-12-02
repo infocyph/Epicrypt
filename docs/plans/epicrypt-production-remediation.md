@@ -136,4 +136,6 @@ Verified B07c at 27e4490, [run 46837750920](https://github.com/infocyph/Epicrypt
 
 | B07g | Validate native crypto and decoded fixture boundaries for JWK, JWE, RSA migration, HKDF and protected files; consolidate signed URL clock fixture; target 50 PHPStan findings | Submitted; CI pending; preserve exact vectors and rejection controls |
 
+| B07h | Finish typed parser, OAuth, refresh and JWKS fixture contracts, preserve security audit and failure assertions; replace tautological parser assertion with corpus completion count and constructor type assertions with configuration values | Submitted; CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

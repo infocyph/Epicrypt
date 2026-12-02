@@ -77,7 +77,7 @@ it('loads encrypted RSA-PSS private keys for readiness without exposing loader e
             AsymmetricJwtAlgorithm::PS256,
             'wrong passphrase',
         );
-        test()->fail('Expected encrypted private-key readiness to fail.');
+        \PHPUnit\Framework\Assert::fail('Expected encrypted private-key readiness to fail.');
     } catch (SigningKeyReadinessException $exception) {
         expect($exception->reason)->toBe(SigningKeyReadinessFailureReason::PRIVATE_KEY_INVALID)
             ->and($exception->getPrevious())->toBeNull()
@@ -144,7 +144,7 @@ it('reports a typed key-pair mismatch without cryptographic backend details', fu
             $ring,
             AsymmetricJwtAlgorithm::RS256,
         );
-        test()->fail('Expected mismatched signing keys to fail readiness.');
+        \PHPUnit\Framework\Assert::fail('Expected mismatched signing keys to fail readiness.');
     } catch (SigningKeyReadinessException $exception) {
         expect($exception->reason)->toBe(SigningKeyReadinessFailureReason::KEY_PAIR_MISMATCH)
             ->and($exception->getPrevious())->toBeNull()
@@ -167,7 +167,7 @@ it('rejects active-id inconsistencies and invalid fallback public keys with type
             $validRing,
             AsymmetricJwtAlgorithm::RS256,
         );
-        test()->fail('Expected active key id mismatch to fail readiness.');
+        \PHPUnit\Framework\Assert::fail('Expected active key id mismatch to fail readiness.');
     } catch (SigningKeyReadinessException $exception) {
         expect($exception->reason)->toBe(SigningKeyReadinessFailureReason::ACTIVE_KEY_ID_MISMATCH);
     }
@@ -185,7 +185,7 @@ it('rejects active-id inconsistencies and invalid fallback public keys with type
             $invalidFallbackRing,
             AsymmetricJwtAlgorithm::RS256,
         );
-        test()->fail('Expected invalid fallback public key to fail readiness.');
+        \PHPUnit\Framework\Assert::fail('Expected invalid fallback public key to fail readiness.');
     } catch (SigningKeyReadinessException $exception) {
         expect($exception->reason)->toBe(SigningKeyReadinessFailureReason::PUBLIC_KEY_SET_INVALID);
     }

@@ -52,7 +52,9 @@ function oauthAssertionFixture(): array
     return [$client, $pair['private'], 'https://auth.example.com/oauth/token', 1_700_000_000];
 }
 
-/** @param array<string, mixed> $overrides */
+/** @param array<string, mixed> $overrides 
+ * @param array<string, mixed> $headers
+ */
 function oauthSignedAssertion(string $privateKey, string $audience, int $now, array $overrides = [], bool $withKid = true, array $headers = []): string
 {
     $claims = [

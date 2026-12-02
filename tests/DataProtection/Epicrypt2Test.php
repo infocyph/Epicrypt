@@ -28,7 +28,7 @@ it('authenticates Epicrypt 2.0 string and envelope metadata', function () {
             ->toThrow(DecryptionException::class);
 
         $parts = explode('.', $payload);
-        $parts[1][3] = $parts[1][3] === 'A' ? 'B' : 'A';
+        $parts[1] = substr_replace($parts[1], $parts[1][3] === 'A' ? 'B' : 'A', 3, 1);
         expect(fn() => $protector->unprotect(implode('.', $parts), $key, $options))
             ->toThrow(DecryptionException::class);
     }
@@ -43,6 +43,9 @@ it('supports each available approved AEAD with XChaCha20-Poly1305 as the default
         true,
         flags: JSON_THROW_ON_ERROR,
     );
+    if (!is_array($defaultHeader)) {
+        throw new RuntimeException('Invalid default protection header fixture.');
+    }
     expect($defaultHeader['alg'])->toBe(ProtectionAlgorithm::XCHACHA20_POLY1305->value);
 
     $algorithms = array_values(array_filter(
@@ -66,6 +69,9 @@ it('supports each available approved AEAD with XChaCha20-Poly1305 as the default
                 flags: JSON_THROW_ON_ERROR,
             );
 
+            if (!is_array($header)) {
+                throw new RuntimeException('Invalid protection algorithm header fixture.');
+            }
             expect($header['alg'])->toBe($algorithm->value)
                 ->and($protector->unprotect($payload, $key, $options))->toBe('protected value');
 
@@ -115,7 +121,7 @@ it('rejects malformed framing, corrupt content, invalid keys, and mismatched key
         $options = new ProtectionOptions('records', 'tenant=9', 'expected');
         $payload = $protector->protectWithBinaryKey('value', $key, $options);
         $parts = explode('.', $payload);
-        $parts[3][0] = $parts[3][0] === 'A' ? 'B' : 'A';
+        $parts[3] = substr_replace($parts[3], $parts[3][0] === 'A' ? 'B' : 'A', 0, 1);
 
         expect(fn() => $protector->protectWithBinaryKey('value', substr($key, 1), $options))
             ->toThrow(\Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException::class)
