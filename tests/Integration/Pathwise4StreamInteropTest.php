@@ -25,6 +25,10 @@ it('interoperates with independent Pathwise 4.3 storage contexts through explici
     foreach ([[$contextA, 'context-a'], [$contextB, 'context-b']] as [$context, $expected]) {
         $input = $context->filesystem()->readStream('plain.txt');
         $encrypted = fopen('php://temp', 'w+b');
+        if ($encrypted === false) {
+            fclose($input);
+            throw new RuntimeException('Unable to allocate encrypted fixture stream.');
+        }
         $protector->protectStream($input, $encrypted, $key, $options, 1024);
         fclose($input);
 
@@ -34,6 +38,10 @@ it('interoperates with independent Pathwise 4.3 storage contexts through explici
 
         $protected = $context->filesystem()->readStream('protected.ep2');
         $output = fopen('php://temp', 'w+b');
+        if ($output === false) {
+            fclose($protected);
+            throw new RuntimeException('Unable to allocate restored fixture stream.');
+        }
         $protector->unprotectStream($protected, $output, $key, $options, 1024);
         fclose($protected);
         rewind($output);

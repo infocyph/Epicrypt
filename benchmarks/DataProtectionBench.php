@@ -81,6 +81,7 @@ final class DataProtectionBench
         $this->files->protect($this->input, $this->encrypted, $this->fileKey, $this->options);
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('protectionAlgorithms')]
     public function benchEnvelopeDecrypt(array $params): void
@@ -93,6 +94,7 @@ final class DataProtectionBench
         );
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('protectionAlgorithms')]
     public function benchEnvelopeEncrypt(array $params): void
@@ -101,6 +103,7 @@ final class DataProtectionBench
         $this->envelopes[$algorithm]->protect('benchmark payload', $this->keys[$algorithm], $this->options);
     }
 
+    /** @param array{chunk: int} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('chunkSizes')]
     public function benchFileRoundtrip(array $params): void
@@ -109,6 +112,7 @@ final class DataProtectionBench
         $this->files->unprotect($this->encrypted, $this->output, $this->fileKey, $this->options, $params['chunk']);
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('protectionAlgorithms')]
     public function benchStringDecrypt(array $params): void
@@ -121,6 +125,7 @@ final class DataProtectionBench
         );
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('protectionAlgorithms')]
     public function benchStringEncrypt(array $params): void

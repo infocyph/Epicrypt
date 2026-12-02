@@ -7,6 +7,9 @@ use Infocyph\Epicrypt\Integrity\IntegrityAlgorithm;
 
 it('hashes and verifies caller-owned streams from their current position', function () {
     $stream = fopen('php://temp', 'w+b');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to allocate hashing fixture stream.');
+    }
     fwrite($stream, 'skip|payload-to-hash');
     fseek($stream, 5);
 
@@ -21,6 +24,9 @@ it('hashes and verifies caller-owned streams from their current position', funct
 
 it('supports bounded BLAKE2b digest lengths over streams', function () {
     $stream = fopen('php://temp', 'w+b');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to allocate hashing fixture stream.');
+    }
     fwrite($stream, str_repeat('blake2b-stream', 1000));
     rewind($stream);
 

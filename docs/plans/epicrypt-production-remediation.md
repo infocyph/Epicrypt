@@ -126,4 +126,8 @@ Resume criteria: exact-head mandatory QA and analysis all green with zero diagno
 
 TYPE-01: accurately type fixture data and validate native false/error values before consumption. COMPAT-04: PHPDoc narrows actual return tuple; FLOW-02: retain interoperability, negative-case and frozen-format assertions. No production API or detector changes.
 
+| B07d | Type benchmark parameter-provider shapes and guard native stream allocations in hashing, Pathwise interoperability and production-only smoke fixtures; target 51 PHPStan findings | Submitted; CI pending |
+
+Verified B07c at 27e4490, [run 46837750920](https://github.com/infocyph/Epicrypt/actions/runs/46837750920): PHPStan 302, Psalm 1474 on each PHP version (combined reduction 294 from peak); all six QA jobs passed, mandatory functional/security checks passed; deferred certification remains open. TYPE-01/FLOW-02: validate native allocation errors and accurately type provider contracts without reducing assertions or analysis scope.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
