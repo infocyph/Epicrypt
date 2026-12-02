@@ -158,7 +158,7 @@ final readonly class OAuthClientAssertionValidator
             return null;
         }
 
-        return [$algorithm, $keyId];
+        return [$algorithm, is_string($keyId) ? $keyId : null];
     }
 
     /** @param array<string, mixed> $claims */

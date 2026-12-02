@@ -637,4 +637,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Superseded run 46911700758, PHP 8.4 analysis job 143569091604: four Psalm InternalClass/InternalMethod/InternalProperty findings, all from root-namespace use of the existing internal MutableClock test fixture; no PHPStan findings observed in that log. Place AsymmetricSigningKeySetTest within the established Infocyph test namespace. Preserve test assertions and internal visibility; no analyzer changes. Superseded runs were cancelled by branch concurrency; latest head still requires full verification.
 
+| B09e7 | Explicitly narrow validated optional identity return types | Submitted; hosted verification pending |
+
+- Run 46912360140 at ed1df19: 38 passed, four failed, three conditional skips. All six QA configurations, 14 mutation profiles, independent network/JOSE/OAuth interoperability and documentation passed. All three analysis jobs and release candidate acceptance failed on the same two PHPStan return.type findings (PHP 8.5 job 143571275182), Psalm zero. PHPStan cannot correlate array_key_exists with the separately extracted nullable authorization ID and assertion key ID. Explicitly return string or null after the existing present-field validation. Preserve rejection of invalid present values; no cast, suppression, detector or runtime contract change. Recheck exact cumulative head.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

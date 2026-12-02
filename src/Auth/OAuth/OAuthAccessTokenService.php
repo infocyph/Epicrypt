@@ -383,7 +383,7 @@ final readonly class OAuthAccessTokenService
             'audiences' => $audiences,
             'scopes' => $scopes,
             'expires_at' => $expiresAt,
-            'authorization_id' => $authorizationId,
+            'authorization_id' => is_string($authorizationId) ? $authorizationId : null,
             'dpop_jkt' => $dpopJkt,
         ];
     }
