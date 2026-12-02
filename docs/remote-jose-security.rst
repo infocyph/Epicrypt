@@ -130,7 +130,7 @@ if using a non-default bound. Hosts requiring asynchronous execution should
 provide their own verified transport implementing the same interface.
 
 Migration from generic PSR-18 and Runwire 3
------------------------------------------
+-------------------------------------------
 
 Existing remote JWKS consumers must replace the plain PSR-18 client with a
 verified approved-peer adapter. The optional synchronous adapter can be

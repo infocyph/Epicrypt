@@ -433,4 +433,6 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - No release version selected. No claim of all-format audit closure; documentation describes the specific boundary changes. Final documentation/packaging audit remains open.
 
+| B12b | Fix Sphinx migration section underline reported by run 46875455477 | Submitted; documentation CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
