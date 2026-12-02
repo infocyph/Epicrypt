@@ -633,4 +633,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - The libsodium public-key extraction helper reads the embedded public suffix of a 64-byte Ed25519 secret key; it does not recompute the public identity from the seed. Reconstruct the key pair once at signing-set readiness and compare both the full secret and the configured public key. A deterministic seed-bit mutation preserving the public suffix must fail; existing valid Ed25519 readiness and interoperable signing controls remain. SEC / CORE-01: no cryptographic primitive change or extra per-request derivation. New exact-head CI required.
 
+| B09e6 | Correct clock regression test namespace | Submitted; hosted verification pending |
+
+- Superseded run 46911700758, PHP 8.4 analysis job 143569091604: four Psalm InternalClass/InternalMethod/InternalProperty findings, all from root-namespace use of the existing internal MutableClock test fixture; no PHPStan findings observed in that log. Place AsymmetricSigningKeySetTest within the established Infocyph test namespace. Preserve test assertions and internal visibility; no analyzer changes. Superseded runs were cancelled by branch concurrency; latest head still requires full verification.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

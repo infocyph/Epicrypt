@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Security;
+
 use Infocyph\Epicrypt\Certificate\Enum\OpenSslCurveName;
 use Infocyph\Epicrypt\Certificate\Enum\OpenSslRsaBits;
 use Infocyph\Epicrypt\Certificate\OpenSSL\KeyPairGenerator;
