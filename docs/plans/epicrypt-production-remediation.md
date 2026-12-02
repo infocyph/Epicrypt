@@ -445,4 +445,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46875693953: PHPStan zero; Psalm two residual URL taint reports; QA six failures from Skip Directive Scanner explicitly rejecting all four narrow taint annotations. Removed them entirely; no policy change. The peer regression failed because Nyholm normalized the URI double slash to a single slash before dispatch, not because a private peer was reached. Test explicit withRequestTarget network-path override and require exact match with validated URI-derived origin-form. Use one validated URL and PATH_AS_IS, retain DNS pin, pre-request connected-peer identity, no redirect/proxy, TLS and bounded response. Analyzer must still certify; any remaining static model discrepancy stays a blocker rather than silently bypassing it.
 
+| B09a2 | Correct typed PHPUnit mock expectation for the authorization-clock regression | Submitted; hosted verification pending |
+
+- Run 46876721970 at b04a9f3 completed with 38 successful, 4 failing and 3 skipped jobs. Independent HTTPS job 143444771173 passed, including active borrowed cancellation and exact encoded query; all QA jobs passed. Analysis reported two PHPStan and one Psalm mock-contract findings, plus two Psalm cURL URL taint reports. Correct mock expectation without weakening assertions; residual transport findings remain open. Performance deferral remains explicit.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

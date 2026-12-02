@@ -420,7 +420,7 @@ it('caps access-token claims at the authoritative authorization expiry after a s
         $fixture['now'] + 30,
     );
     $store = $this->createMock(OAuthAuthorizationStoreInterface::class);
-    $store->method('find')->with($authorization->authorizationId)->willReturnCallback(
+    $store->expects($this->exactly(2))->method('find')->with($authorization->authorizationId)->willReturnCallback(
         static function () use ($clock, $authorization): OAuthAuthorizationRecord {
             $clock->timestamp += 5;
 
