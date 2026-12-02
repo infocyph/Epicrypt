@@ -25,6 +25,7 @@ final readonly class OpenIdIdTokenIssuer
 
     private OpenIdIdTokenValidator $validator;
 
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private AsymmetricSigningKeySet $keys,
@@ -42,6 +43,12 @@ final readonly class OpenIdIdTokenIssuer
         $this->validator = $validator ?? new OpenIdIdTokenValidator($this->clock);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     public function issue(
         AuthorizationCode $authorization,
         #[\SensitiveParameter]

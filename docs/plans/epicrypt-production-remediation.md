@@ -180,4 +180,6 @@ Verified [46841947326](https://github.com/infocyph/Epicrypt/actions/runs/4684194
 
 TYPE-01/COMPAT-04: keep malformed data, invalid key material and configuration failures distinct; preserve public behavior and do not disable analyzer rules.
 
+| B08l | Specify PAT, OIDC issuer/request/discovery/UserInfo and OAuth metadata/refresh grant failure contracts (66 prior findings); document signing failure propagation; no auth behavior changes | Submitted; CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

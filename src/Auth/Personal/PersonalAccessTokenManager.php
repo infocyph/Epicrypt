@@ -20,6 +20,7 @@ final readonly class PersonalAccessTokenManager
 {
     private const int STORAGE_ATTEMPTS = 3;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private AsymmetricSigningKeySet $keys,
         private PersonalAccessTokenStoreInterface $store,
@@ -35,7 +36,12 @@ final readonly class PersonalAccessTokenManager
         }
     }
 
-    /** @param array<array-key, mixed> $abilities */
+    /**
+     * @param array<array-key, mixed> $abilities
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     public function issue(
         string $subject,
         string $name,
@@ -80,7 +86,10 @@ final readonly class PersonalAccessTokenManager
         throw new ConfigurationException('Unable to persist a unique personal access token.');
     }
 
-    /** @return list<PersonalAccessTokenRecord> */
+    /**
+     * @return list<PersonalAccessTokenRecord>
+     * @throws ConfigurationException
+     */
     public function list(string $subject, int $limit = 100): array
     {
         AuthProtocolPolicy::assertText($subject, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'Personal-token subject');
@@ -88,6 +97,7 @@ final readonly class PersonalAccessTokenManager
         return $this->store->listForSubject($subject, $limit);
     }
 
+    /** @throws ConfigurationException */
     public function revoke(string $tokenId, string $subject): ?PersonalAccessTokenRecord
     {
         AuthProtocolPolicy::assertText($tokenId, 128, 'Personal-token ID');
@@ -96,6 +106,7 @@ final readonly class PersonalAccessTokenManager
         return $this->store->revoke($tokenId, $subject, $this->clock->now()->getTimestamp());
     }
 
+    /** @throws ConfigurationException */
     public function revokeAll(string $subject): int
     {
         AuthProtocolPolicy::assertText($subject, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'Personal-token subject');
@@ -103,6 +114,7 @@ final readonly class PersonalAccessTokenManager
         return $this->store->revokeAll($subject, $this->clock->now()->getTimestamp());
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token): PersonalAccessTokenValidationResult
     {
         $verified = AsymmetricJwt::verifier(
@@ -143,6 +155,7 @@ final readonly class PersonalAccessTokenManager
     /**
      * @param array<string, mixed> $claims
      * @return array{token_id:string,subject:string,name:string,abilities:list<string>,created_at:int,expires_at:int}
+     * @throws ConfigurationException
      */
     private function claimState(array $claims): array
     {
@@ -197,6 +210,11 @@ final readonly class PersonalAccessTokenManager
         return $this->usageStore->touch($record->tokenId, $record->subject, $usedAt, $interval);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     private function sign(JwtClaims $claims): string
     {
         return AsymmetricJwt::issuer(

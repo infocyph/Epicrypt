@@ -18,6 +18,7 @@ final readonly class OpenIdUserInfoProjector
     /**
      * @param array<array-key, mixed> $scopes
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     public function project(string $principalId, string $clientId, array $scopes): array
     {

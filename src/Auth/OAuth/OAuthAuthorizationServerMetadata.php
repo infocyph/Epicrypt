@@ -19,6 +19,7 @@ final readonly class OAuthAuthorizationServerMetadata
     /**
      * @param array<array-key, mixed> $dpopSigningAlgorithms
      * @param array<array-key, mixed> $clientAssertionSigningAlgorithms
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $issuer,
@@ -124,6 +125,7 @@ final readonly class OAuthAuthorizationServerMetadata
         );
     }
 
+    /** @throws ConfigurationException */
     private static function assertIssuer(string $issuer): void
     {
         if (!self::validHttpsUri($issuer, allowQuery: false)) {
@@ -134,6 +136,7 @@ final readonly class OAuthAuthorizationServerMetadata
     /**
      * @param array<array-key, mixed> $algorithms
      * @return list<AsymmetricJwtAlgorithm>
+     * @throws ConfigurationException
      */
     private static function normalizeAlgorithms(array $algorithms, string $label): array
     {
@@ -167,6 +170,7 @@ final readonly class OAuthAuthorizationServerMetadata
             && ($allowQuery || !isset($parts['query']));
     }
 
+    /** @throws ConfigurationException */
     private function assertEndpoint(OAuthEndpointCapability $capability, ?string $uri, string $label): void
     {
         if ($this->capabilities->supportsEndpoint($capability)) {

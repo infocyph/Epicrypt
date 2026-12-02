@@ -25,6 +25,7 @@ final readonly class OpenIdProviderMetadata
      * @param array<array-key, mixed> $subjectTypes
      * @param array<array-key, mixed> $scopesSupported
      * @param array<array-key, mixed> $claimsSupported
+     * @throws ConfigurationException
      */
     public function __construct(
         public OAuthAuthorizationServerMetadata $oauth,
@@ -77,6 +78,7 @@ final readonly class OpenIdProviderMetadata
     /**
      * @param array<array-key, mixed> $claims
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeClaims(array $claims): array
     {
@@ -101,6 +103,7 @@ final readonly class OpenIdProviderMetadata
     /**
      * @param array<array-key, mixed> $types
      * @return non-empty-list<OpenIdSubjectType>
+     * @throws ConfigurationException
      */
     private static function normalizeSubjectTypes(array $types): array
     {
