@@ -130,7 +130,12 @@ final class JwtValidator
             return JwtFailureReason::INVALID_ISSUER;
         }
         $subject = $claims['sub'] ?? null;
-        if (array_key_exists('sub', $claims) && (!is_string($subject) || !self::validIdentityValue($subject, 255))) {
+        if (!is_string($subject)) {
+            if (array_key_exists('sub', $claims)) {
+                return JwtFailureReason::INVALID_SUBJECT;
+            }
+            $subject = null;
+        } elseif (!self::validIdentityValue($subject, 255)) {
             return JwtFailureReason::INVALID_SUBJECT;
         }
         $audiences = self::audiences($claims['aud']);
@@ -192,8 +197,11 @@ final class JwtValidator
         }
 
         $jwtId = $claims['jti'] ?? null;
-        if (array_key_exists('jti', $claims) && !is_string($jwtId)) {
-            return JwtFailureReason::INVALID_JTI;
+        if (!is_string($jwtId)) {
+            if (array_key_exists('jti', $claims)) {
+                return JwtFailureReason::INVALID_JTI;
+            }
+            $jwtId = null;
         }
 
         return [

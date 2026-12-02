@@ -527,4 +527,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed JwtClaims, JwtPolicy, JwtValidator and OpenIdIdTokenValidator. Previously explicit null sub/jti bypassed registered type checks even when required, and the OIDC baseline policy did not require sub. Require valid present identifiers, require sub in the OpenID profile, and reject a present null azp even for single audience. Optional absent sub/jti remain supported by generic policies. Add signed OIDC missing/null/positive subject controls and null JWT identifiers/azp regressions. No token-format change; malformed previously accepted claims intentionally fail closed.
 
+| B09b8 | Preserve explicit nullable registered-claim typing after rejecting malformed present claims | Submitted; hosted verification pending |
+
+- Run 46887826658 PHP 8.5 analysis verified zero PHPStan and only the two longstanding Psalm transport findings, and independent HTTPS passed. Run 46888228985 passed all six QA configurations, docs and independent HTTPS with B09b7. PHPStan found two mixed return shape reports because it could not correlate array_key_exists with the local nullable values. Explicitly narrow string or genuinely absent null with no unchecked casts or annotations; preserve invalid present-value rejection and OIDC subject policy. Psalm remained at two existing transport reports.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
