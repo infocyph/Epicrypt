@@ -5,7 +5,9 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Infocyph\Epicrypt\Certificate\CertificateChainVerifier;
+use Infocyph\Epicrypt\Certificate\CertificateOptions;
 use Infocyph\Epicrypt\Certificate\Enum\CertificatePurpose;
+use Infocyph\Epicrypt\Certificate\OpenSSL\Support\OpenSslExtensionConfig;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 /** @throws RuntimeException */
@@ -36,7 +38,16 @@ if ($mode === 'staging') {
             throw $exception;
         }
     }
-    fwrite(STDOUT, "Intermediate staging failure rejected.\n");
+    try {
+        $config = OpenSslExtensionConfig::createTempConfig(new CertificateOptions(sanDns: array_fill(0, 128, 'large.example.test')));
+        unlink($config);
+        throw new RuntimeException('Partial OpenSSL extension config write was accepted.');
+    } catch (ConfigurationException $exception) {
+        if ($exception->getMessage() !== 'Unable to write OpenSSL extension config.') {
+            throw $exception;
+        }
+    }
+    fwrite(STDOUT, "Intermediate and extension-config staging failures rejected.\n");
 } elseif ($mode === 'verify') {
     if (!$verifier->verify($leaf, [$root]) || $verifier->verify(pkiReadFixture('expired.pem'), [$root])) {
         throw new RuntimeException('PKI positive or expired chain control failed.');

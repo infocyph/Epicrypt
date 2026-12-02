@@ -166,3 +166,19 @@ it('uses typed certificate purpose digest and deterministic expiry time', functi
         ))->toBeFalse()
         ->and(fn () => $expiry->isExpired($certificate, -1))->toThrow(ConfigurationException::class);
 });
+
+it('preserves literal OpenSSL configuration metacharacters in certificate names and email SANs', function () {
+    $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
+    $name = 'Literal $unconfigured #name';
+    $email = 'ops$literal@example.test';
+    $certificate = new CertificateBuilder()->selfSign(
+        ['commonName' => $name],
+        $pair['private'],
+        options: new CertificateOptions(sanEmail: [$email]),
+    );
+    $parsed = new CertificateParser()->parse($certificate);
+    $subject = $parsed['subject'] ?? null;
+    $extensions = $parsed['extensions'] ?? null;
+    expect(is_array($subject) ? $subject['commonName'] ?? null : null)->toBe($name)
+        ->and(is_array($extensions) ? $extensions['subjectAltName'] ?? null : null)->toBe('email:' . $email);
+});
