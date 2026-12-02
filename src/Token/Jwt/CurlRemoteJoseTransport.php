@@ -190,7 +190,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL without credentials or fragments.');
         }
         if (!$literal && (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
-            || preg_match('/(?:^|\.)[0-9]+\z/D', $host) === 1)) {
+            || preg_match('/(?:^|\.)(?:[0-9]+|0x[0-9a-f]+)\.?\z/Di', $host) === 1)) {
             throw new RemoteJosePolicyException('Remote JOSE transport requires an unambiguous DNS hostname or IP literal.');
         }
 
@@ -236,11 +236,19 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         if ($peerDenied || ($result !== false && !$peerApproved)) {
             throw new RemoteJosePolicyException('Remote JOSE connected peer is not approved.');
         }
+        $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+        if ($peerApproved && $status >= 300 && $status < 400) {
+            throw new RemoteJosePolicyException('Remote JOSE redirects are not permitted.');
+        }
         if ($result === false) {
-            throw new KeyResolutionException('Remote JOSE bounded transfer failed.');
+            $error = curl_errno($handle);
+            if ($error === CURLE_PEER_FAILED_VERIFICATION) {
+                throw new RemoteJosePolicyException('Remote JOSE TLS peer verification failed.');
+            }
+
+            throw new KeyResolutionException(sprintf('Remote JOSE bounded transfer failed (curl error %d).', $error));
         }
 
-        $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         if ($status < 100 || $status > 599) {
             throw new KeyResolutionException('Remote JOSE transport returned an invalid HTTP status.');
         }

@@ -13,6 +13,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/redirect":
             self.send_response(302)
             self.send_header("Location", "https://127.0.0.2:19443/jwks")
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
         body = b" " * 2048 if self.path == "/oversized" else b'{"keys":[]}'

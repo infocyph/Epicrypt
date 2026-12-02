@@ -71,13 +71,21 @@ $mismatch = new RemoteJwks($transport, $factory, new RemoteJwksConfiguration($wr
 try {
     $mismatch->load();
     throw new RuntimeException('TLS hostname mismatch was accepted.');
-} catch (KeyResolutionException) {
+} catch (RemoteJosePolicyException) {
 }
 
 try {
     $transport->sendRequestToApprovedPeers($factory->createRequest('GET', 'https://127.0.0.2:19443/jwks'), ['8.8.8.8']);
     throw new RuntimeException('Unapproved literal destination was accepted.');
 } catch (RemoteJosePolicyException) {
+}
+
+foreach (['https://127.1:19443/jwks', 'https://0x7f000001:19443/jwks'] as $ambiguous) {
+    try {
+        $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $ambiguous), ['8.8.8.8']);
+        throw new RuntimeException('Ambiguous numeric destination was accepted.');
+    } catch (RemoteJosePolicyException) {
+    }
 }
 
 $resolver->answers = ['2606:4700:4700::1111'];
