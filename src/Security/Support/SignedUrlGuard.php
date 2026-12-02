@@ -17,7 +17,7 @@ use Infocyph\Epicrypt\Security\SignedUrlVerificationResult;
 final class SignedUrlGuard
 {
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      * @throws ConfigurationException
      */
     public static function assertUrlPolicy(array $parts, SignedUrlOptions $options, bool $throwOnFailure): bool

@@ -227,7 +227,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      * @throws ConfigurationException
      */
     private function assertUrlPolicy(array $parts, SignedUrlOptions $options, bool $throwOnFailure): bool
@@ -236,7 +236,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      */
     private function buildDisplayBasePath(array $parts): string
     {
@@ -262,7 +262,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      */
     private function buildSignatureBasePath(array $parts, SignedUrlOptions $options): string
     {
@@ -387,7 +387,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      * @return array{string, string, string, string}
      */
     private function pathComponents(array $parts): array
@@ -401,7 +401,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      */
     private function pathFromParts(array $parts): string
     {

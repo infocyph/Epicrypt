@@ -252,4 +252,8 @@ TYPE-01/SEC: pass the already validated non-null JWT policy into private replay 
 
 TYPE-01/COMPAT-04: differentiate configuration, malformed token, signature encoding and JSON failures. Caller propagation will be reconciled with cumulative CI results; no suppression or executable change.
 
+| B08ac | Restore non-empty EdDSA key contract with explicit validation and align signed URL parser/consumer shapes | Submitted; CI pending |
+
+CI on ea73a9c: [46851380942](https://github.com/infocyph/Epicrypt/actions/runs/46851380942), 31 passed, 3 analysis failures, 6 previously deferred/skipped; Psalm 532 (649 prior), PHPStan 2 (EdDSA). B08ac explicitly checks non-empty raw keys, retains exact length checks, and aligns private URI shape annotations. No gate changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

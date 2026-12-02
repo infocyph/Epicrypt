@@ -172,12 +172,13 @@ final readonly class AsymmetricJwt
     }
 
     /**
+     * @return non-empty-string
      * @throws ConfigurationException
      */
     private function edDsaKey(#[\SensitiveParameter] string $key, bool $private): string
     {
         $expected = $private ? SODIUM_CRYPTO_SIGN_SECRETKEYBYTES : SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES;
-        if (strlen($key) !== $expected) {
+        if ($key === '' || strlen($key) !== $expected) {
             throw new ConfigurationException(sprintf('EdDSA %s keys must contain exactly %d raw bytes.', $private ? 'private' : 'public', $expected));
         }
 
