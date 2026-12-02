@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final class Base64Url
 {
+    /** @throws ConfigurationException */
     public static function decode(string $data): string
     {
         if ($data === '' || preg_match('/\A[A-Za-z0-9_-]+\z/D', $data) !== 1) {

@@ -172,4 +172,8 @@ No new optional framework dependency. ext-filter is called by production URI, em
 
 | B08j | Align 15 additional package-owned tests and authentication benchmark with internal namespace contracts (66 prior findings); explicit built-in imports; no production visibility or assertion changes | Submitted; CI pending |
 
+| B07k | Final five PHPStan findings: retain malformed-token catches by declaring actual JSON/Base64 exceptions, pass serialized claims into artifact fixture closures, assert exact metadata exposure and secret absence; fix sole Pint import order issue | Submitted; CI pending |
+
+Verified [46841947326](https://github.com/infocyph/Epicrypt/actions/runs/46841947326) at 1ad1b4d: PHPStan 5 (-29), Psalm 943 (-397) on PHP 8.5; 25 passed, 9 failed (3 analysis, 6 QA), 6 skipped. QA fails only on benchmark ordered_imports; no policy/catch removal or weakening of assertions. TYPE-01/COMPAT-04/FLOW-02: declare actual decoder failure contracts and preserve public malformed-input behavior.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

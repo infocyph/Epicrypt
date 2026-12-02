@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Epicrypt\Benchmarks;
 
 use Closure;
-use RuntimeException;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCode;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
@@ -30,6 +29,7 @@ use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use Infocyph\Epicrypt\Token\Jwt\OpenIdIdTokenValidator;
+use RuntimeException;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 

@@ -178,9 +178,8 @@ it('rejects expired, future-issued, extended, and profile-mutated authorization 
     $expired = new AuthorizationCodeArtifact($ring, 'https://issuer.example', oauthAuthorizationCodeClock(2_300));
     expect(fn () => $expired->decrypt($issue->token))->toThrow(InvalidTokenException::class);
 
-    /** @param array<string, mixed> $claims */
-    $encrypt = static fn(array $claims): string => new Jwe($key, keyId: 'oauth-code-v1')->encryptCompact(
-        Json::encode($claims),
+    $encrypt = static fn(string $claims): string => new Jwe($key, keyId: 'oauth-code-v1')->encryptCompact(
+        $claims,
         ['typ' => AuthTokenClass::OAUTH_AUTHORIZATION_CODE->joseType()],
     );
     $futureClaims = array_replace($issue->code->toArray(), ['iat' => 2_031, 'exp' => 2_331]);
@@ -189,11 +188,11 @@ it('rejects expired, future-issued, extended, and profile-mutated authorization 
     $wrongUse = array_replace($issue->code->toArray(), ['token_use' => 'refresh_token']);
     $plainPkce = array_replace($issue->code->toArray(), ['code_challenge_method' => 'plain']);
 
-    expect(fn () => $issuer->decrypt($encrypt($futureClaims)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $issuer->decrypt($encrypt($longClaims)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $issuer->decrypt($encrypt($extraClaims)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $issuer->decrypt($encrypt($wrongUse)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $issuer->decrypt($encrypt($plainPkce)))->toThrow(InvalidTokenException::class);
+    expect(fn () => $issuer->decrypt($encrypt(Json::encode($futureClaims))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $issuer->decrypt($encrypt(Json::encode($longClaims))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $issuer->decrypt($encrypt(Json::encode($extraClaims))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $issuer->decrypt($encrypt(Json::encode($wrongUse))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $issuer->decrypt($encrypt(Json::encode($plainPkce))))->toThrow(InvalidTokenException::class);
 });
 
 it('rejects invalid issuance state before producing an authorization code', function () {

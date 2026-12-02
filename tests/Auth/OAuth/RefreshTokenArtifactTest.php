@@ -112,17 +112,16 @@ it('rejects refresh-token type substitution, expiry, and mutated profile claims'
     expect(fn () => $expired->decrypt($issue->token))->toThrow(ExpiredTokenException::class)
         ->and($expired->decryptForStateResolution($issue->token)->tokenId)->toBe($issue->claims->tokenId);
 
-    /** @param array<string, mixed> $claims */
-    $encrypt = static fn(array $claims): string => new Jwe($key, keyId: 'oauth-refresh-v1')->encryptCompact(
-        Json::encode($claims), ['typ' => AuthTokenClass::OAUTH_REFRESH_TOKEN->joseType()],
+    $encrypt = static fn(string $claims): string => new Jwe($key, keyId: 'oauth-refresh-v1')->encryptCompact(
+        $claims, ['typ' => AuthTokenClass::OAUTH_REFRESH_TOKEN->joseType()],
     );
     $future = array_replace($issue->claims->toArray(), ['iat' => 2_031, 'idle_exp' => 2_331, 'exp' => 5_631]);
     $wrongUse = array_replace($issue->claims->toArray(), ['token_use' => 'authorization_code']);
     $extra = $issue->claims->toArray() + ['unexpected' => true];
 
-    expect(fn () => $artifact->decrypt($encrypt($future)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $artifact->decrypt($encrypt($wrongUse)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $artifact->decrypt($encrypt($extra)))->toThrow(InvalidTokenException::class);
+    expect(fn () => $artifact->decrypt($encrypt(Json::encode($future))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $artifact->decrypt($encrypt(Json::encode($wrongUse))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $artifact->decrypt($encrypt(Json::encode($extra))))->toThrow(InvalidTokenException::class);
 });
 
 it('bounds refresh-token absolute and idle lifetime before encryption', function () {

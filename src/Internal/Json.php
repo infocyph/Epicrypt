@@ -10,6 +10,8 @@ final class Json
 {
     /**
      * @return array<string, mixed>
+     * @throws ConfigurationException
+     * @throws \JsonException
      */
     public static function decodeToArray(#[\SensitiveParameter] string $json): array
     {
@@ -31,6 +33,7 @@ final class Json
 
     /**
      * @param array<string, mixed> $payload
+     * @throws \JsonException
      */
     public static function encode(#[\SensitiveParameter] array $payload): string
     {

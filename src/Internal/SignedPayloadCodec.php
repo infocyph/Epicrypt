@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Internal;
 
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\ExpiredTokenException;
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
 use Infocyph\Epicrypt\Exception\Token\NotYetValidTokenException;
@@ -37,6 +38,8 @@ final readonly class SignedPayloadCodec
      * verification key. Call verify() before trusting any value.
      *
      * @return array<string, mixed>
+     * @throws ConfigurationException
+     * @throws \JsonException
      * @throws InvalidTokenException
      */
     public static function unverifiedPayload(#[\SensitiveParameter] string $token): array
@@ -55,6 +58,7 @@ final readonly class SignedPayloadCodec
 
     /**
      * @param array<string, mixed> $claims
+     * @throws \JsonException
      * @throws InvalidTokenException
      */
     public function issue(#[\SensitiveParameter] array $claims, ?int $expiresAt = null, ?string $type = null): string

@@ -59,7 +59,8 @@ it('exposes public-safe metadata without key material', function () {
         ->and($metadata?->notBefore)->toBe(100)
         ->and($metadata?->notAfter)->toBe(200)
         ->and($metadata?->issuer)->toBe('issuer')
-        ->and(property_exists($metadata ?? throw new RuntimeException('Missing active metadata.'), 'key'))->toBeFalse()
+        ->and(json_encode($metadata, JSON_THROW_ON_ERROR))->not->toContain('super-secret-key-material')
+        ->and(array_keys(get_object_vars($metadata ?? throw new RuntimeException('Missing active metadata.'))))->toBe(['id', 'status', 'purpose', 'algorithm', 'notBefore', 'notAfter', 'issuer'])
         ->and($ring->metadataFor('missing'))->toBeNull()
         ->and($ring->metadata())->toHaveCount(1);
 });
