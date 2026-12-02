@@ -179,6 +179,9 @@ it('rejects expired, future-issued, extended, and profile-mutated authorization 
         ['orders-api'],
     );
 
+    expect(fn () => $issuer->decrypt($issue->token . '.extra'))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $issuer->decrypt(str_repeat('.', 65_536)))->toThrow(InvalidTokenException::class);
+
     $expired = new AuthorizationCodeArtifact($ring, 'https://issuer.example', oauthAuthorizationCodeClock(2_300));
     expect(fn () => $expired->decrypt($issue->token))->toThrow(InvalidTokenException::class);
 

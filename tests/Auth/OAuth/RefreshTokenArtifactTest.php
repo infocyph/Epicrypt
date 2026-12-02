@@ -118,6 +118,9 @@ it('rejects refresh-token type substitution, expiry, and mutated profile claims'
     );
     expect(fn () => $artifact->decrypt($wrongType))->toThrow(InvalidTokenException::class);
 
+    expect(fn () => $artifact->decrypt($issue->token . '.extra'))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $artifact->decrypt(str_repeat('.', 65_536)))->toThrow(InvalidTokenException::class);
+
     $expired = new RefreshTokenArtifact($ring, 'https://issuer.example', oauthRefreshArtifactClock(2_300));
     expect(fn () => $expired->decrypt($issue->token))->toThrow(ExpiredTokenException::class)
         ->and($expired->decryptForStateResolution($issue->token)->tokenId)->toBe($issue->claims->tokenId);

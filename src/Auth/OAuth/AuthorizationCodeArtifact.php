@@ -261,7 +261,7 @@ final readonly class AuthorizationCodeArtifact
     private function protectedHeader(#[\SensitiveParameter] string $token): array
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Authorization-code artifact');
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 6);
         if (count($parts) !== 5 || $parts[0] === '') {
             throw new InvalidTokenException('Authorization-code artifact must use compact JWE serialization.');
         }
