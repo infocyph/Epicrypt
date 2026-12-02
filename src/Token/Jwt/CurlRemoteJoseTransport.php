@@ -71,10 +71,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             default => throw new RemoteJosePolicyException('Remote JOSE Accept header is invalid.'),
         };
 
-        $this->configure($handle, $url, $host, $port, $literal, $peers, $accept);
-        if (!curl_setopt($handle, CURLOPT_REQUEST_TARGET, $this->requestTarget($request->getUri()))) {
-            throw new RemoteJosePolicyException('Remote JOSE transport could not install the validated request target.');
-        }
+        $this->configure($handle, $url . $this->requestTarget($request), $host, $port, $literal, $peers, $accept);
         $peerApproved = false;
         $peerDenied = false;
         $this->configureAdmission($handle, $packedPeers, $port, $context, $peerApproved, $peerDenied);
@@ -117,6 +114,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
             CURLOPT_URL => $url,
             CURLOPT_PROTOCOLS_STR => 'http,https',
             CURLOPT_HTTPGET => true,
+            CURLOPT_PATH_AS_IS => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_HTTPHEADER => [$accept],
             CURLOPT_PROXY => '',
@@ -197,7 +195,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         }
 
         $authority = str_contains($host, ':') ? '[' . $host . ']' : $host;
-        $url = $scheme . '://' . $authority . ($uri->getPort() === null ? '' : ':' . $port) . '/';
+        $url = $scheme . '://' . $authority . ($uri->getPort() === null ? '' : ':' . $port);
 
         return [$url, $host, $port, $literal];
     }
@@ -278,17 +276,16 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
     /**
      * Only HTTP origin-form is permitted. This value cannot select a peer or add headers.
      * @return non-empty-string
-     * @psalm-taint-escape ssrf
-     * @psalm-taint-escape header
      * @throws RemoteJosePolicyException
      */
-    private function requestTarget(UriInterface $uri): string
+    private function requestTarget(RequestInterface $request): string
     {
+        $uri = $request->getUri();
         $path = $uri->getPath();
         $query = $uri->getQuery();
         $target = ($path === '' ? '/' : $path) . ($query === '' ? '' : '?' . $query);
         if (preg_match("#\\A/(?:[A-Za-z0-9._!$&'()*+,;=:@/\\x7e-]|%[0-9A-Fa-f]{2})*(?:\\?(?:[A-Za-z0-9._!$&'()*+,;=:@/?\\x7e-]|%[0-9A-Fa-f]{2})*)?\\z#D", $target) !== 1
-            || str_starts_with($target, '//') || str_contains($path, '?')) {
+            || str_starts_with($target, '//') || str_contains($path, '?') || $request->getRequestTarget() !== $target) {
             throw new RemoteJosePolicyException('Remote JOSE request target is invalid.');
         }
 
@@ -300,8 +297,6 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
      * The caller installs the matching pre-transmission connected-peer callback before execution.
      * @param non-empty-list<string> $peers
      * @return non-empty-string
-     * @psalm-taint-escape ssrf
-     * @psalm-taint-escape file
      * @throws RemoteJosePolicyException
      */
     private function resolveEntry(string $host, int $port, array $peers): string

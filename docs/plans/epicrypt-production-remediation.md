@@ -441,4 +441,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Consumer fixture corrections: [experiment commit 3f6e5a6](https://github.com/infocyph/infbyte-app-experiment/commit/3f6e5a62d7cf5646933e94040df953c9bdff03b8) corrects RFC 8032 seed and exact Foundation invalid_scope exception handling, preserving negative controls. Published-package retest pending; PAT transaction remains Foundation-owned.
 
+| B02j | Remove prohibited taint directives; enforce exact PSR-7 request-target consistency and preserve origin form in native URL | Submitted; exact-head CI pending |
+
+- Run 46875693953: PHPStan zero; Psalm two residual URL taint reports; QA six failures from Skip Directive Scanner explicitly rejecting all four narrow taint annotations. Removed them entirely; no policy change. The peer regression failed because Nyholm normalized the URI double slash to a single slash before dispatch, not because a private peer was reached. Test explicit withRequestTarget network-path override and require exact match with validated URI-derived origin-form. Use one validated URL and PATH_AS_IS, retain DNS pin, pre-request connected-peer identity, no redirect/proxy, TLS and bounded response. Analyzer must still certify; any remaining static model discrepancy stays a blocker rather than silently bypassing it.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

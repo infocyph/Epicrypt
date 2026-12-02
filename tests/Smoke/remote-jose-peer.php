@@ -105,7 +105,8 @@ if ($query->load() !== ['keys' => []]) {
 }
 
 try {
-    $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $issuer . '//other.example/jwks'), ['8.8.8.8']);
+    $ambiguousTarget = $factory->createRequest('GET', $issuer . '/jwks')->withRequestTarget('//other.example/jwks');
+    $transport->sendRequestToApprovedPeers($ambiguousTarget, ['8.8.8.8']);
     throw new RuntimeException('Ambiguous network-path request target was accepted.');
 } catch (RemoteJosePolicyException) {
 }
