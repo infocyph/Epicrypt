@@ -44,7 +44,11 @@ final readonly class RemoteJoseResource
         try {
             $request = $this->requestFactory->createRequest('GET', $uri)
                 ->withHeader('Accept', $jwks ? 'application/jwk-set+json, application/json' : 'application/json');
-            $response = $this->client->sendRequestToApprovedPeers($request, $approvedPeers, $context);
+            if ((string) $request->getUri() !== $uri || $request->getMethod() !== 'GET'
+                || $request->getHeaderLine('Host') !== $request->getUri()->getAuthority()) {
+                throw new RemoteJosePolicyException('Remote JOSE request factory changed the approved destination.');
+            }
+            $response = $this->client->sendRequestToApprovedPeers($request, $uri, $approvedPeers, $context);
         } catch (ClientExceptionInterface $exception) {
             throw new KeyResolutionException('Remote JOSE request failed.', 0, $exception);
         }

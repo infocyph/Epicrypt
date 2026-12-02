@@ -17,11 +17,13 @@ interface RemoteJoseTransportInterface
 {
     /**
      * Connect only to an approved numeric peer and verify its actual connected
-     * identity before transmitting request bytes. Preserve the original HTTP
+     * identity before transmitting request bytes. Reject requests whose URI or target
+     * differs from the approved URI. Preserve the original HTTP
      * authority and TLS hostname verification. Do not independently resolve,
      * automatically redirect, or use a proxy that cannot enforce this policy.
      * Apply bounded network timeouts and propagate caller cancellation.
      *
+     * @param string $approvedUri Exact URI approved by the destination policy.
      * @param non-empty-list<string> $approvedPeers Exact validated addresses for this request.
      * @throws RemoteJosePolicyException For a destination or peer identity denial.
      * @throws ClientExceptionInterface For an ordinary HTTP transport failure.
@@ -30,6 +32,7 @@ interface RemoteJoseTransportInterface
      */
     public function sendRequestToApprovedPeers(
         RequestInterface $request,
+        string $approvedUri,
         array $approvedPeers,
         ?RunwireExecutionContext $context = null,
     ): ResponseInterface;

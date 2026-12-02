@@ -152,9 +152,9 @@ it('does not return stale JWKS when host cancellation occurs during HTTP refresh
 
         /** @param non-empty-list<string> $approvedPeers */
         #[\Override]
-        public function sendRequestToApprovedPeers(RequestInterface $request, array $approvedPeers, ?RunwireExecutionContext $context = null): ResponseInterface
+        public function sendRequestToApprovedPeers(RequestInterface $request, string $approvedUri, array $approvedPeers, ?RunwireExecutionContext $context = null): ResponseInterface
         {
-            unset($request, $approvedPeers, $context);
+            unset($request, $approvedUri, $approvedPeers, $context);
             $this->request->cancel(CancellationReason::HOST_CANCELLED);
 
             return new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}');

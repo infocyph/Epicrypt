@@ -449,4 +449,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46876721970 at b04a9f3 completed with 38 successful, 4 failing and 3 skipped jobs. Independent HTTPS job 143444771173 passed, including active borrowed cancellation and exact encoded query; all QA jobs passed. Analysis reported two PHPStan and one Psalm mock-contract findings, plus two Psalm cURL URL taint reports. Correct mock expectation without weakening assertions; residual transport findings remain open. Performance deferral remains explicit.
 
+| B02k | Bind the original policy-approved URI explicitly to the pinned peer set and reject altered PSR request authority or target | Submitted; hosted verification pending |
+
+- The previously introduced transport interface is unreleased. Pass the original approved URI as an additional argument; derive the actual cURL URL only from its validated components, and require equality with the PSR-17 request URI, Host and origin-form target. This prevents a factory or direct transport caller from substituting a different hostname that happens to resolve to the same approved address. Canonical URI strings must survive PSR-17 construction unchanged; documentation and test adapters updated. No taint directives or scanner exceptions. Independent listener regression covers authority substitution with no extra dispatch. Static certification still pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

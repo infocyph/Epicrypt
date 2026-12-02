@@ -18,6 +18,9 @@ final class RemoteJoseMockTransport implements RemoteJoseTransportInterface
     /** @var list<non-empty-list<string>> */
     public array $approvedPeerSets = [];
 
+    /** @var list<string> */
+    public array $approvedUris = [];
+
     private Client $client;
 
     public function __construct(ResponseFactoryInterface $factory)
@@ -43,11 +46,13 @@ final class RemoteJoseMockTransport implements RemoteJoseTransportInterface
     #[\Override]
     public function sendRequestToApprovedPeers(
         RequestInterface $request,
+        string $approvedUri,
         array $approvedPeers,
         ?RunwireExecutionContext $context = null,
     ): ResponseInterface {
         $context?->assertActive();
         $this->approvedPeerSets[] = $approvedPeers;
+        $this->approvedUris[] = $approvedUri;
 
         return $this->client->sendRequest($request);
     }

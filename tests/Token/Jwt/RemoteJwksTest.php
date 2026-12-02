@@ -744,6 +744,7 @@ it('passes the exact approved peer set with the original request authority', fun
 
     expect($remote->load())->toBe(['keys' => []])
         ->and($client->approvedPeerSets)->toBe([$addresses])
+        ->and($client->approvedUris)->toBe([$uri])
         ->and((string) $client->getRequests()[0]->getUri())->toBe($uri);
 });
 

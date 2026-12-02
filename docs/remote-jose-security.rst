@@ -34,11 +34,13 @@ Approved-peer transport boundary
 A generic PSR-18 client cannot prove which numeric peer receives a request.
 Epicrypt requires an implementation of ``RemoteJoseTransportInterface`` (host-supplied or the optional ``CurlRemoteJoseTransport``), and rejects
 a plain PSR-18 client during construction. The adapter receives the unchanged
-PSR-7 request, the exact non-empty validated numeric peer set and any borrowed
+PSR-7 request, the exact policy-approved URI, the non-empty validated numeric peer set and any borrowed
 cancellation context.
 
 The adapter must:
 
+- reject any URI, Host header or request-target change relative to the approved
+  URI; supply canonical URLs that the PSR-17 factory preserves exactly;
 - select and connect only to a member of that exact set, without independent
   DNS resolution or a fallback connection to a different address;
 - verify the kernel-reported connected peer before transmitting request data;

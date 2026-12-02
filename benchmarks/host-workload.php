@@ -183,10 +183,11 @@ try {
                 #[\Override]
                 public function sendRequestToApprovedPeers(
                     RequestInterface $request,
+                    string $approvedUri,
                     array $approvedPeers,
                     ?RunwireExecutionContext $context = null,
                 ): ResponseInterface {
-                    unset($approvedPeers, $context);
+                    unset($approvedUri, $approvedPeers, $context);
 
                     return $this->fixture->sendRequest($request);
                 }

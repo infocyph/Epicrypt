@@ -80,14 +80,14 @@ try {
 }
 
 try {
-    $transport->sendRequestToApprovedPeers($factory->createRequest('GET', 'https://127.0.0.2:19443/jwks'), ['8.8.8.8']);
+    $transport->sendRequestToApprovedPeers($factory->createRequest('GET', 'https://127.0.0.2:19443/jwks'), 'https://127.0.0.2:19443/jwks', ['8.8.8.8']);
     throw new RuntimeException('Unapproved literal destination was accepted.');
 } catch (RemoteJosePolicyException) {
 }
 
 foreach (['https://127.1:19443/jwks', 'https://0x7f000001:19443/jwks'] as $ambiguous) {
     try {
-        $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $ambiguous), ['8.8.8.8']);
+        $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $ambiguous), $ambiguous, ['8.8.8.8']);
         throw new RuntimeException('Ambiguous numeric destination was accepted.');
     } catch (RemoteJosePolicyException) {
     }
@@ -106,8 +106,15 @@ if ($query->load() !== ['keys' => []]) {
 
 try {
     $ambiguousTarget = $factory->createRequest('GET', $issuer . '/jwks')->withRequestTarget('//other.example/jwks');
-    $transport->sendRequestToApprovedPeers($ambiguousTarget, ['8.8.8.8']);
+    $transport->sendRequestToApprovedPeers($ambiguousTarget, $issuer . '/jwks', ['8.8.8.8']);
     throw new RuntimeException('Ambiguous network-path request target was accepted.');
+} catch (RemoteJosePolicyException) {
+}
+
+try {
+    $changed = $factory->createRequest('GET', $wrongHost . '/jwks');
+    $transport->sendRequestToApprovedPeers($changed, $issuer . '/jwks', ['8.8.8.8']);
+    throw new RuntimeException('Changed approved authority was accepted.');
 } catch (RemoteJosePolicyException) {
 }
 
