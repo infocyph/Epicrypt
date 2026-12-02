@@ -242,16 +242,18 @@ final readonly class DpopProof
     private function normalizeUri(string $uri): string
     {
         $parts = parse_url($uri);
-        if (!is_array($parts) || !is_string($parts['scheme'] ?? null) || !is_string($parts['host'] ?? null)
+        $scheme = $parts['scheme'] ?? null;
+        $host = $parts['host'] ?? null;
+        if (!is_array($parts) || !is_string($scheme) || !is_string($host)
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
             throw new ConfigurationException('DPoP htu must be an absolute HTTP URI without credentials or fragment.');
         }
-        $scheme = strtolower($parts['scheme']);
+        $scheme = strtolower($scheme);
         if (!in_array($scheme, ['http', 'https'], true)) {
             throw new ConfigurationException('DPoP htu scheme is unsupported.');
         }
         $port = $parts['port'] ?? null;
-        $authority = strtolower($parts['host']);
+        $authority = strtolower($host);
         if (str_contains($authority, ':') && !str_starts_with($authority, '[')) {
             $authority = '[' . $authority . ']';
         }

@@ -244,4 +244,8 @@ TYPE-01/COMPAT-04: retain existing authorization revocation on failure, invalid-
 
 TYPE-01/COMPAT-04: retain key validation and input/size rejection; no cryptographic operation changes. Reconcile cumulative latest CI before further counts.
 
+| B08aa | Address non-throws type/control-flow diagnostics at JWT replay, DPoP URI, OAuth temporal, JWKS shape, signed URL shape and cache TTL boundaries | Submitted; CI pending |
+
+TYPE-01/SEC: pass the already validated non-null JWT policy into private replay checks, use explicitly validated URI components, preserve optional nbf semantics and strict zero/false cache handling. No policy loosening; signed URL and JWKS doc shapes reflect actual accepted input. Keep all existing security regressions active.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

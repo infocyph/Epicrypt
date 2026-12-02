@@ -133,7 +133,7 @@ final readonly class SymmetricJwt
             return JwtVerificationResult::failure($validation);
         }
 
-        if (!$this->passesReplayPolicy($validation['issuer'], $validation['jwt_id'], $validation['expires_at'])) {
+        if (!$this->passesReplayPolicy($this->policy, $validation['issuer'], $validation['jwt_id'], $validation['expires_at'])) {
             return JwtVerificationResult::failure(JwtFailureReason::REPLAYED);
         }
 
@@ -158,17 +158,17 @@ final readonly class SymmetricJwt
         };
     }
 
-    private function passesReplayPolicy(string $issuer, string $jwtId, int $expiresAt): bool
+    private function passesReplayPolicy(JwtPolicy $policy, string $issuer, string $jwtId, int $expiresAt): bool
     {
-        return match ($this->policy?->replayMode) {
-            null, JwtReplayMode::NONE => true,
+        return match ($policy->replayMode) {
+            JwtReplayMode::NONE => true,
             JwtReplayMode::DENYLIST => $this->replayStore?->isRevoked($issuer, $jwtId, $expiresAt) === false,
             JwtReplayMode::SINGLE_USE => $this->replayStore?->consume(
                 $issuer,
                 $jwtId,
-                $expiresAt > PHP_INT_MAX - $this->policy->leewaySeconds
+                $expiresAt > PHP_INT_MAX - $policy->leewaySeconds
                     ? PHP_INT_MAX
-                    : $expiresAt + $this->policy->leewaySeconds,
+                    : $expiresAt + $policy->leewaySeconds,
             ) === true,
         };
     }

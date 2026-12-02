@@ -124,11 +124,11 @@ final readonly class RemoteJoseResource
     private function cachePolicy(string $cacheControl): array
     {
         $maxAge = preg_match('/(?:^|,)\s*max-age\s*=\s*(\d+)/i', $cacheControl, $matches) === 1
-            ? (filter_var($matches[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) ?: 0)
+            ? filter_var($matches[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]])
             : null;
 
         return [
-            'maxAge' => $maxAge,
+            'maxAge' => $maxAge === false ? 0 : $maxAge,
             'noStore' => preg_match('/(?:^|,)\s*no-store(?:\s*(?:,|$))/i', $cacheControl) === 1,
             'noCache' => preg_match('/(?:^|,)\s*no-cache(?:\s*(?:,|$))/i', $cacheControl) === 1,
         ];

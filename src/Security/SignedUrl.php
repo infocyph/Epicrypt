@@ -346,7 +346,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @return array{array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed}, QueryMap}|null
+     * @return array{array{scheme?: string, host?: string, port?: int, path?: string, user?: string, pass?: string, query?: string}, QueryMap}|null
      */
     private function parseUrlWithQuery(string $url): ?array
     {
@@ -373,7 +373,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @return array{array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed}, QueryMap}
+     * @return array{array{scheme?: string, host?: string, port?: int, path?: string, user?: string, pass?: string, query?: string}, QueryMap}
      * @throws ConfigurationException
      */
     private function parseUrlWithQueryOrFail(string $url): array

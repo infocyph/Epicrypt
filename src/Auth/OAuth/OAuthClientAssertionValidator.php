@@ -183,7 +183,7 @@ final readonly class OAuthClientAssertionValidator
         if ($issuedAt < 1
             || $expiresAt <= $issuedAt
             || ($expiresAt - $issuedAt) > $this->maximumLifetimeSeconds
-            || (is_int($notBefore) && $notBefore >= $expiresAt)) {
+            || ($notBefore !== null && $notBefore >= $expiresAt)) {
             return OAuthClientAssertionStatus::INVALID_CLAIMS;
         }
 
@@ -191,7 +191,7 @@ final readonly class OAuthClientAssertionValidator
         if ($issuedAt > ($now + $this->maximumFutureIssuedAtSeconds)) {
             return OAuthClientAssertionStatus::NOT_YET_VALID;
         }
-        if (is_int($notBefore) && $now < ($notBefore - $this->leewaySeconds)) {
+        if ($notBefore !== null && $now < ($notBefore - $this->leewaySeconds)) {
             return OAuthClientAssertionStatus::NOT_YET_VALID;
         }
         if ($now >= ($expiresAt + $this->leewaySeconds)) {

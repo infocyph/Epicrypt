@@ -261,7 +261,7 @@ final class Jwks
     }
 
     /**
-     * @param array{keys?: mixed} $jwks
+     * @param array<string, mixed> $jwks
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
