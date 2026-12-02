@@ -23,6 +23,7 @@ final readonly class Jws
 
     private JwsSignature $signature;
 
+    /** @throws ConfigurationException */
     private function __construct(
         private string $mode,
         #[\SensitiveParameter]
@@ -36,6 +37,7 @@ final readonly class Jws
         $this->signature = new JwsSignature($key, $this->algorithm, $this->mode === self::SIGNER, $passphrase);
     }
 
+    /** @throws ConfigurationException */
     public static function signer(
         #[\SensitiveParameter]
         string $privateOrSharedKey,
@@ -47,7 +49,12 @@ final readonly class Jws
         return new self(self::SIGNER, $privateOrSharedKey, $algorithm, $keyId, $passphrase);
     }
 
-    /** @param list<self> $signers */
+    /**
+     * @param list<self> $signers
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     public static function signGeneral(
         #[\SensitiveParameter]
         string $payload,
@@ -76,6 +83,7 @@ final readonly class Jws
         return $encoded;
     }
 
+    /** @throws ConfigurationException */
     public static function verifier(
         #[\SensitiveParameter]
         string $publicOrSharedKey,
@@ -132,6 +140,8 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
      */
     public function signCompact(
         #[\SensitiveParameter]
@@ -154,6 +164,9 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
      */
     public function signFlattened(
         #[\SensitiveParameter]
@@ -183,6 +196,7 @@ final readonly class Jws
         return $encoded;
     }
 
+    /** @throws ConfigurationException */
     public function verifyCompact(
         #[\SensitiveParameter]
         string $jws,
@@ -201,6 +215,7 @@ final readonly class Jws
         return $this->verifyParts($parts[0], $parts[1], $parts[2], [], $detachedPayload);
     }
 
+    /** @throws ConfigurationException */
     public function verifyFlattened(
         #[\SensitiveParameter]
         string $jws,
@@ -239,7 +254,10 @@ final readonly class Jws
         return $protectedHeaders;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     private function decodeDocument(#[\SensitiveParameter] string $jws): array
     {
         return JwtToken::decodeJsonObject(
@@ -254,6 +272,7 @@ final readonly class Jws
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function normalizedProtectedHeaders(
         array $protectedHeaders,
@@ -303,6 +322,9 @@ final readonly class Jws
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
      * @return array{string, string, string}
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
      */
     private function signParts(
         #[\SensitiveParameter]

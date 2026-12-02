@@ -14,6 +14,7 @@ final class OpaqueToken
 
     public const int MINIMUM_LENGTH = 43;
 
+    /** @throws ConfigurationException */
     public function hash(#[\SensitiveParameter] string $token): string
     {
         self::assertToken($token);
@@ -21,6 +22,7 @@ final class OpaqueToken
         return sodium_bin2hex(sodium_crypto_generichash($token));
     }
 
+    /** @throws ConfigurationException */
     public function issue(int $length = self::DEFAULT_LENGTH): string
     {
         if ($length < self::MINIMUM_LENGTH || $length > self::MAXIMUM_LENGTH) {
@@ -36,6 +38,7 @@ final class OpaqueToken
         return substr($encoded, 0, $length);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $digest): bool
     {
         if (!self::isToken($token) || preg_match('/\A[a-f0-9]{64}\z/D', $digest) !== 1) {
@@ -45,6 +48,7 @@ final class OpaqueToken
         return hash_equals($digest, $this->hash($token));
     }
 
+    /** @throws ConfigurationException */
     private static function assertToken(#[\SensitiveParameter] string $token): void
     {
         if (!self::isToken($token)) {

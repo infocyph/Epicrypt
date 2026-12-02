@@ -156,7 +156,12 @@ final readonly class Jwe
         return $signed;
     }
 
-    /** @param array<string, mixed> $protectedHeaders */
+    /**
+     * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
+     */
     public function encryptCompact(#[\SensitiveParameter] string $plaintext, array $protectedHeaders = []): string
     {
         $this->assertPlaintextSize($plaintext);
@@ -176,7 +181,12 @@ final readonly class Jwe
         return $serialized;
     }
 
-    /** @param array<string, mixed> $protectedHeaders */
+    /**
+     * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
+     */
     public function encryptFlattened(#[\SensitiveParameter] string $plaintext, array $protectedHeaders = []): string
     {
         $this->assertPlaintextSize($plaintext);
@@ -202,6 +212,8 @@ final readonly class Jwe
      * @param list<mixed> $recipients
      * @param array<string, mixed> $protectedHeaders
      * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
      */
     public function encryptGeneral(
         #[\SensitiveParameter]
@@ -259,7 +271,11 @@ final readonly class Jwe
         }
     }
 
-    /** @throws InvalidTokenException */
+    /**
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     public function encryptNested(#[\SensitiveParameter] string $signedJwt): string
     {
         JosePolicy::assertInputSize($signedJwt, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Nested JWT input JWS');
@@ -270,12 +286,16 @@ final readonly class Jwe
         return $this->encryptCompact($signedJwt, ['cty' => 'JWT']);
     }
 
+    /** @throws ConfigurationException */
     private function assertPlaintextSize(#[\SensitiveParameter] string $plaintext): void
     {
         JosePolicy::assertMaximumConfiguredSize($plaintext, JosePolicy::MAX_JWE_PLAINTEXT_BYTES, 'JWE plaintext');
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     private function decodeDocument(#[\SensitiveParameter] string $token): array
     {
         return JwtToken::decodeJsonObject(
@@ -286,6 +306,7 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     private function decodeEncryptedKey(string $encoded): string
     {
         return $encoded === '' ? '' : $this->decodeSegment($encoded, 'encrypted key');
@@ -319,7 +340,11 @@ final readonly class Jwe
         }
     }
 
-    /** @param array<mixed, mixed> $document */
+    /**
+     * @param array<mixed, mixed> $document
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     private function encodeDocument(array $document): string
     {
         $normalized = [];
@@ -335,7 +360,11 @@ final readonly class Jwe
         return $encoded;
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     private function encodeProtectedHeader(array $header): string
     {
         JosePolicy::assertConfiguredMemberCount($header, JosePolicy::MAX_HEADER_MEMBERS, 'JWE protected header');

@@ -248,4 +248,8 @@ TYPE-01/COMPAT-04: retain key validation and input/size rejection; no cryptograp
 
 TYPE-01/SEC: pass the already validated non-null JWT policy into private replay checks, use explicitly validated URI components, preserve optional nbf semantics and strict zero/false cache handling. No policy loosening; signed URL and JWKS doc shapes reflect actual accepted input. Keep all existing security regressions active.
 
+| B08ab | JWE/JWS serialization and signing, symmetric JWT, DPoP and opaque token failure contracts; preserve mode checks, bounded parsing and signature handling | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: differentiate configuration, malformed token, signature encoding and JSON failures. Caller propagation will be reconciled with cumulative CI results; no suppression or executable change.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

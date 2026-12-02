@@ -19,6 +19,7 @@ final readonly class SymmetricJwt
 
     private const string VERIFIER = 'verifier';
 
+    /** @throws ConfigurationException */
     private function __construct(
         private string $mode,
         #[\SensitiveParameter]
@@ -54,6 +55,7 @@ final readonly class SymmetricJwt
         return Base64Url::encode(self::generateBinaryKey($algorithm));
     }
 
+    /** @throws ConfigurationException */
     public static function issuer(
         #[\SensitiveParameter]
         string $key,
@@ -65,6 +67,7 @@ final readonly class SymmetricJwt
         return new self(self::ISSUER, $key, $algorithm, $type, $keyId, null, null, $clock);
     }
 
+    /** @throws ConfigurationException */
     public static function verifier(
         #[\SensitiveParameter]
         string|KeyRing $key,
@@ -76,6 +79,10 @@ final readonly class SymmetricJwt
         return new self(self::VERIFIER, $key, $algorithm, $policy->expectedType, null, $policy, $replayStore, $clock);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     public function issue(JwtClaims $claims): string
     {
         if ($this->mode !== self::ISSUER || !is_string($this->key)) {
@@ -93,11 +100,13 @@ final readonly class SymmetricJwt
         return $input . '.' . Base64Url::encode($signature);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token): bool
     {
         return $this->verifyResult($token)->valid;
     }
 
+    /** @throws ConfigurationException */
     public function verifyResult(#[\SensitiveParameter] string $token): JwtVerificationResult
     {
         if ($this->mode !== self::VERIFIER || $this->policy === null) {
@@ -140,6 +149,7 @@ final readonly class SymmetricJwt
         return JwtVerificationResult::success($claims, $header, $matchedKeyId);
     }
 
+    /** @throws ConfigurationException */
     private static function assertKeySize(#[\SensitiveParameter] string $key, SymmetricJwtAlgorithm $algorithm): void
     {
         $minimum = self::minimumKeyBytes($algorithm);

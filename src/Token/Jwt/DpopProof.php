@@ -26,6 +26,8 @@ final readonly class DpopProof
     /**
      * @param array<string, mixed> $publicJwk
      * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      */
     public function issue(
         string $method,
@@ -67,6 +69,8 @@ final readonly class DpopProof
      * @param array<string, mixed> $accessTokenClaims
      * @param array<string, mixed> $publicJwk
      * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     public function validateAccessTokenBinding(array $accessTokenClaims, array $publicJwk): void
     {
@@ -81,6 +85,8 @@ final readonly class DpopProof
      * @return array<string, mixed>
      * @throws InvalidTokenException
      * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     public function verify(
         #[\SensitiveParameter]
@@ -112,6 +118,8 @@ final readonly class DpopProof
      * @return array{claims: array<string, mixed>, publicJwk: array<string, mixed>, keyThumbprint: string}
      * @throws InvalidTokenException
      * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     public function verifyResult(
         #[\SensitiveParameter]
@@ -267,6 +275,7 @@ final readonly class DpopProof
     /**
      * @return array{array<string, mixed>, array<string, mixed>}
      * @throws InvalidTokenException
+     * @throws ConfigurationException
      */
     private function parse(#[\SensitiveParameter] string $proof): array
     {

@@ -17,6 +17,7 @@ use phpseclib4\Crypt\RSA\PublicKey as RsaPublicKey;
 /** @internal */
 final readonly class JwsSignature
 {
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string $key,
@@ -28,7 +29,10 @@ final readonly class JwsSignature
         $this->validateKey();
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     */
     public function sign(#[\SensitiveParameter] string $input): string
     {
         if (!$this->signing) {
@@ -57,7 +61,10 @@ final readonly class JwsSignature
         return $length === null ? $signature : new EcdsaSignatureConverter()->fromAsn1($signature, $length);
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     */
     public function verify(#[\SensitiveParameter] string $input, string $signature): bool
     {
         if ($this->signing) {
@@ -134,7 +141,10 @@ final readonly class JwsSignature
             ->withSaltLength(strlen(hash($hash, '', true)));
     }
 
-    /** @return non-empty-string */
+    /**
+     * @return non-empty-string
+     * @throws ConfigurationException
+     */
     private function nonEmptyKey(): string
     {
         return $this->key !== '' ? $this->key : throw new ConfigurationException('JWS key must not be empty.');
