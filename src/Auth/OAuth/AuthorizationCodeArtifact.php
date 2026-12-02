@@ -83,6 +83,7 @@ final readonly class AuthorizationCodeArtifact
      * @throws ConfigurationException
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function issue(
         string $authorizationId,

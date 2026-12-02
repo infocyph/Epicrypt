@@ -41,6 +41,7 @@ final readonly class RefreshTokenManager
      * @throws ConfigurationException
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function issue(
         RefreshTokenGrant $grant,
@@ -97,6 +98,7 @@ final readonly class RefreshTokenManager
      * @throws ConfigurationException
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function rotate(
         #[\SensitiveParameter]
@@ -139,6 +141,7 @@ final readonly class RefreshTokenManager
      * @throws ConfigurationException
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function rotateForCurrent(
         RefreshTokenRecord $current,

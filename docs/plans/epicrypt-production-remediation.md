@@ -336,4 +336,8 @@ TYPE-01/SEC: preserve JSON_THROW_ON_ERROR, depth limits, and exception wrapping 
 
 Verified [46856944494](https://github.com/infocyph/Epicrypt/actions/runs/46856944494) at 500b472: Psalm 46 (207 previously), PHPStan 19, QA Pint reports three files. Document actual string output after native successful export/sign (no unsafe casts); keep explicit native boolean and non-empty checks. JSON encoder returns its native result, preserves JSON_THROW_ON_ERROR and positive depth contract. All existing runtime checks remain active.
 
+| B08ax | Reconcile residual caller exceptions from 46856944494 and immediate forwarding boundaries | Submitted; CI pending |
+
+TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Includes JOSE setup, OAuth artifact issuance/rotation, PSR-16 test doubles and independent interop fixture callers. Verify both analyzers again on cumulative head.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

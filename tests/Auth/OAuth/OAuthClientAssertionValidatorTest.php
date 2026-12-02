@@ -66,6 +66,7 @@ function oauthAssertionFixture(): array
  * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
  * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
  */
 function oauthSignedAssertion(string $privateKey, string $audience, int $now, array $overrides = [], bool $withKid = true, array $headers = []): string
 {

@@ -77,6 +77,7 @@ function remoteJwksCache(): CacheInterface
         /**
          * @param iterable<mixed, mixed> $values
          * @throws \InvalidArgumentException
+         * @throws \Psr\SimpleCache\InvalidArgumentException
          */
         #[\Override]
         public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
@@ -542,6 +543,9 @@ function remoteJwksStrictCache(): CacheInterface
             }
         }
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function get(string $key, mixed $default = null): mixed
         {
@@ -550,6 +554,9 @@ function remoteJwksStrictCache(): CacheInterface
             return $this->values[$key] ?? $default;
         }
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
         {
@@ -560,6 +567,9 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function delete(string $key): bool
         {
@@ -588,6 +598,7 @@ function remoteJwksStrictCache(): CacheInterface
         /**
          * @param iterable<mixed, mixed> $values
          * @throws \InvalidArgumentException
+         * @throws \Psr\SimpleCache\InvalidArgumentException
          */
         #[\Override]
         public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
@@ -612,6 +623,9 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function has(string $key): bool
         {

@@ -117,7 +117,10 @@ final readonly class OAuthAccessTokenService
         return $this->keys->issuer;
     }
 
-    /** @throws ConfigurationException */
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function revoke(
         #[\SensitiveParameter]
         string $token,

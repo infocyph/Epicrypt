@@ -17,6 +17,7 @@ final readonly class OpenIdTokenResponseExtension implements OAuthAuthorizationC
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[\Override]
     public function parameters(

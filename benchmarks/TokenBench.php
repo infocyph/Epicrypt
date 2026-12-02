@@ -72,6 +72,7 @@ final class TokenBench
      * @throws \JsonException
      * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function setUp(): void
     {

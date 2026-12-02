@@ -131,6 +131,7 @@ try {
             /**
              * @param iterable<mixed, mixed> $values
              * @throws \InvalidArgumentException
+             * @throws \Psr\SimpleCache\InvalidArgumentException
              */
             #[\Override]
             public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool

@@ -43,6 +43,11 @@ final class JoseBench
 
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function setUp(): void
     {
@@ -67,6 +72,7 @@ final class JoseBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jweAlgorithms')]
@@ -80,6 +86,7 @@ final class JoseBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jwsAlgorithms')]
@@ -120,6 +127,7 @@ final class JoseBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function prepareJwe(): void
     {
@@ -138,6 +146,7 @@ final class JoseBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function prepareJweAlgorithm(JweKeyManagementAlgorithm $algorithm, string $encryptKey, string $decryptKey): void
     {
@@ -151,6 +160,7 @@ final class JoseBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function prepareJws(): void
     {
@@ -185,6 +195,7 @@ final class JoseBench
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function prepareJwsAlgorithm(
         SymmetricJwtAlgorithm|AsymmetricJwtAlgorithm $algorithm,

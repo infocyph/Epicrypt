@@ -63,6 +63,7 @@ function generateEcPair(OpenSslCurveName $curve): array
  * @throws \JsonException
  * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
  * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
  */
 function produceFixtures(): array
 {

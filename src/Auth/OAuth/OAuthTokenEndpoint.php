@@ -34,6 +34,8 @@ final readonly class OAuthTokenEndpoint
     /**
      * @throws ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function authorizationCode(
         string $clientId,
@@ -145,6 +147,8 @@ final readonly class OAuthTokenEndpoint
      * @param null|array<array-key, mixed> $requestedScopes
      * @throws ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function refreshToken(
         string $clientId,
@@ -233,6 +237,8 @@ final readonly class OAuthTokenEndpoint
     /**
      * @throws ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function issueRefreshToken(
         OAuthClient $client,
@@ -403,6 +409,8 @@ final readonly class OAuthTokenEndpoint
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function verifyRefreshGrant(
         #[\SensitiveParameter]
