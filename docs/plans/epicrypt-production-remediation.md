@@ -411,4 +411,6 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 | B02f | Classify approved redirect and TLS identity denial before stale fallback; independent run 46865684828 proved pinned IPv4 and redirect reached only approved listener, redirect fixture needed explicit empty body framing | Submitted; exact-head CI pending |
 
+| B05c | Reconcile runtime dependency documentation and record prior lowest/stable PHP verification; run 46860776668 jobs 143389445254 and 143389445266 installed Runwire 4.0.1 Pathwise 4.3 phpseclib 4.0.4 Nyholm 1.8.3 mock-client 1.6.1 PSR clock 1.0.0 HTTP client 1.0.3 factory 1.1.0 cache 3.0.0; current optional curl matrix pending | Submitted; exact-head CI pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

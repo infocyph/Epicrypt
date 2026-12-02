@@ -31,7 +31,7 @@ Approved-peer transport boundary
 --------------------------------
 
 A generic PSR-18 client cannot prove which numeric peer receives a request.
-Epicrypt requires a host-supplied ``RemoteJoseTransportInterface``, and rejects
+Epicrypt requires an implementation of ``RemoteJoseTransportInterface`` (host-supplied or the optional ``CurlRemoteJoseTransport``), and rejects
 a plain PSR-18 client during construction. The adapter receives the unchanged
 PSR-7 request, the exact non-empty validated numeric peer set and any borrowed
 cancellation context.

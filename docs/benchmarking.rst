@@ -223,7 +223,7 @@ For a sustained persistent-process check, set
 The smoke also checks 20,000 discarded bindings within one live coroutine task
 against the existing 2 MiB heap-growth budget.
 
-Persistent Runwire host acceptance also runs in CI on PHP 8.4 and 8.5:
+Persistent Runwire host acceptance also runs in CI on PHP 8.4, 8.5 and 8.6:
 ``tests/Smoke/persistent-runwire-host.php`` validates 2,000 long-lived
 request operations per process after warmup, alternating isolated tenants,
 cancelled sibling requests, closed request reuse, heap-growth bounds, and a
