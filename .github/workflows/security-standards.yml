@@ -238,10 +238,10 @@ jobs:
           fail-fast: true
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.13.0"
+          node-version: "26.14.0"
           cache: npm
       - name: Install the pinned npm release
-        run: npm install --global npm@12.2.1 --ignore-scripts
+        run: npm install --global npm@12.2.3 --ignore-scripts
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
       - name: Install and audit the independent JOSE implementation
@@ -273,10 +273,10 @@ jobs:
           fail-fast: true
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.13.0"
+          node-version: "26.14.0"
           cache: npm
       - name: Install the pinned npm release
-        run: npm install --global npm@12.2.1 --ignore-scripts
+        run: npm install --global npm@12.2.3 --ignore-scripts
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
       - name: Install and audit the independent JOSE implementation

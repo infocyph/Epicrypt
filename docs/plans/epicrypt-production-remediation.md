@@ -68,6 +68,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 | Batch | Commit / CI evidence | State |
 | --- | --- | --- |
 | B00 | Initial plan commit; baseline run 46226037538 | Planning complete |
-| B05a | Composer and documentation dependency refresh; Runwire 4.0.1, Pathwise 4.3, phpseclib 4.0.4, Nyholm 1.8.3, PSR HTTP client 1.0.3; Sphinx 9.2, book theme 1.4, PHP domain 0.15.3, design 0.8 | Changes submitted; CI pending; npm JOSE lockfile refresh and verification remain open |
+| B05a | Composer and documentation dependency refresh; Runwire 4.0.1, Pathwise 4.3, phpseclib 4.0.4, Nyholm 1.8.3, PSR HTTP client 1.0.3; Sphinx 9.2, book theme 1.4, PHP domain 0.15.3, design 0.8 | Changes submitted; CI pending; verification remains open |
+| B05b | JOSE 6.2.19, npm 12.2.3, Node 26.14.0, matching lockfile and workflow tooling; npm integrity corroborated by three public lockfiles, registry verification via npm ci pending | Changes submitted; CI pending |
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
