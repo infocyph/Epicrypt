@@ -81,7 +81,7 @@ final readonly class RemoteJoseResource
      */
     private static function validatePeers(array $addresses): array
     {
-        if ($addresses === [] || !array_is_list($addresses)) {
+        if ($addresses === [] || count($addresses) > 64 || !array_is_list($addresses)) {
             throw new RemoteJosePolicyException('Remote JOSE host did not resolve to an allowed address list.');
         }
         foreach ($addresses as $address) {

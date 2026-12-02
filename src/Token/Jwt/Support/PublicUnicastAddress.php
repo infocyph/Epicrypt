@@ -22,6 +22,9 @@ final class PublicUnicastAddress
             }
 
             return ord($packed[0]) !== 0xff
+                && !str_starts_with($packed, "\x00\x64\xff\x9b")
+                && !str_starts_with($packed, "\x20\x02")
+                && !str_starts_with($packed, "\x20\x01\x00\x00")
                 && filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === $address;
         }
 

@@ -372,4 +372,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Verified run 46860776668 on 76cec22: all QA, analysis, benchmark and auth-performance jobs passed; release processor changes BinaryKey, StreamIO and SignedUrlGuard. Match inferred internal contracts without removing native stream validation or key length checks. Add 8.6 to production-only and persistent-host matrices. Fixed-host and AEGIS environment versions retained pending matched-performance review. Four previously deferred gates restored in B11c; their acceptance is not assumed. No thresholds or tool rules changed.
 
+| B01b | Bound approved DNS sets and reject IPv4-concealing transition prefixes | Submitted; CI pending |
+
+- Reviewed Runwire 4.0.1 DialOptions, OutboundAddressPolicy, Http1OutboundClient and dispatcher: public-range checks are insufficient to authorize a previously approved set unless the dialer itself is constrained. Select optional PHP 8.4/libcurl transport using CURLOPT_RESOLVE plus CURLOPT_PREREQFUNCTION (before HTTP request transmission), no independent DNS, redirects or proxies, original TLS identity. See https://www.php.net/manual/en/curl.constants.php and https://curl.se/libcurl/c/CURLOPT_PREREQFUNCTION.html. Do not require curl for core crypto. Add DNS answer count bound and align IPv6 transition rejection with Runwire; positive and independent socket tests still required in B02.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
