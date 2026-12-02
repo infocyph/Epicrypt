@@ -99,4 +99,6 @@ Latest observed run on 83dbfa3: all six QA jobs failed at Pint (three files), al
 
 | B07a | Reduce remote JWKS load cognitive complexity without relaxing policy rejection; explicitly validate untrusted resolver output, including non-string values; harden dependency boundary test input types; share concrete mutable clock fixture instead of returning interface with hidden mutable properties | Submitted; CI pending; no weakening of test assertions |
 
+| B07b | OAuth token lifecycle fixture: replace mixed array with explicit typed shape and guarded successful responses; target 99 PHPStan diagnostics in this file from 83dbfa3 baseline, retain all lifecycle assertions | Submitted; actual analyzer reduction pending |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
