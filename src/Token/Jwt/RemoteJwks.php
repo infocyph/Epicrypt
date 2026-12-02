@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
+use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
@@ -25,13 +27,16 @@ final readonly class RemoteJwks
     private RemoteJoseResource $resource;
 
     public function __construct(
-        ClientInterface $client,
+        ClientInterface|RemoteJoseTransportInterface $client,
         RequestFactoryInterface $requestFactory,
         private RemoteJwksConfiguration $configuration,
         private ?CacheInterface $cache = null,
         private ClockInterface $clock = new SystemClock(),
         ?RemoteJoseHostResolverInterface $hostResolver = null,
     ) {
+        if (!$client instanceof RemoteJoseTransportInterface) {
+            throw new RemoteJosePolicyException('Remote JWKS requires an approved-peer transport.');
+        }
         $this->resource = new RemoteJoseResource(
             $client,
             $requestFactory,
@@ -52,7 +57,7 @@ final readonly class RemoteJwks
             $configuration->allowHttp,
             $hosts,
         ];
-        $this->cacheKey = hash('sha256', "epicrypt\0jwks\0v2\0" . json_encode($identity, JSON_THROW_ON_ERROR));
+        $this->cacheKey = hash('sha256', "epicrypt\0jwks\0v3\0" . json_encode($identity, JSON_THROW_ON_ERROR));
     }
 
     /** @return array{keys: list<array<string, mixed>>} */
@@ -75,7 +80,7 @@ final readonly class RemoteJwks
             [$jwks, $cachePolicy] = $this->fetch($context);
         } catch (Throwable $exception) {
             $context?->assertActive();
-            if ($exception instanceof CancelledException) {
+            if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException) {
                 throw $exception;
             }
             if ($cached !== null && $cached['staleUntil'] > $this->currentTimestamp($context)) {
@@ -140,10 +145,14 @@ final readonly class RemoteJwks
         if ($uri === null) {
             [$metadata] = $this->resource->fetch($this->configuration->discoveryUri(), context: $context);
             if (($metadata['issuer'] ?? null) !== $this->configuration->issuer || !is_string($metadata['jwks_uri'] ?? null)) {
-                throw new KeyResolutionException('OpenID discovery metadata does not match the configured issuer.');
+                throw new RemoteJosePolicyException('OpenID discovery metadata does not match the configured issuer.');
             }
             $uri = $metadata['jwks_uri'];
-            $this->configuration->validateJwksUrl($uri);
+            try {
+                $this->configuration->validateJwksUrl($uri);
+            } catch (ConfigurationException $exception) {
+                throw new RemoteJosePolicyException('Discovered JWKS destination is not approved.', 0, $exception);
+            }
         }
         [$document, $cachePolicy] = $this->resource->fetch($uri, jwks: true, context: $context);
         $keys = $this->normalizeKeys($document['keys'] ?? null);

@@ -32,7 +32,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 
 - [x] B00 — recursive inventory, targeted source/feedback/CI triage, create branch and tracker. Full semantic audit is NOT complete.
 - [ ] B01 — IN PROGRESS (historical job verified; contract selected, new controlled reproduction pending) — EPC-001: inspect current transport APIs and all RemoteJwks call sites; reproduce peer-boundary failure and establish secure contract.
-- [ ] B02 — EPC-001: implement approved-peer enforcement, cache/cancellation/redirect policy, integration and independent network regression; document any intentional compatibility change.
+- [ ] B02 — IN PROGRESS (approved-peer contract and mock regressions submitted; real socket adapter and independent regression pending) — EPC-001: implement approved-peer enforcement, cache/cancellation/redirect policy, integration and independent network regression; document any intentional compatibility change.
 - [ ] B03 — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
 - [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
 - [ ] B05 — IN PROGRESS (dependency refresh moved ahead of B01 at maintainer request) — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
@@ -80,5 +80,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 | B05b | JOSE 6.2.19, npm 12.2.3, Node 26.14.0, matching lockfile and workflow tooling; npm integrity corroborated by three public lockfiles, registry verification via npm ci pending | Changes submitted; CI pending |
 
 | B01a | Original lab job verified, Runwire 4.0.1 outbound contracts and Epicrypt call sites inspected | Design selected; independent current-head reproduction pending |
+
+| B02a | Explicit approved-peer transport interface, generic PSR-18 rejection, v3 cache identity, stale policy denial, adapted test/benchmark fixtures and docs | Changes submitted; real transport adapter and independent network evidence still pending; CI pending |
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

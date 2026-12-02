@@ -23,10 +23,35 @@ addresses, and mixed public/non-public answer sets all fail closed.
 A later refresh resolves the host again; a previous public answer is never treated as authority for a future
 request.
 
-The default resolver uses native A and AAAA DNS lookup. Applications with a
-network-aware HTTP stack may inject ``RemoteJoseHostResolverInterface`` so the
-validation resolver can be coupled to the transport's own resolver or pinning
-policy.
+The default resolver uses native A and AAAA DNS lookup. Applications may
+inject ``RemoteJoseHostResolverInterface`` to use their trusted DNS resolver.
+It must return all candidate addresses, not a filtered public subset.
+
+Approved-peer transport boundary
+--------------------------------
+
+A generic PSR-18 client cannot prove which numeric peer receives a request.
+Epicrypt requires a host-supplied ``RemoteJoseTransportInterface``, and rejects
+a plain PSR-18 client during construction. The adapter receives the unchanged
+PSR-7 request, the exact non-empty validated numeric peer set and any borrowed
+cancellation context.
+
+The adapter must:
+
+- select and connect only to a member of that exact set, without independent
+  DNS resolution or a fallback connection to a different address;
+- verify the kernel-reported connected peer before transmitting request data;
+- preserve the original request authority, TLS SNI and certificate hostname
+  validation; do not replace the HTTPS hostname with an IP literal;
+- refuse automatic redirects and proxy paths that cannot enforce this policy;
+- use bounded connect, read and overall timeouts, and propagate cancellation;
+- throw ``RemoteJosePolicyException`` for a destination or identity policy
+  denial, rather than disguising it as an ordinary transport failure.
+
+Implement the adapter against a transport that can actually guarantee these
+conditions. A wrapper that simply forwards to PSR-18 is not a compliant
+adapter. Epicrypt does not own the caller's runtime or HTTP connection.
+A transport may also implement PSR-18 for unrelated application calls.
 
 .. code-block:: php
 
@@ -34,55 +59,16 @@ policy.
 
    declare(strict_types=1);
 
-   use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
    use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
    use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 
-   final readonly class ApplicationJoseResolver implements RemoteJoseHostResolverInterface
-   {
-       public function __construct(private \Closure $resolveWithTransportPolicy) {}
-
-       public function resolve(string $hostname): array
-       {
-           return ($this->resolveWithTransportPolicy)($hostname);
-       }
-   }
-
-   // The host supplies a Closure backed by its configured HTTP transport's
-   // DNS lookup/pinning policy. It must return all candidate A/AAAA addresses
-   // as strings, not a selected public subset.
-   // $resolveWithTransportPolicy is provided by the host.
-
+   // The host supplies a compliant RemoteJoseTransportInterface implementation.
    $remote = new RemoteJwks(
-       $psr18Client,
+       $approvedPeerTransport,
        $psr17RequestFactory,
        new RemoteJwksConfiguration('https://issuer.example'),
        $psr16Cache,
-       hostResolver: new ApplicationJoseResolver($resolveWithTransportPolicy),
    );
-
-PSR-18 transport boundary
--------------------------
-
-PSR-18 does not expose the socket's connected IP address and does not standardize
-automatic redirect behavior. Epicrypt therefore cannot truthfully guarantee
-transport-level DNS pinning through an arbitrary PSR-18 client.
-
-For production deployments:
-
-- disable automatic redirects in the supplied HTTP client; this is a security
-  requirement because PSR-18 does not expose redirect history or the final
-  connected destination to Epicrypt;
-- treat every visible 3xx response as a failure (Epicrypt rejects every
-  non-200 response and tests the standard redirect statuses 301, 302, 303,
-  307 and 308);
-- configure short connect and overall/read timeouts in the HTTP client;
-- when DNS-rebinding resistance must include the connected socket, use a client
-  whose resolver/pinning controls can be coupled to the injected
-  ``RemoteJoseHostResolverInterface``;
-- do not configure a proxy or custom transport that can silently reinterpret the
-  validated destination unless that path enforces equivalent public-address
-  policy.
 
 Response and parser bounds
 --------------------------
@@ -107,8 +93,8 @@ oversized cached values are ignored and refreshed.
 
 A bounded stale value may be used only after an ordinary refresh failure while
 its configured stale window is still active after the failed fetch completes.
-Cancellation from the HTTP client, cache or caller-supplied clock propagates
-instead of returning stale keys. An explicit/forced refresh never
+Cancellation from the HTTP client, cache or caller-supplied clock and
+explicit destination-policy rejection propagate instead of returning stale keys. An explicit/forced refresh never
 falls back to stale data. Unknown ``kid`` resolution performs at most one forced
 refresh.
 

@@ -89,8 +89,9 @@ output streams may contain partial data: the host owns their publication.
 Remote JWKS cancellation from DNS resolution, HTTP, cache or caller-supplied clock operations is propagated and
 is not converted into a stale cached key result. Stale expiry is checked
 after a failed refresh, including time spent waiting for the transport.
-Regular file and PSR-18 network I/O remain synchronous; caller-owned
-HTTP transports must still set suitable timeouts and enforce DNS pinning.
+Regular file and remote JOSE I/O remain synchronous at the Epicrypt boundary;
+caller-owned approved-peer transports must enforce the transport contract and
+bounded timeouts, and propagate borrowed cancellation.
 
 Runwire ^4.0.1 is the tested optional integration baseline. The package does
 not impose a Composer conflict on applications using other Runwire versions;

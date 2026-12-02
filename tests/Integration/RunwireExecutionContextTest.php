@@ -14,7 +14,8 @@ use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Psr\Clock\ClockInterface;
-use Psr\Http\Client\ClientInterface;
+use Infocyph\Epicrypt\Token\Jwt\RemoteJoseTransportInterface;
+use Infocyph\Epicrypt\Tests\Support\RemoteJoseMockTransport;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\SimpleCache\CacheInterface;
@@ -135,12 +136,14 @@ it('does not return stale JWKS when host cancellation occurs during HTTP refresh
     $runtime = RuntimeContext::standalone();
     $request = RequestContext::create($runtime);
     $context = new RunwireExecutionContext($runtime, $request);
-    $client = new class($request) implements ClientInterface {
+    $client = new class($request) implements RemoteJoseTransportInterface {
         public function __construct(private RequestContext $request) {}
 
-        public function sendRequest(RequestInterface $request): ResponseInterface
+        /** @param non-empty-list<string> $approvedPeers */
+        #[\Override]
+        public function sendRequestToApprovedPeers(RequestInterface $request, array $approvedPeers, ?RunwireExecutionContext $context = null): ResponseInterface
         {
-            unset($request);
+            unset($request, $approvedPeers, $context);
             $this->request->cancel(CancellationReason::HOST_CANCELLED);
 
             return new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}');
@@ -438,7 +441,7 @@ it('preserves borrowed cancellation from every JWKS cache operation', function (
         $cancelled->cancellation->throwIfCancelled();
         throw new RuntimeException('Cancellation was not raised.');
     });
-    $client = new \Http\Mock\Client(new Psr17Factory());
+    $client = new RemoteJoseMockTransport(new Psr17Factory());
     $client->addResponse(new Response(200, [
         'Content-Type' => 'application/jwk-set+json',
         'Cache-Control' => $operation === 'delete' ? 'no-store' : 'max-age=60',
@@ -479,8 +482,8 @@ it('preserves cancellation during clock reads before returning cached JWKS', fun
         'freshUntil' => $fresh ? 1100 : 999,
         'staleUntil' => 1200,
     ]);
-    $client = $this->createMock(ClientInterface::class);
-    $client->expects($fresh ? $this->never() : $this->once())->method('sendRequest')
+    $client = $this->createMock(RemoteJoseTransportInterface::class);
+    $client->expects($fresh ? $this->never() : $this->once())->method('sendRequestToApprovedPeers')
         ->willThrowException(new RuntimeException('Unavailable JWKS endpoint.'));
     $resolver = new class implements RemoteJoseHostResolverInterface {
         public function resolve(string $hostname): array
@@ -543,8 +546,8 @@ it('preserves cancellation raised by a JOSE host resolver before stale fallback'
         'freshUntil' => 999,
         'staleUntil' => 1200,
     ]);
-    $client = $this->createMock(ClientInterface::class);
-    $client->expects($this->never())->method('sendRequest');
+    $client = $this->createMock(RemoteJoseTransportInterface::class);
+    $client->expects($this->never())->method('sendRequestToApprovedPeers');
     $clock = new class implements ClockInterface {
         public function now(): DateTimeImmutable
         {

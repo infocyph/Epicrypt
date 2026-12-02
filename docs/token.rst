@@ -346,9 +346,9 @@ Resolve remote JWKS with safe rollover
 --------------------------------------
 
 The destination comes from trusted application configuration, never ``jku`` or
-``x5u`` in a token. Supply any PSR-18 client, PSR-17 request factory, and
-optionally a PSR-16 cache. Configure the client to refuse redirects and use
-bounded connection/read timeouts.
+``x5u`` in a token. Supply an approved-peer transport implementing ``RemoteJoseTransportInterface``,
+a PSR-17 request factory, and optionally a PSR-16 cache. The transport must
+bind the approved numeric destination before sending and preserve TLS identity.
 
 .. code-block:: php
 
@@ -361,7 +361,7 @@ bounded connection/read timeouts.
    use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 
    $keys = new RemoteJwks(
-       $psr18Client,
+       $approvedPeerTransport,
        $psr17RequestFactory,
        new RemoteJwksConfiguration('https://issuer.example'),
        $psr16Cache,
@@ -376,10 +376,11 @@ accepts ``application/jwk-set+json`` and ``application/json``. ``no-store``
 prevents persistence, ``no-cache`` forces revalidation, and ``max-age`` is
 bounded by Epicrypt's configured maximum.
 
-PSR-18 does not define redirect behavior. The supplied client must have
-automatic redirects disabled, must reject redirects as ordinary non-success
-responses, and should enforce DNS/IP policy and short network timeouts. Never
-derive a destination from token ``jku`` or ``x5u`` headers.
+Generic PSR-18 clients without the approved-peer capability are rejected.
+Disable automatic redirects, enforce the exact approved peer set and bounded
+network timeouts, and preserve the original authority. See
+:doc:`remote-jose-security` for the transport contract. Never derive a destination
+from token ``jku`` or ``x5u`` headers.
 
 Encrypt PII and nest a signed JWT
 ---------------------------------

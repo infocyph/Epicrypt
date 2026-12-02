@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace Infocyph\Epicrypt\Token\Jwt\Support;
 
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
+use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Token\Jwt\RemoteJoseTransportInterface;
 use Infocyph\Runwire\Exception\CancelledException;
 use Psr\Http\Client\ClientExceptionInterface;
-use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamInterface;
 use Throwable;
 
-/** @internal Bounded PSR-18 JSON resource boundary. */
+/** @internal Bounded approved-peer JSON resource boundary. */
 final readonly class RemoteJoseResource
 {
     public function __construct(
-        private ClientInterface $client,
+        private RemoteJoseTransportInterface $client,
         private RequestFactoryInterface $requestFactory,
         private int $maximumBytes,
         private int $maximumKeys,
@@ -29,17 +30,20 @@ final readonly class RemoteJoseResource
     public function fetch(string $uri, bool $jwks = false, ?RunwireExecutionContext $context = null): array
     {
         $context?->assertActive();
-        $this->assertPublicTarget($uri);
+        $approvedPeers = $this->approvedPeers($uri);
         $context?->assertActive();
 
         try {
             $request = $this->requestFactory->createRequest('GET', $uri)
                 ->withHeader('Accept', $jwks ? 'application/jwk-set+json, application/json' : 'application/json');
-            $response = $this->client->sendRequest($request);
+            $response = $this->client->sendRequestToApprovedPeers($request, $approvedPeers, $context);
         } catch (ClientExceptionInterface $exception) {
             throw new KeyResolutionException('Remote JOSE request failed.', 0, $exception);
         }
         $context?->assertActive();
+        if ($response->getStatusCode() >= 300 && $response->getStatusCode() < 400) {
+            throw new RemoteJosePolicyException('Remote JOSE redirects are not permitted.');
+        }
         if ($response->getStatusCode() !== 200) {
             throw new KeyResolutionException(sprintf('Remote JOSE endpoint returned HTTP %d.', $response->getStatusCode()));
         }
@@ -62,11 +66,12 @@ final readonly class RemoteJoseResource
         ];
     }
 
-    private function assertPublicTarget(string $uri): void
+    /** @return non-empty-list<string> */
+    private function approvedPeers(string $uri): array
     {
         $host = parse_url($uri, PHP_URL_HOST);
         if (!is_string($host) || $host === '') {
-            throw new KeyResolutionException('Remote JOSE target host is invalid.');
+            throw new RemoteJosePolicyException('Remote JOSE target host is invalid.');
         }
         $host = strtolower(trim($host, '[]'));
 
@@ -80,14 +85,16 @@ final readonly class RemoteJoseResource
             throw new KeyResolutionException('Remote JOSE host resolution failed.', 0, $exception);
         }
 
-        if ($addresses === []) {
-            throw new KeyResolutionException('Remote JOSE host did not resolve to an allowed address.');
+        if ($addresses === [] || !array_is_list($addresses)) {
+            throw new RemoteJosePolicyException('Remote JOSE host did not resolve to an allowed address list.');
         }
         foreach ($addresses as $address) {
             if (!PublicUnicastAddress::allows($address)) {
-                throw new KeyResolutionException('Remote JOSE host resolved to a disallowed address.');
+                throw new RemoteJosePolicyException('Remote JOSE host resolved to a disallowed address.');
             }
         }
+
+        return $addresses;
     }
 
     /** @return array{maxAge: int|null, noStore: bool, noCache: bool} */

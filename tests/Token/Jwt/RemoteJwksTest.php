@@ -2,20 +2,21 @@
 
 declare(strict_types=1);
 
-use Http\Mock\Client;
+use Infocyph\Epicrypt\Tests\Support\RemoteJoseMockTransport as Client;
 use Infocyph\Epicrypt\Certificate\Enum\OpenSslRsaBits;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
+use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Token\Jwt\RemoteJoseTransportInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Psr\Clock\ClockInterface;
-use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\SimpleCache\CacheInterface;
 
@@ -121,7 +122,7 @@ function remoteJwksCacheKey(RemoteJwksConfiguration $configuration): string
     $hosts = array_values(array_unique($configuration->allowedJwksHosts));
     sort($hosts, SORT_STRING);
 
-    return hash('sha256', "epicrypt\0jwks\0v2\0" . json_encode([
+    return hash('sha256', "epicrypt\0jwks\0v3\0" . json_encode([
         $configuration->issuer,
         $configuration->jwksUri,
         $configuration->minimumTtl,
@@ -409,8 +410,8 @@ it('checks stale expiry after a slow refresh failure', function (int $finishedAt
     $initial = new RemoteJwks($initialClient, $factory, $configuration, $cache, $clock, remoteJwksResolver());
     expect($initial->load())->toBe(['keys' => []]);
     $clock->timestamp = 1000;
-    $failingClient = $this->createMock(ClientInterface::class);
-    $failingClient->method('sendRequest')->willReturnCallback(static function () use ($clock, $finishedAt): never {
+    $failingClient = $this->createMock(RemoteJoseTransportInterface::class);
+    $failingClient->method('sendRequestToApprovedPeers')->willReturnCallback(static function () use ($clock, $finishedAt): never {
         $clock->timestamp = $finishedAt;
         throw new RuntimeException('Transport failed after waiting.');
     });
@@ -656,4 +657,45 @@ it('fails closed on cache lookup errors without issuing an HTTP request', functi
 
     expect(fn () => $remote->load())->toThrow(KeyResolutionException::class, 'Remote JWKS cache lookup failed.')
         ->and($client->getRequests())->toHaveCount(0);
+});
+
+
+it('rejects a generic PSR-18 client before any dispatch', function () {
+    $factory = new Psr17Factory();
+    $client = new \Http\Mock\Client($factory);
+    $configuration = new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks');
+
+    expect(fn () => new RemoteJwks($client, $factory, $configuration, hostResolver: remoteJwksResolver()))
+        ->toThrow(RemoteJosePolicyException::class)
+        ->and($client->getRequests())->toHaveCount(0);
+});
+
+it('passes the exact approved peer set with the original request authority', function () {
+    $factory = new Psr17Factory();
+    $client = new Client($factory);
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}'));
+    $uri = 'https://issuer.example/jwks';
+    $addresses = ['1.1.1.1', '2606:4700:4700::1111'];
+    $remote = new RemoteJwks($client, $factory, new RemoteJwksConfiguration('https://issuer.example', $uri),
+        hostResolver: remoteJwksResolver(['issuer.example' => $addresses]));
+
+    expect($remote->load())->toBe(['keys' => []])
+        ->and($client->approvedPeerSets)->toBe([$addresses])
+        ->and((string) $client->getRequests()[0]->getUri())->toBe($uri);
+});
+
+it('does not return stale JWKS after destination policy rejection', function () {
+    $factory = new Psr17Factory();
+    $cache = remoteJwksCache();
+    $clock = remoteJwksClock(1000);
+    $client = new Client($factory);
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}'));
+    $configuration = new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks', minimumTtl: 1, maximumTtl: 1, staleTtl: 30);
+    $remote = new RemoteJwks($client, $factory, $configuration, $cache, $clock, remoteJwksResolver());
+    expect($remote->load())->toBe(['keys' => []]);
+    $clock->timestamp = 1002;
+    $denied = new RemoteJwks($client, $factory, $configuration, $cache, $clock, remoteJwksResolver(['issuer.example' => ['10.0.0.1']]));
+
+    expect(fn () => $denied->load())->toThrow(RemoteJosePolicyException::class)
+        ->and($client->getRequests())->toHaveCount(1);
 });

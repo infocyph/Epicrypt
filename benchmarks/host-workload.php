@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Token\Jwt\RemoteJoseTransportInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use Infocyph\Epicrypt\Token\Jwt\SymmetricJwt;
@@ -154,7 +155,23 @@ try {
                 return ['8.8.8.8'];
             }
         };
-        $remote = new RemoteJwks($client, new Psr17Factory(), new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks'), $cache, hostResolver: $resolver);
+        // Historical comparison variants predate the approved-peer contract.
+        $transport = $client;
+        if (interface_exists(RemoteJoseTransportInterface::class)) {
+            $transport = new class($client) implements RemoteJoseTransportInterface {
+                public function __construct(private ClientInterface $fixture) {}
+
+                /** @param non-empty-list<string> $approvedPeers */
+                #[\Override]
+                public function sendRequestToApprovedPeers(RequestInterface $request, array $approvedPeers, ?RunwireExecutionContext $context = null): ResponseInterface
+                {
+                    unset($approvedPeers, $context);
+
+                    return $this->fixture->sendRequest($request);
+                }
+            };
+        }
+        $remote = new RemoteJwks($transport, new Psr17Factory(), new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks'), $cache, hostResolver: $resolver);
         $miss = $remote->resolve('release', AsymmetricJwtAlgorithm::ES256, ...$arguments);
         $hit = $remote->resolve('release', AsymmetricJwtAlgorithm::ES256, ...$arguments);
         $expected = file_get_contents(__DIR__ . '/host-public.pem');
