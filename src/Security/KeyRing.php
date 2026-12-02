@@ -15,6 +15,7 @@ final readonly class KeyRing
 
     /**
      * @param list<KeyRingEntry> $entries
+     * @throws ConfigurationException
      */
     public function __construct(#[\SensitiveParameter] array $entries, private ClockInterface $clock = new SystemClock())
     {
@@ -32,6 +33,7 @@ final readonly class KeyRing
         $this->entries = $indexed;
     }
 
+    /** @throws ConfigurationException */
     public function activeForWrite(KeyPurpose $purpose, string $algorithm, ?string $issuer = null): KeyRingEntry
     {
         $matches = array_values(array_filter(

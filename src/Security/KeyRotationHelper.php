@@ -14,6 +14,8 @@ final class KeyRotationHelper
 {
     /**
      * @param array<string, string>|KeyRing $keySet
+     * @throws KeyResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function resolve(string $kid, #[\SensitiveParameter] array|KeyRing $keySet): string
     {
@@ -43,6 +45,8 @@ final class KeyRotationHelper
 
     /**
      * @param array<string, string>|KeyRing $keySet
+     * @throws KeyResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function sign(string $payload, string $kid, #[\SensitiveParameter] array|KeyRing $keySet): string
     {
@@ -51,6 +55,10 @@ final class KeyRotationHelper
         return Base64Url::encode(hash_hmac(SecurityPolicy::DEFAULT_KEY_ROTATION_HMAC_ALGORITHM, $payload, $key, true));
     }
 
+    /**
+     * @throws KeyResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function signWithKeyRing(string $payload, #[\SensitiveParameter] KeyRing $keyRing): string
     {
         $entry = $keyRing->activeForWrite(
@@ -63,6 +71,9 @@ final class KeyRotationHelper
 
     /**
      * @param array<string, string>|KeyRing $keySet
+     * @throws KeyResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public function verify(
         string $payload,
@@ -76,6 +87,9 @@ final class KeyRotationHelper
 
     /**
      * @param array<string, string>|KeyRing $keySet
+     * @throws KeyResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public function verifyResult(
         string $payload,

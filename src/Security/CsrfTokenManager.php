@@ -14,6 +14,7 @@ final readonly class CsrfTokenManager
 {
     private SignedPayloadCodec $codec;
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         string $secret,
@@ -24,6 +25,11 @@ final readonly class CsrfTokenManager
         $this->codec = new SignedPayloadCodec($secret, clock: $this->clock);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     public function issueToken(string $sessionId): string
     {
         SecurityPolicy::assertIdentifier($sessionId, 'CSRF session ID');

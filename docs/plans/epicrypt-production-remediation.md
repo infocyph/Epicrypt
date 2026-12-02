@@ -214,4 +214,8 @@ Verified [46848823817](https://github.com/infocyph/Epicrypt/actions/runs/4684882
 
 TYPE-01/COMPAT-04: document existing wrapping and decoding failure boundaries; no executable changes.
 
+| B08t | Key candidate and payload encoding, purpose token, key rotation, CSRF and signed URL exception contracts (53 previous direct findings); keep rejection and key eligibility unchanged | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: preserve token, configuration and argument error distinctions. Independent source groups use the last verified 99935da diagnostics; B08s result pending, reconcile latest head before further counts.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

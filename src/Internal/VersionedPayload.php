@@ -13,6 +13,7 @@ final class VersionedPayload
         return implode('.', array_merge([$version], $parts));
     }
 
+    /** @throws \InvalidArgumentException */
     public static function encodeCompact(string $version, string $algorithm, ?string $keyId, string $nonce, string $ciphertext): string
     {
         if ($algorithm === '' || str_contains($algorithm, '.')) {
@@ -32,6 +33,7 @@ final class VersionedPayload
         );
     }
 
+    /** @throws \InvalidArgumentException */
     public static function encodePrimitive(string $version, string $algorithm, string $nonce, string $ciphertext): string
     {
         if ($algorithm === '' || str_contains($algorithm, '.')) {
@@ -94,6 +96,7 @@ final class VersionedPayload
         return array_all($segments, fn($segment) => !($segment === ''));
     }
 
+    /** @throws \InvalidArgumentException */
     private static function normalizeKeyIdForEncoding(?string $keyId): string
     {
         if ($keyId === null) {

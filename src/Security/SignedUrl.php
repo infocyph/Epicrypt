@@ -24,6 +24,7 @@ final readonly class SignedUrl
 
     private const string METHOD_PARAM = 'ep_m';
 
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string|KeyRing $keys,
@@ -57,6 +58,7 @@ final readonly class SignedUrl
 
     /**
      * @param array<string, scalar|null> $parameters
+     * @throws ConfigurationException
      */
     public function generate(string $url, array $parameters = [], ?int $expiresAt = null, ?SignedUrlOptions $options = null): string
     {
@@ -102,11 +104,13 @@ final readonly class SignedUrl
         return $this->buildDisplayBasePath($parts) . '?' . $this->buildQueryString($merged);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $signedUrl, ?SignedUrlOptions $options = null): bool
     {
         return $this->verifyResult($signedUrl, $options)->verified;
     }
 
+    /** @throws ConfigurationException */
     public function verifyResult(#[\SensitiveParameter] string $signedUrl, ?SignedUrlOptions $options = null): SignedUrlVerificationResult
     {
         $options ??= $this->defaultOptions;
@@ -203,7 +207,10 @@ final readonly class SignedUrl
         return true;
     }
 
-    /** @param array<array-key, mixed> $query */
+    /**
+     * @param array<array-key, mixed> $query
+     * @throws ConfigurationException
+     */
     private function assertNoReservedParameters(array $query): void
     {
         foreach ([
@@ -221,6 +228,7 @@ final readonly class SignedUrl
 
     /**
      * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @throws ConfigurationException
      */
     private function assertUrlPolicy(array $parts, SignedUrlOptions $options, bool $throwOnFailure): bool
     {
@@ -366,6 +374,7 @@ final readonly class SignedUrl
 
     /**
      * @return array{array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed}, QueryMap}
+     * @throws ConfigurationException
      */
     private function parseUrlWithQueryOrFail(string $url): array
     {
@@ -446,7 +455,10 @@ final readonly class SignedUrl
         return [$entry->key, $entry->id, $entry->status === KeyStatus::FALLBACK];
     }
 
-    /** @return array{string, ?string} */
+    /**
+     * @return array{string, ?string}
+     * @throws ConfigurationException
+     */
     private function writeKey(): array
     {
         if (is_string($this->keys)) {

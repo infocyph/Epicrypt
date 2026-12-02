@@ -11,6 +11,7 @@ final class SignedUrlOptions
 {
     /**
      * @param array<int, mixed>|null $allowedHosts
+     * @throws ConfigurationException
      */
     public function __construct(
         public ?string $method = null,
@@ -36,6 +37,7 @@ final class SignedUrlOptions
     /**
      * @param array<int, mixed> $hosts
      * @return non-empty-list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeAllowedHosts(array $hosts): array
     {

@@ -12,6 +12,7 @@ use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
  */
 final class BinaryKey
 {
+    /** @throws InvalidKeyException */
     public static function decodeBase64UrlOrBinary(#[\SensitiveParameter] mixed $value, bool $isBinary, string $name = 'Key'): string
     {
         if (!is_string($value) || $value === '') {
@@ -29,6 +30,7 @@ final class BinaryKey
         }
     }
 
+    /** @throws InvalidKeyException */
     public static function fixedLength(#[\SensitiveParameter] mixed $value, bool $isBinary, int $expectedLength, string $name = 'Key'): string
     {
         if ($expectedLength < 1) {

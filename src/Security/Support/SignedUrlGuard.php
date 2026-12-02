@@ -18,6 +18,7 @@ final class SignedUrlGuard
 {
     /**
      * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @throws ConfigurationException
      */
     public static function assertUrlPolicy(array $parts, SignedUrlOptions $options, bool $throwOnFailure): bool
     {
@@ -168,6 +169,7 @@ final class SignedUrlGuard
         return null;
     }
 
+    /** @throws ConfigurationException */
     private static function assertAbsoluteRelativePolicy(bool $isAbsolute, bool $isRelative, SignedUrlOptions $options, bool $throwOnFailure): bool
     {
         if ($isAbsolute && !$options->allowAbsoluteUrls) {
@@ -181,6 +183,7 @@ final class SignedUrlGuard
         return true;
     }
 
+    /** @throws ConfigurationException */
     private static function assertAllowedHostPolicy(string $host, SignedUrlOptions $options, bool $throwOnFailure): bool
     {
         if ($options->allowedHosts !== null && $host !== '' && !in_array($host, $options->allowedHosts, true)) {
@@ -190,6 +193,7 @@ final class SignedUrlGuard
         return true;
     }
 
+    /** @throws ConfigurationException */
     private static function assertBindingPolicy(string $host, string $scheme, bool $isAbsolute, bool $isRelative, SignedUrlOptions $options, bool $throwOnFailure): bool
     {
         if ($isRelative && ($options->bindHost || $options->bindScheme)) {
@@ -263,6 +267,7 @@ final class SignedUrlGuard
         return $version;
     }
 
+    /** @throws ConfigurationException */
     private static function policyFailure(string $message, bool $throwOnFailure): bool
     {
         if ($throwOnFailure) {
