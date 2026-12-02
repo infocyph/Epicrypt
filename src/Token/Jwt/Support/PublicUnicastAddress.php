@@ -35,6 +35,14 @@ final class PublicUnicastAddress
             && (ord($packed[0]) < 224 || ord($packed[0]) > 239);
     }
 
+    /** Reject ambiguous numeric DNS spellings before any resolver or transport call. */
+    public static function allowsHostname(string $host): bool
+    {
+        return strtolower(rtrim($host, '.')) !== 'localhost'
+            && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === $host
+            && preg_match('/(?:^|\.)(?:[0-9]+|0x[0-9a-f]+)\.?\z/Di', $host) === 0;
+    }
+
     /** Return an equivalent packed representation for IPv4 and mapped IPv6 peers. */
     public static function canonical(string $address): ?string
     {

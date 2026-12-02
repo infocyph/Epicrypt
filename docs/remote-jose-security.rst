@@ -9,7 +9,9 @@ Destination policy
 ------------------
 
 ``RemoteJwksConfiguration`` is HTTPS-only by default. URLs containing
-credentials or fragments are rejected. Literal private, loopback, link-local,
+credentials, fragments, control characters, ambiguous numeric DNS spellings,
+zero ports or localhost aliases are rejected. Issuer URLs cannot contain a
+query; explicit JWKS URLs may contain valid query parameters. Literal private, loopback, link-local,
 shared, benchmark, documentation, reserved and multicast IPv4/IPv6
 destinations are rejected. A JWKS host must equal the
 configured issuer host unless the application explicitly lists the DNS hostname

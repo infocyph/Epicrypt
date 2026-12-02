@@ -198,8 +198,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
         if ($host === '' || $port < 1 || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
             throw new RemoteJosePolicyException('Remote JOSE transport requires an absolute HTTP URL without credentials or fragments.');
         }
-        if (!$literal && (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
-            || preg_match('/(?:^|\.)(?:[0-9]+|0x[0-9a-f]+)\.?\z/Di', $host) === 1)) {
+        if (!$literal && !PublicUnicastAddress::allowsHostname($host)) {
             throw new RemoteJosePolicyException('Remote JOSE transport requires an unambiguous DNS hostname or IP literal.');
         }
 
@@ -307,9 +306,7 @@ final readonly class CurlRemoteJoseTransport implements RemoteJoseTransportInter
      */
     private function resolveEntry(string $host, int $port, array $peers): string
     {
-        if (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== $host
-            || preg_match('/(?:^|\\.)(?:[0-9]+|0x[0-9a-f]+)\\.?\\z/Di', $host) === 1
-            || $port < 1 || $port > 65535) {
+        if (!PublicUnicastAddress::allowsHostname($host) || $port < 1 || $port > 65535) {
             throw new RemoteJosePolicyException('Remote JOSE DNS pin is invalid.');
         }
 

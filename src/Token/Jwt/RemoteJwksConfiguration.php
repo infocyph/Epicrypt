@@ -23,8 +23,11 @@ final readonly class RemoteJwksConfiguration
         public array $allowedJwksHosts = [],
     ) {
         $this->validateUrl($issuer);
+        if (str_contains($issuer, '?')) {
+            throw new ConfigurationException('Remote JOSE issuer cannot contain a query.');
+        }
         foreach ($this->allowedJwksHosts as $host) {
-            if ($host === '' || strtolower($host) !== $host || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
+            if (strtolower($host) !== $host || !PublicUnicastAddress::allowsHostname($host)) {
                 throw new ConfigurationException('Remote JWKS allowed hosts must be lowercase DNS hostnames.');
             }
         }
@@ -65,12 +68,14 @@ final readonly class RemoteJwksConfiguration
         $host = $this->normalizedHost($url);
         $validHost = is_string($host)
             && (filter_var($host, FILTER_VALIDATE_IP) !== false
-                || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false);
+                || PublicUnicastAddress::allowsHostname($host));
         if (!is_string($scheme) || !$validHost
+            || preg_match('/[\x00-\x20\x7f]/', $url) !== 0
+            || ($parts['port'] ?? 443) < 1
             || (!$this->allowHttp && strtolower($scheme) !== 'https')
             || ($this->allowHttp && !in_array(strtolower($scheme), ['https', 'http'], true))
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])
-            || $host === 'localhost' || $this->isPrivateIp($host)) {
+            || $this->isPrivateIp($host)) {
             throw new ConfigurationException('Remote JOSE URL is not an allowed absolute HTTPS URL.');
         }
     }

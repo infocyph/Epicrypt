@@ -461,4 +461,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - AuthorizationCode::issue and AuthorizationCodeArtifact::issue now accept an optional absolute expiry ceiling; OAuthAuthorizationCodeIssuer supplies authoritative expiration and refuses a code expired during persistence, revoking authorization via its existing failure path. OAuthAuthorizationCodeConsumer rechecks time after both authority reads and rejects expiration during consumption; atomically consumed codes are not reusable. Two deterministic clock-advancing store tests cover delayed issuance and expiry during consume. Existing API calls remain compatible; no persisted format change. Review of remaining Auth files continues.
 
+| B02l | Unify ambiguous hostname policy and reject malformed issuer and JWKS configuration before DNS | Submitted; hosted verification pending |
+
+- RemoteJwksConfiguration now rejects query-bearing issuer identifiers, zero ports, raw controls/spaces, ambiguous numeric DNS spellings and localhost aliases. Explicit JWKS query parameters remain supported. The same internal DNS-name policy is used for configuration allowlists, cURL destination validation and DNS pin entries; no new public class or permissive fallback. Added six negative URI fixtures and issuer/JWKS query controls. No change to taint scanner policy.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

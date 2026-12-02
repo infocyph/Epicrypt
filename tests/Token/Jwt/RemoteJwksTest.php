@@ -226,6 +226,25 @@ it('enforces same-host or explicitly allowed JWKS destinations', function () {
         ->toThrow(ConfigurationException::class);
 });
 
+it('rejects ambiguous issuer and JWKS destinations before DNS or transport', function (string $uri) {
+    expect(fn () => new RemoteJwksConfiguration($uri))->toThrow(ConfigurationException::class)
+        ->and(fn () => new RemoteJwksConfiguration('https://issuer.example', $uri))->toThrow(ConfigurationException::class);
+})->with([
+    'short numeric host' => ['https://127.1'],
+    'hexadecimal numeric host' => ['https://0x7f000001'],
+    'decimal numeric host' => ['https://2130706433'],
+    'trailing-dot localhost' => ['https://localhost.'],
+    'zero port' => ['https://issuer.example:0'],
+    'control character' => ["https://issuer.example/\nkeys"],
+]);
+
+it('rejects issuer queries but preserves explicit JWKS query strings', function () {
+    expect(fn () => new RemoteJwksConfiguration('https://issuer.example?tenant=1'))->toThrow(ConfigurationException::class)
+        ->and(fn () => new RemoteJwksConfiguration('https://issuer.example?'))->toThrow(ConfigurationException::class)
+        ->and(new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks?tenant=1')->jwksUri)
+        ->toBe('https://issuer.example/jwks?tenant=1');
+});
+
 it('requires approved media types and rejects every visible redirect status', function () {
     $factory = new Psr17Factory();
     foreach ([
