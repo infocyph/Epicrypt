@@ -272,4 +272,8 @@ TYPE-01/COMPAT-04: 22 method-level exception annotations based on latest caller 
 
 TYPE-01/BENCH: 53 precise exception annotations mapped to existing benchmark methods and setup calls from run 46851380942. Attributes, timed operations and benchmark inputs unchanged.
 
+| B08ah | JOSE, password, security and token benchmark exception contracts | Submitted; CI pending |
+
+TYPE-01/BENCH: 43 exception annotations for existing benchmark methods and setup calls from run 46851380942. Benchmark timing, input, and framework attributes retained.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

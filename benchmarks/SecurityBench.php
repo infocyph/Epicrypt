@@ -34,6 +34,9 @@ final class SecurityBench
      */
     private array $state = [];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function __construct()
     {
         $secret = str_repeat('bench-security-secret-', 2);
@@ -45,6 +48,11 @@ final class SecurityBench
         $this->actionToken = new ActionToken($secret, 3600);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     public function setUp(): void
     {
         $this->state['signedUrlValue'] = $this->signedUrl->generate(
@@ -65,6 +73,11 @@ final class SecurityBench
         $this->actionToken->verify($this->state['actionTokenValue'], 'bench-user', 'delete-account');
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchCsrfIssue(): void
     {
@@ -77,6 +90,10 @@ final class SecurityBench
         $this->csrf->verifyToken('session-bench', $this->state['csrfToken']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchEmailVerificationVerify(): void
     {
@@ -99,6 +116,9 @@ final class SecurityBench
         $this->rememberToken->verify($this->state['rememberTokenValue'], 'bench-user', 'device-1');
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchSignedUrlGenerate(): void
     {
@@ -109,6 +129,9 @@ final class SecurityBench
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchSignedUrlVerify(): void
     {

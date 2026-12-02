@@ -19,6 +19,9 @@ final class PasswordBench
     /** @var array<string, string> */
     private array $hashes = [];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     public function setUp(): void
     {
         foreach (PasswordHashAlgorithm::cases() as $algorithm) {
@@ -32,7 +35,10 @@ final class PasswordBench
         }
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('passwordAlgorithms')]
     public function benchPasswordHash(array $params): void

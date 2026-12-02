@@ -52,6 +52,11 @@ final class TokenBench
     /** @var array<string, SymmetricJwt> */
     private array $symmetricVerifiers = [];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function setUp(): void
     {
         $this->claims = JwtClaims::issue('benchmark', 'user', ['api'], 600);
@@ -112,7 +117,12 @@ final class TokenBench
         }
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('asymmetricAlgorithms')]
     public function benchAsymmetricJwtIssue(array $params): void
@@ -120,7 +130,10 @@ final class TokenBench
         $this->asymmetricIssuers[$params['algorithm']]->issue($this->claims);
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('asymmetricAlgorithms')]
     public function benchAsymmetricJwtVerify(array $params): void
@@ -129,6 +142,9 @@ final class TokenBench
         $this->asymmetricVerifiers[$algorithm]->verify($this->asymmetricTokens[$algorithm]);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     #[Bench\BeforeMethods('setUp')]
     public function benchJwksVerificationResolution(): void
     {
@@ -141,7 +157,11 @@ final class TokenBench
         $this->ring->resolveForVerification('active', KeyPurpose::JWT_SIGNING, 'HS512', 'benchmark');
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('symmetricAlgorithms')]
     public function benchSymmetricJwtIssue(array $params): void
@@ -149,7 +169,10 @@ final class TokenBench
         $this->symmetricIssuers[$params['algorithm']]->issue($this->claims);
     }
 
-    /** @param array{algorithm: string} $params */
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('symmetricAlgorithms')]
     public function benchSymmetricJwtVerify(array $params): void
@@ -168,6 +191,9 @@ final class TokenBench
 
     /**
      * @param array{private: string, public: string} $pair
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
      */
     private function prepareAsymmetric(
         AsymmetricJwtAlgorithm $algorithm,
