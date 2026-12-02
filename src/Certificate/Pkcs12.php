@@ -281,6 +281,7 @@ final class Pkcs12
             throw new ConfigurationException('PKCS#12 export failed.');
         }
 
+        /** @var string $encoded Native output on successful PKCS12 export. */
         return $encoded;
     }
 

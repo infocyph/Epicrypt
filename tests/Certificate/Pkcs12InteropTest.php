@@ -77,6 +77,7 @@ it('imports OpenSSL generated PKCS12 containers', function () {
     if ($bundle === '') {
         throw new RuntimeException('Native PKCS12 export did not produce a container.');
     }
+    /** @var string $bundle Native output after successful export. */
     $imported = new Pkcs12()->import($bundle, 'interop-password');
     expect(new CertificateKeyMatcher()->privateKeyMatches($imported['certificate'], $imported['private_key']))
         ->toBeTrue();

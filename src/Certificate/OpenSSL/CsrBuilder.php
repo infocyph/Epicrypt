@@ -41,6 +41,7 @@ final class CsrBuilder
                 throw new ConfigurationException('CSR export failed.');
             }
 
+            /** @var string $csrPem Native output on successful CSR export. */
             return $csrPem;
         } finally {
             if (file_exists($tempConfigPath)) {

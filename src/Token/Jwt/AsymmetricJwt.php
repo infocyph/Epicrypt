@@ -312,6 +312,7 @@ final readonly class AsymmetricJwt
             throw new ConfigurationException('JWT signing failed.');
         }
 
+        /** @var string $signature Native output on successful signing. */
         return $signature;
     }
 

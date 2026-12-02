@@ -32,6 +32,7 @@ it('signs PS256 with a password-protected private key', function () {
     $passphrase = 'phase-c-passphrase';
     $encryptedPrivate = '';
     expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
+    /** @var string $encryptedPrivate Native output after successful export. */
     if ($encryptedPrivate === '') {
         throw new RuntimeException('Unable to export encrypted RSA fixture.');
     }
@@ -55,6 +56,7 @@ it('issues PS256 JWTs with a password-protected private key', function () {
     $passphrase = 'jwt-v4-passphrase';
     $encryptedPrivate = '';
     expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
+    /** @var string $encryptedPrivate Native output after successful export. */
     if ($encryptedPrivate === '') {
         throw new RuntimeException('Unable to export encrypted RSA fixture.');
     }
@@ -93,6 +95,7 @@ it('round trips password-protected RSA private JWK material', function () {
     $passphrase = 'jwk-v4-passphrase';
     $encryptedPrivate = '';
     expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
+    /** @var string $encryptedPrivate Native output after successful export. */
     if ($encryptedPrivate === '') {
         throw new RuntimeException('Unable to export encrypted RSA fixture.');
     }

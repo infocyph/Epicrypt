@@ -33,6 +33,7 @@ final class OpenSslCertificateSigner
             throw new ConfigurationException($exportErrorMessage);
         }
 
+        /** @var string $certificatePem Native output on successful certificate export. */
         return $certificatePem;
     }
 }

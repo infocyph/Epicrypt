@@ -94,7 +94,7 @@ final class JwtValidator
     private static function isBoundedJsonValue(mixed $value): bool
     {
         try {
-            Json::requireEncodable($value, 8);
+            Json::encodeValue($value, 8);
 
             return true;
         } catch (Throwable) {

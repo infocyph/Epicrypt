@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Auth\OAuth;
 
-use Infocyph\Epicrypt\Internal\Json;
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\Json;
 use Throwable;
 
 final readonly class OAuthIntrospectionResponse
@@ -28,7 +28,7 @@ final readonly class OAuthIntrospectionResponse
         }
 
         try {
-            Json::requireEncodable($metadata, AuthProtocolPolicy::MAX_JSON_DEPTH);
+            Json::encodeValue($metadata, AuthProtocolPolicy::MAX_JSON_DEPTH);
         } catch (Throwable $exception) {
             throw new ConfigurationException('OAuth introspection metadata must be bounded JSON data.', 0, $exception);
         }

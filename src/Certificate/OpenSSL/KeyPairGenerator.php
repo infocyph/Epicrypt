@@ -44,6 +44,7 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
             throw new ConfigurationException('Private key export failed.');
         }
 
+        /** @var string $privateKey Native output on successful private-key export. */
         $details = openssl_pkey_get_details($resource);
         if (!is_array($details) || !is_string($details['key'] ?? null) || $details['key'] === '') {
             throw new ConfigurationException('Public key export failed.');

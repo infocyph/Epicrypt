@@ -40,11 +40,12 @@ final class Json
         return json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 
-    /** @throws \JsonException */
-    public static function requireEncodable(mixed $value, int $depth): void
+    /**
+     * @param int<1, 2147483647> $depth
+     * @throws \JsonException
+     */
+    public static function encodeValue(mixed $value, int $depth): string
     {
-        if (json_encode($value, JSON_THROW_ON_ERROR, $depth) === '') {
-            throw new \JsonException('JSON serialization returned an empty document.');
-        }
+        return json_encode($value, JSON_THROW_ON_ERROR, $depth);
     }
 }

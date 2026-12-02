@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Auth\Oidc;
 
-use Infocyph\Epicrypt\Internal\Json;
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\Json;
 use Throwable;
 
 final readonly class OpenIdUserInfoProjector
@@ -14,7 +14,8 @@ final readonly class OpenIdUserInfoProjector
     public function __construct(
         private OpenIdSubjectIdentifierProviderInterface $subjects,
         private OpenIdClaimsProviderInterface $claims,
-    ) {}
+    ) {
+    }
 
     /**
      * @param array<array-key, mixed> $scopes
@@ -43,7 +44,7 @@ final readonly class OpenIdUserInfoProjector
             }
 
             try {
-                Json::requireEncodable($value, AuthProtocolPolicy::MAX_JSON_DEPTH);
+                Json::encodeValue($value, AuthProtocolPolicy::MAX_JSON_DEPTH);
             } catch (Throwable $exception) {
                 throw new ConfigurationException('OpenID UserInfo claim value is not bounded JSON.', 0, $exception);
             }
