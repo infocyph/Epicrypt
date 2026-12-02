@@ -42,7 +42,6 @@ L4Bl760o/+mUptRaQ6DaSVxuGeo5OXMda8UYziueQnxCXDFnK0K5ZFcrbA==
 -----END PUBLIC KEY-----
 PEM;
     $resource = openssl_pkey_get_public($publicKey);
-    expect($resource)->not->toBeFalse();
     if ($resource === false) {
         throw new RuntimeException('Unable to read EC fixture public key.');
     }

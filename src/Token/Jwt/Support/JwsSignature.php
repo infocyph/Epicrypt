@@ -54,7 +54,7 @@ final readonly class JwsSignature
             return $signature;
         }
         $key = $this->opensslKey();
-        if (!openssl_sign($input, $signature, $key, $this->algorithm->opensslAlgorithm()) || !is_string($signature)) {
+        if (!openssl_sign($input, $signature, $key, $this->algorithm->opensslAlgorithm()) || $signature === '') {
             throw new ConfigurationException('JWS signing failed.');
         }
         $length = $this->algorithm->ecdsaSignatureLength();

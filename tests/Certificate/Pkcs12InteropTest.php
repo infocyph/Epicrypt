@@ -58,8 +58,6 @@ it('imports OpenSSL generated PKCS12 containers', function () {
     [$pair, $certificate] = pfxFixture('openssl-pfx.example.test');
     $resource = openssl_x509_read($certificate);
     $private = openssl_pkey_get_private($pair['private']);
-    expect($resource)->not->toBeFalse()
-        ->and($private)->not->toBeFalse();
     if ($resource === false || $private === false) {
         throw new RuntimeException('Unable to load native PKCS12 fixture inputs.');
     }
@@ -73,7 +71,7 @@ it('imports OpenSSL generated PKCS12 containers', function () {
         ['friendly_name' => 'openssl-interoperability'],
     ))->toBeTrue();
 
-    if (!is_string($bundle) || $bundle === '') {
+    if ($bundle === '') {
         throw new RuntimeException('Native PKCS12 export did not produce a container.');
     }
     $imported = new Pkcs12()->import($bundle, 'interop-password');

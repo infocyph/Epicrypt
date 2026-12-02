@@ -25,7 +25,6 @@ it('uses only the native phpseclib 4 namespace', function () {
 it('signs PS256 with a password-protected private key', function () {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
     $resource = openssl_pkey_get_private($pair['private']);
-    expect($resource)->not->toBeFalse();
     if ($resource === false) {
         throw new RuntimeException('Unable to read RSA fixture private key.');
     }
@@ -33,7 +32,7 @@ it('signs PS256 with a password-protected private key', function () {
     $passphrase = 'phase-c-passphrase';
     $encryptedPrivate = '';
     expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
-    if (!is_string($encryptedPrivate) || $encryptedPrivate === '') {
+    if ($encryptedPrivate === '') {
         throw new RuntimeException('Unable to export encrypted RSA fixture.');
     }
 
@@ -49,7 +48,6 @@ it('signs PS256 with a password-protected private key', function () {
 it('issues PS256 JWTs with a password-protected private key', function () {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
     $resource = openssl_pkey_get_private($pair['private']);
-    expect($resource)->not->toBeFalse();
     if ($resource === false) {
         throw new RuntimeException('Unable to read RSA fixture private key.');
     }
@@ -57,7 +55,7 @@ it('issues PS256 JWTs with a password-protected private key', function () {
     $passphrase = 'jwt-v4-passphrase';
     $encryptedPrivate = '';
     expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
-    if (!is_string($encryptedPrivate) || $encryptedPrivate === '') {
+    if ($encryptedPrivate === '') {
         throw new RuntimeException('Unable to export encrypted RSA fixture.');
     }
 
@@ -88,7 +86,6 @@ it('issues PS256 JWTs with a password-protected private key', function () {
 it('round trips password-protected RSA private JWK material', function () {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
     $resource = openssl_pkey_get_private($pair['private']);
-    expect($resource)->not->toBeFalse();
     if ($resource === false) {
         throw new RuntimeException('Unable to read RSA fixture private key.');
     }
@@ -96,7 +93,7 @@ it('round trips password-protected RSA private JWK material', function () {
     $passphrase = 'jwk-v4-passphrase';
     $encryptedPrivate = '';
     expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
-    if (!is_string($encryptedPrivate) || $encryptedPrivate === '') {
+    if ($encryptedPrivate === '') {
         throw new RuntimeException('Unable to export encrypted RSA fixture.');
     }
 

@@ -37,7 +37,7 @@ final class CsrBuilder
             }
 
             $exported = openssl_csr_export($csr, $csrPem);
-            if (!$exported || !is_string($csrPem) || $csrPem === '') {
+            if (!$exported || $csrPem === '') {
                 throw new ConfigurationException('CSR export failed.');
             }
 

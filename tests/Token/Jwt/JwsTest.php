@@ -104,7 +104,7 @@ it('rejects invalid RFC 7797 header combinations and periods in embedded unencod
 
 it('rejects JWS EC keys whose curve does not match the selected algorithm', function (string $curve, AsymmetricJwtAlgorithm $algorithm) {
     $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve]);
-    if ($key === false || !openssl_pkey_export($key, $private) || !is_string($private)) {
+    if ($key === false || !openssl_pkey_export($key, $private) || $private === '') {
         throw new RuntimeException('Unable to export EC fixture private key.');
     }
     $details = openssl_pkey_get_details($key);
@@ -127,7 +127,7 @@ it('rejects JWS EC keys whose curve does not match the selected algorithm', func
 
 it('round trips JWS with each matching JOSE EC curve', function (string $curve, AsymmetricJwtAlgorithm $algorithm) {
     $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve]);
-    if ($key === false || !openssl_pkey_export($key, $private) || !is_string($private)) {
+    if ($key === false || !openssl_pkey_export($key, $private) || $private === '') {
         throw new RuntimeException('Unable to export EC fixture private key.');
     }
     $details = openssl_pkey_get_details($key);

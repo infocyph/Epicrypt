@@ -292,4 +292,8 @@ TYPE-01/TEST: 15 explicit exception annotations on 8 store support files from ru
 
 Verified [46853122315](https://github.com/infocyph/Epicrypt/actions/runs/46853122315) at f52c293: Psalm 207 (down from 532), PHPStan 3, six QA failures from one unqualified fixture exception, 25 passing, 6 skipped. Construct default password options inside the constructor so both analyzers see the true exception boundary; explicit null now selects the same defaults as omission. No hashing option or algorithm changes.
 
+| B08am | Native OpenSSL output contracts and fixture guards | Submitted; CI pending |
+
+TYPE-01: retain native success/failure checks, require non-empty successful exports/signatures, and avoid redundant type assertions after successful native calls. Native failure fixtures still fail immediately. Exact OpenSSL private-key tuple documented.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

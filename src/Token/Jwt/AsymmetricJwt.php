@@ -308,7 +308,7 @@ final readonly class AsymmetricJwt
         }
 
         $key = $this->loadAndValidateKey($privateKey, true);
-        if (!openssl_sign($input, $signature, $key, $this->algorithm->opensslAlgorithm()) || !is_string($signature)) {
+        if (!openssl_sign($input, $signature, $key, $this->algorithm->opensslAlgorithm()) || $signature === '') {
             throw new ConfigurationException('JWT signing failed.');
         }
 

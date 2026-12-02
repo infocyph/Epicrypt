@@ -277,7 +277,7 @@ final class Pkcs12
             $password,
             $this->exportOptions($friendlyName, $caCertificatesPem),
         );
-        if (!$exported || !is_string($encoded) || $encoded === '') {
+        if (!$exported || $encoded === '') {
             throw new ConfigurationException('PKCS#12 export failed.');
         }
 

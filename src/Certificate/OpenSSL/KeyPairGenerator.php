@@ -40,7 +40,6 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
 
         $privateKey = null;
         if (!openssl_pkey_export($resource, $privateKey, $passphrase, $config)
-            || !is_string($privateKey)
             || $privateKey === '') {
             throw new ConfigurationException('Private key export failed.');
         }
