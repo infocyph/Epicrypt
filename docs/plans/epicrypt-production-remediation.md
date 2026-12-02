@@ -38,7 +38,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [ ] B05 — IN PROGRESS (dependency refresh moved ahead of B01 at maintainer request) — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
 - [ ] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
 - [ ] B07 — IN PROGRESS — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
-- [ ] B08 — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
+- [ ] B08 — IN PROGRESS — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
 - [ ] B09 — Full file-by-file semantic audit across Auth (105), Certificate (34), Crypto (10), DataProtection (8), Exception (26), Generate (9), Integration (1), Integrity (3), Internal (18), Password (14), Security (20), Token (43); include all tests, docs and workflows. Record findings, evidence and disposition. Review atomic durable stores, replay and worker isolation, bounded parsers, streaming, file publication, native crypto and key purpose isolation.
 - [ ] B10 — EPC-007: evaluate class/file/method reductions, repeated parsing and validation, allocations and I/O on actual hot paths; benchmark baseline vs candidate on matched GitHub-hosted workers; no speculative optimizations or security weakening.
 - [ ] B11 — IN PROGRESS (workflow concurrency submitted early to avoid obsolete batch runs) — EPC-008: CI matrix and workflow hardening; no new revision pins, no analyzer baseline bypass, no vendor modifications, no weakened tests. Preserve production-only and platform-specific gates; use concurrency cancellation for superseded runs. Keep composer.lock ignored.
@@ -137,5 +137,9 @@ Verified B07c at 27e4490, [run 46837750920](https://github.com/infocyph/Epicrypt
 | B07g | Validate native crypto and decoded fixture boundaries for JWK, JWE, RSA migration, HKDF and protected files; consolidate signed URL clock fixture; target 50 PHPStan findings | Submitted; CI pending; preserve exact vectors and rejection controls |
 
 | B07h | Finish typed parser, OAuth, refresh and JWKS fixture contracts, preserve security audit and failure assertions; replace tautological parser assertion with corpus completion count and constructor type assertions with configuration values | Submitted; CI pending |
+
+| B08a | Reviewed native stream/file/cancellation exception paths and documented existing propagated exceptions in StreamIO, SecretStream, FileHasher and FileProtector; target 67 previously reported MissingThrowsDocblock diagnostics | Submitted; CI pending; no exceptions swallowed or behavior changed; check downstream propagation in later batches |
+
+COMPAT-04 / TYPE-02: precise exception contract annotations derived from existing throw/rethrow paths, no global suppression. B07d–h submissions remain pending exact-head verification; older runs cancelled by subsequent pushes, documentation passed through B07h.
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

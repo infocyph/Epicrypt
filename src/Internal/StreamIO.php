@@ -9,6 +9,9 @@ use Infocyph\Epicrypt\Exception\FileAccessException;
 /** @internal */
 final class StreamIO
 {
+    /**
+     * @throws FileAccessException
+     */
     public static function assertDistinctLocalPaths(string $inputPath, string $outputPath): void
     {
         self::assertLocalPath($inputPath);
@@ -33,6 +36,9 @@ final class StreamIO
         }
     }
 
+    /**
+     * @throws FileAccessException
+     */
     public static function assertLocalPath(string $path): void
     {
         if ($path === '' || str_contains($path, "\0")) {
@@ -44,7 +50,10 @@ final class StreamIO
         }
     }
 
-    /** @return resource */
+    /**
+     * @return resource
+     * @throws FileAccessException
+     */
     public static function readable(mixed $stream, string $label = 'Input stream'): mixed
     {
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
@@ -60,6 +69,10 @@ final class StreamIO
         return $stream;
     }
 
+    /**
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
+     */
     public static function readChunk(mixed $stream, int $maximumBytes): ?string
     {
         $stream = self::readable($stream);
@@ -90,6 +103,10 @@ final class StreamIO
         return $buffer === '' && feof($stream) ? null : $buffer;
     }
 
+    /**
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
+     */
     public static function readLine(mixed $stream, int $maximumBytes): string
     {
         $stream = self::readable($stream);
@@ -126,6 +143,7 @@ final class StreamIO
      * @param \Closure(resource): TResult $operation
      * @param null|\Closure(): void $beforePublish
      * @return TResult
+     * @throws FileAccessException
      */
     public static function withAtomicLocalOutput(string $outputPath, \Closure $operation, ?\Closure $beforePublish = null): mixed
     {
@@ -186,6 +204,7 @@ final class StreamIO
      * @template TResult
      * @param \Closure(resource): TResult $operation
      * @return TResult
+     * @throws FileAccessException
      */
     public static function withReadableLocalFile(string $path, \Closure $operation): mixed
     {
@@ -216,7 +235,10 @@ final class StreamIO
         }
     }
 
-    /** @return resource */
+    /**
+     * @return resource
+     * @throws FileAccessException
+     */
     public static function writable(mixed $stream, string $label = 'Output stream'): mixed
     {
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
@@ -232,6 +254,9 @@ final class StreamIO
         return $stream;
     }
 
+    /**
+     * @throws FileAccessException
+     */
     public static function writeAll(mixed $stream, #[\SensitiveParameter] string $data): int
     {
         $stream = self::writable($stream);
@@ -249,6 +274,9 @@ final class StreamIO
         return $length;
     }
 
+    /**
+     * @throws FileAccessException
+     */
     private static function removeTemporaryFile(string $path): void
     {
         if (is_file($path) && !unlink($path) && is_file($path)) {
@@ -256,6 +284,9 @@ final class StreamIO
         }
     }
 
+    /**
+     * @throws FileAccessException
+     */
     private static function replaceLocalOutput(string $temporaryPath, string $outputPath): void
     {
         if (!file_exists($outputPath) || PHP_OS_FAMILY !== 'Windows') {
@@ -290,7 +321,10 @@ final class StreamIO
         throw new FileAccessException('Unable to finalize output file: ' . $outputPath);
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @throws FileAccessException
+     */
     private static function requireReadEof(mixed $stream): void
     {
         if (!feof($stream)) {

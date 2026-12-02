@@ -17,6 +17,12 @@ final readonly class FileHasher
 
     public function __construct(private IntegrityAlgorithm $algorithm = IntegrityAlgorithm::SHA256) {}
 
+    /**
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws HashingException
+     * @throws FileAccessException
+     */
     public function hash(string $path, bool $binary = false, ?int $length = null, ?RunwireExecutionContext $context = null): string
     {
         $context?->assertActive();
@@ -85,6 +91,9 @@ final readonly class FileHasher
         return hash_equals($this->hashStream($stream, $binary, $length, $context), $digest);
     }
 
+    /**
+     * @throws HashingException
+     */
     private function blake2bLength(?int $length): int
     {
         $length ??= SODIUM_CRYPTO_GENERICHASH_BYTES;
@@ -134,7 +143,10 @@ final readonly class FileHasher
         }
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @throws HashingException
+     */
     private function hashPhp(mixed $stream, bool $binary, ?int $length, ?RunwireExecutionContext $context): string
     {
         if ($length !== null) {

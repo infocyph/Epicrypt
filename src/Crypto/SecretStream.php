@@ -21,6 +21,9 @@ final readonly class SecretStream
 
     private const int MAX_CHUNK_SIZE = 16 * 1024 * 1024;
 
+    /**
+     * @throws InvalidKeyException
+     */
     public function __construct(
         #[\SensitiveParameter]
         private string $key,
@@ -63,6 +66,9 @@ final readonly class SecretStream
      *
      * @param resource $input
      * @param resource $output
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws DecryptionException
      */
     public function decryptStream(
         mixed $input,
@@ -113,6 +119,9 @@ final readonly class SecretStream
      *
      * @param resource $input
      * @param resource $output
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws EncryptionException
      */
     public function encryptStream(
         mixed $input,
@@ -137,7 +146,10 @@ final readonly class SecretStream
         }
     }
 
-    /** @param resource $input */
+    /**
+     * @param resource $input
+     * @throws RuntimeException
+     */
     private function assertNoTrailingData(mixed $input): void
     {
         if (StreamIO::readChunk($input, 1) !== null) {
@@ -145,6 +157,9 @@ final readonly class SecretStream
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     */
     private function assertValidChunkSize(int $chunkSize): void
     {
         if ($chunkSize < 1 || $chunkSize > self::MAX_CHUNK_SIZE) {
@@ -155,7 +170,10 @@ final readonly class SecretStream
         }
     }
 
-    /** @param resource $output */
+    /**
+     * @param resource $output
+     * @throws RuntimeException
+     */
     private function decryptFrame(
         #[\SensitiveParameter]
         string &$state,
@@ -207,6 +225,7 @@ final readonly class SecretStream
     /**
      * @param resource $input
      * @param resource $output
+     * @throws RuntimeException
      */
     private function decryptRemainingFrames(
         mixed $input,
@@ -293,7 +312,10 @@ final readonly class SecretStream
         }
     }
 
-    /** @param resource $input */
+    /**
+     * @param resource $input
+     * @throws RuntimeException
+     */
     private function initializePullFromStream(mixed $input): string
     {
         if ($this->framingPrefix !== '') {
@@ -313,7 +335,10 @@ final readonly class SecretStream
         return sodium_crypto_secretstream_xchacha20poly1305_init_pull($header, $this->key);
     }
 
-    /** @return array{string, string} */
+    /**
+     * @return array{string, string}
+     * @throws RuntimeException
+     */
     private function initializePush(): array
     {
         $initialized = sodium_crypto_secretstream_xchacha20poly1305_init_push($this->key);

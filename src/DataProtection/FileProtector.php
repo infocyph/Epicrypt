@@ -281,6 +281,7 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws DecryptionException
      */
     public function unprotectStreamWithKeyRing(
         mixed $input,
@@ -408,6 +409,7 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @return array{string, array{v: int, domain: string, alg: string, kid: ?string, purpose: string, created_at: int, aad: string}}
+     * @throws DecryptionException
      */
     private function readAndValidatePrefixFromStream(mixed $input, ProtectionOptions $options): array
     {
