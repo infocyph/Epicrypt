@@ -50,7 +50,7 @@ final class VersionedPayload
     {
         $segments = explode('.', $payload, $partCount + 2);
 
-        if (count($segments) === ($partCount + 1) && $segments[0] === $expectedVersion) {
+        if (count($segments) === ($partCount + 1) && ($segments[0] ?? null) === $expectedVersion) {
             $versionedParts = array_slice($segments, 1);
             if (self::allNonEmpty($versionedParts)) {
                 return new VersionedPayloadResult(true, $versionedParts);

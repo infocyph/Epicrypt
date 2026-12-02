@@ -555,4 +555,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed KeyRing, KeyRingEntry, AsymmetricSigningKeySet, KeyRotationHelper, KeyCandidates, CsrfTokenManager, AbstractPurposeToken, SignedPayloadCodec, PasswordHasher, PasswordHashOptions, PasswordPolicyValidator and PasswordGenerator/Policy. KeyRing sampled the clock separately per candidate, making a key rollover potentially appear ambiguous during one operation. Sample once for selection; keep expiry and purpose/issuer checks. KeyRotationHelper::sign accepted fallback entries through verification resolution, contrary to KeyRing write policy. Require the eligible active key for explicit and automatic signing while keeping verification of existing fallback signatures and raw-array API behavior. Add deterministic rollover and fallback rejection regressions and document the compatibility decision. Full Security/Password/Internal audit remains open.
 
+| B09c6 | Correct bounded dynamic split offset proof | Submitted; hosted verification pending |
+
+- Run 46890608001 PHP 8.5 analysis: PHPStan zero, Psalm three findings (two pre-existing transport findings and PossiblyUndefinedArrayOffset for dynamic explode limit). Use a null-safe first-segment comparison instead of relying on the analyzer to infer non-empty output from dynamic arithmetic. No parser acceptance change for valid input. The smoke namespace errors are cleared. Stable QA on all three PHP versions and independent HTTPS passed before concurrency cancellation; cumulative verification remains pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
