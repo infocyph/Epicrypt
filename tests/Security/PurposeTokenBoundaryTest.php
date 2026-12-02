@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Infocyph\Epicrypt\Tests\Security;
 
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\SignedPayloadCodec;
 use Infocyph\Epicrypt\Security\ActionToken;
 use Infocyph\Epicrypt\Security\CsrfTokenManager;
 use Infocyph\Epicrypt\Security\EmailVerificationToken;
+use Infocyph\Epicrypt\Security\Enum\SecurityTokenPurpose;
 use Infocyph\Epicrypt\Security\PasswordResetToken;
 use Infocyph\Epicrypt\Security\RememberToken;
 
@@ -77,4 +79,20 @@ it('expires purpose and CSRF tokens at the exact expiration instant', function (
 
     expect($action->verify($actionToken, 'user-42', 'confirm'))->toBeFalse()
         ->and($csrf->verifyToken('session-42', $csrfToken))->toBeFalse();
+});
+
+it('rejects authenticated dedicated security tokens without expiration', function () {
+    $clock = purposeTokenClock(1_700_000_000);
+    $secret = str_repeat('p', 32);
+    $codec = new SignedPayloadCodec($secret, clock: $clock);
+    $reset = new PasswordResetToken($secret, clock: $clock);
+    $csrf = new CsrfTokenManager($secret, clock: $clock);
+    $resetPurpose = SecurityTokenPurpose::PASSWORD_RESET->value;
+    $resetWithoutExpiry = $codec->issue(['purpose' => $resetPurpose, 'sub' => 'user-42'], type: $resetPurpose);
+    $csrfWithoutExpiry = $codec->issue(['sid' => 'session-42', 'nonce' => bin2hex(random_bytes(16))], type: SecurityTokenPurpose::CSRF->value);
+
+    expect($reset->verify($resetWithoutExpiry, 'user-42'))->toBeFalse()
+        ->and($csrf->verifyToken('session-42', $csrfWithoutExpiry))->toBeFalse()
+        ->and($reset->verify($reset->issue('user-42'), 'user-42'))->toBeTrue()
+        ->and($csrf->verifyToken('session-42', $csrf->issueToken('session-42')))->toBeTrue();
 });

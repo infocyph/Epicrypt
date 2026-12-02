@@ -6,9 +6,11 @@ namespace Infocyph\Epicrypt\Tests\Token;
 
 use Infocyph\Epicrypt\Exception\Token\ExpiredTokenException;
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
+use Infocyph\Epicrypt\Exception\Token\NotYetValidTokenException;
 use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Internal\Json;
 use Infocyph\Epicrypt\Internal\SignedPayloadCodec;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 use Infocyph\Epicrypt\Token\Payload\SignedPayload;
 
 const SIGNED_PAYLOAD_TEST_SECRET = 'signed-payload-secret-32-bytes-minimum';
@@ -90,4 +92,15 @@ it('rejects tampered signed payloads', function () {
     $tamperedToken = $encodedHeader.'.'.Base64Url::encode(Json::encode($payload)).'.'.$signature;
 
     expect(fn () => $codec->verify($tamperedToken))->toThrow(InvalidTokenException::class);
+});
+
+it('rejects a signed payload before its issuance timestamp', function () {
+    $clock = new MutableClock(2_000);
+    $codec = new SignedPayloadCodec(SIGNED_PAYLOAD_TEST_SECRET, clock: $clock);
+    $token = $codec->issue(['sub' => 'user-1'], 2_100);
+    $clock->timestamp = 1_999;
+
+    expect(fn () => $codec->verify($token))->toThrow(NotYetValidTokenException::class);
+    $clock->timestamp = 2_000;
+    expect($codec->verify($token)['sub'])->toBe('user-1');
 });

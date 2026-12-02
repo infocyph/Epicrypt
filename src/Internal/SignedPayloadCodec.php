@@ -108,7 +108,7 @@ final readonly class SignedPayloadCodec
      * @throws ConfigurationException
      * @throws \JsonException
      */
-    public function verify(#[\SensitiveParameter] string $token, ?string $expectedType = null): array
+    public function verify(#[\SensitiveParameter] string $token, ?string $expectedType = null, bool $requireExpiry = false): array
     {
         if (strlen($token) > self::MAX_TOKEN_BYTES) {
             throw new InvalidTokenException('Signed payload exceeds the maximum encoded size.');
@@ -130,7 +130,7 @@ final readonly class SignedPayloadCodec
         $this->validateHeader($header, $expectedType);
 
         $payload = Json::decodeToArray(Base64Url::decode($encodedPayload));
-        $this->validateTemporalClaims($payload);
+        $this->validateTemporalClaims($payload, $requireExpiry);
 
         return $payload;
     }
@@ -202,13 +202,19 @@ final readonly class SignedPayloadCodec
      * @throws NotYetValidTokenException
      * @throws ExpiredTokenException
      */
-    private function validateTemporalClaims(#[\SensitiveParameter] array $payload): void
+    private function validateTemporalClaims(#[\SensitiveParameter] array $payload, bool $requireExpiry): void
     {
         $now = $this->clock->now()->getTimestamp();
         $issuedAt = $this->integerClaim($payload, 'iat');
         $notBefore = $this->integerClaim($payload, 'nbf');
         $expiresAt = $this->integerClaim($payload, 'exp');
 
+        if ($requireExpiry && ($issuedAt === null || $expiresAt === null)) {
+            throw new InvalidTokenException('Signed payload requires issuance and expiration claims.');
+        }
+        if ($issuedAt !== null && $now < $issuedAt) {
+            throw new NotYetValidTokenException('Token issuance is in the future.');
+        }
         if ($notBefore !== null && $now < $notBefore) {
             throw new NotYetValidTokenException('Token is not yet valid.');
         }

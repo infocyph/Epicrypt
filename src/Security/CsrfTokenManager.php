@@ -45,7 +45,7 @@ final readonly class CsrfTokenManager
     {
         try {
             SecurityPolicy::assertIdentifier($sessionId, 'CSRF session ID');
-            $claims = $this->codec->verify($token, SecurityTokenPurpose::CSRF->value);
+            $claims = $this->codec->verify($token, SecurityTokenPurpose::CSRF->value, requireExpiry: true);
 
             return isset($claims['sid']) && is_string($claims['sid']) && hash_equals($claims['sid'], $sessionId);
         } catch (\Throwable) {

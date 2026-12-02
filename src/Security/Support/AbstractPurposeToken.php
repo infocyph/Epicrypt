@@ -91,7 +91,7 @@ abstract readonly class AbstractPurposeToken
     ): bool {
         try {
             $purposeValue = $purpose->value;
-            $claims = $this->codec->verify($token, $purposeValue);
+            $claims = $this->codec->verify($token, $purposeValue, requireExpiry: true);
 
             if (($claims['purpose'] ?? null) !== $purposeValue) {
                 return false;
