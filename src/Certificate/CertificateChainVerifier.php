@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Epicrypt\Certificate;
 
 use Infocyph\Epicrypt\Certificate\Enum\CertificatePurpose;
-use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Certificate\Support\Pem;
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Throwable;
 
 final class CertificateChainVerifier
@@ -100,6 +100,19 @@ final class CertificateChainVerifier
         $normalized = '';
         if (!openssl_x509_export($certificate, $normalized)) {
             throw new ConfigurationException(sprintf('Unable to normalize certificate chain %s.', $label));
+        }
+
+        return $this->requireNormalizedPem($normalized);
+    }
+
+    /**
+     * @param mixed $normalized Native OpenSSL output validated at runtime.
+     * @throws ConfigurationException
+     */
+    private function requireNormalizedPem(mixed $normalized): string
+    {
+        if (!is_string($normalized) || $normalized === '') {
+            throw new ConfigurationException('Unable to normalize certificate chain entry.');
         }
 
         return $normalized;

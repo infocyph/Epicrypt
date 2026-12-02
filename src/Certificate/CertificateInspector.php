@@ -18,6 +18,7 @@ final readonly class CertificateInspector
     public function inspect(string $certificatePem): array
     {
         Pem::requireCertificateResource($certificatePem);
+
         try {
             $certificate = X509::load($certificatePem);
             $subject = $certificate->getSubjectDN(X509::DN_STRING);
