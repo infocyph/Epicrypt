@@ -418,6 +418,9 @@ JWE content encryption is always A256GCM. Key management supports ``dir``,
    $innerJws = $recipient->decryptNested($nested);
    $verified = $accessTokenVerifier->verifyResult($innerJws);
 
+External JWE AAD and mixed JSON serialization forms are unsupported and rejected,
+not ignored. Flattened JWE uses protected headers only; general JWE rejects
+compression and critical extensions in shared and recipient headers as well.
 Compression, RSA1_5, and header-driven remote retrieval are unsupported. Never
 log plaintext, content keys, private keys, or complete JOSE values.
 

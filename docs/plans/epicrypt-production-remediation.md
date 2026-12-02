@@ -519,4 +519,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - The shared flattened/general JWS verifier previously ignored the supplied detached payload whenever the JSON contained an embedded payload. This could report successful verification of an unrelated message at a detached-signature call site. Require exactly one payload source; preserve ordinary embedded and detached verification including empty strings. Added explicit negative tests for mismatching and matching but ambiguous dual-source payloads, and both valid modes. No format or signature primitive change.
 
+| B09b6 | Reject ignored JWE JSON security inputs and mixed serialization forms | Submitted; hosted verification pending |
+
+- Reviewed Jwe and JweKeyManager together with serialization tests and public docs. Flattened/general decrypt ignored top-level external AAD, and flattened ignored unprotected/recipient headers; general allowed unsupported compression/critical extensions outside the protected header. Reject unsupported members for each supported JSON profile, require a recipient list, reject unprotected zip/crit and reject protected zip even when null. Preserve native A256GCM authentication and all supported wrapping modes. Added negative serialization controls and positive round trips; documentation records the intentionally strict profile. No cryptographic primitive change.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

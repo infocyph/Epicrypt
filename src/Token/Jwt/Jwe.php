@@ -61,7 +61,7 @@ final readonly class Jwe
     /** @throws InvalidTokenException */
     public function decryptFlattened(#[\SensitiveParameter] string $token): string
     {
-        $document = $this->decodeDocument($token);
+        $document = $this->decodeDocument($token, general: false);
         foreach (['protected', 'iv', 'ciphertext', 'tag'] as $name) {
             if (!is_string($document[$name] ?? null)) {
                 throw new InvalidTokenException(sprintf('Flattened JWE requires string %s.', $name));
@@ -94,10 +94,11 @@ final readonly class Jwe
         if (!JosePolicy::isKeyId($kid)) {
             throw new InvalidTokenException('General JWE recipient kid is invalid.');
         }
-        $document = $this->decodeDocument($token);
+        $document = $this->decodeDocument($token, general: true);
         if (!is_string($document['protected'] ?? null) || !is_array($document['recipients'] ?? null)
             || !is_string($document['iv'] ?? null) || !is_string($document['ciphertext'] ?? null)
             || !is_string($document['tag'] ?? null)
+            || !array_is_list($document['recipients'])
             || count($document['recipients']) < 1
             || count($document['recipients']) > JosePolicy::MAX_PARTICIPANTS) {
             throw new InvalidTokenException('General JWE structure is invalid.');
@@ -110,8 +111,8 @@ final readonly class Jwe
         }
         $sharedHeader = $this->stringKeyArray($sharedHeader);
         JosePolicy::assertMemberCount($sharedHeader, JosePolicy::MAX_HEADER_MEMBERS, 'General JWE shared header');
-        if (array_intersect_key($header, $sharedHeader) !== []) {
-            throw new InvalidTokenException('General JWE protected and shared header names must be disjoint.');
+        if (array_intersect_key($header + ['crit' => true, 'zip' => true], $sharedHeader) !== []) {
+            throw new InvalidTokenException('General JWE shared header contains an overlapping or unsupported parameter.');
         }
         $this->validateRecipientSet($document['recipients'], $header, $sharedHeader);
         $recipient = $this->recipient($document['recipients'], $kid);
@@ -300,14 +301,21 @@ final readonly class Jwe
      * @return array<string, mixed>
      * @throws InvalidTokenException
      */
-    private function decodeDocument(#[\SensitiveParameter] string $token): array
+    private function decodeDocument(#[\SensitiveParameter] string $token, bool $general): array
     {
-        return JwtToken::decodeJsonObject(
+        $document = JwtToken::decodeJsonObject(
             $token,
             'JWE JSON serialization',
             JosePolicy::MAX_JWE_SERIALIZED_BYTES,
             JosePolicy::MAX_DOCUMENT_MEMBERS,
         );
+        $allowed = ['protected' => true, 'iv' => true, 'ciphertext' => true, 'tag' => true];
+        $allowed += $general ? ['recipients' => true, 'unprotected' => true] : ['encrypted_key' => true];
+        if (array_diff_key($document, $allowed) !== []) {
+            throw new InvalidTokenException('JWE JSON contains unsupported serialization members.');
+        }
+
+        return $document;
     }
 
     /** @throws InvalidTokenException */
@@ -451,7 +459,7 @@ final readonly class Jwe
     {
         if (($header['alg'] ?? null) !== $this->algorithm->value
             || ($header['enc'] ?? null) !== $this->contentEncryption->value
-            || isset($header['zip'])
+            || array_key_exists('zip', $header)
             || array_key_exists('crit', $header)
             || (!$recipientKeyId && $this->keyId !== null && ($header['kid'] ?? null) !== $this->keyId)
             || (isset($header['kid']) && (!is_string($header['kid']) || !JosePolicy::isKeyId($header['kid'])))) {
@@ -481,8 +489,8 @@ final readonly class Jwe
             if (!is_string($kid) || !JosePolicy::isKeyId($kid) || isset($seen[$kid])) {
                 throw new InvalidTokenException('General JWE recipient kid values must be valid and unique.');
             }
-            if (array_intersect_key($protected + $shared, $header) !== []) {
-                throw new InvalidTokenException('General JWE header parameter names must be disjoint.');
+            if (array_intersect_key($protected + $shared + ['crit' => true, 'zip' => true], $header) !== []) {
+                throw new InvalidTokenException('General JWE recipient header contains an overlapping or unsupported parameter.');
             }
             $seen[$kid] = true;
         }

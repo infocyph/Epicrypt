@@ -164,3 +164,34 @@ it('supports authenticated recipient selection and nested sign then encrypt', fu
     $outer = $nested->encryptNested('header.claims.signature');
     expect($nested->decryptNested($outer))->toBe('header.claims.signature');
 });
+
+it('rejects unsupported additional authenticated data and mixed JWE JSON forms', function () {
+    $key = random_bytes(32);
+    $jwe = new Jwe($key, JweKeyManagementAlgorithm::A256KW);
+    $flattened = json_decode($jwe->encryptFlattened('payload'), true, 16, JSON_THROW_ON_ERROR);
+    $general = json_decode($jwe->encryptGeneral('payload', [['key' => $key, 'kid' => 'one']]), true, 16, JSON_THROW_ON_ERROR);
+    if (!is_array($flattened) || !is_array($general)) {
+        throw new RuntimeException('Invalid JWE JSON fixture.');
+    }
+    foreach ([
+        ['aad' => 'YWJj'],
+        ['unprotected' => ['alg' => 'dir']],
+        ['header' => ['crit' => ['example']]],
+        ['recipients' => []],
+    ] as $extra) {
+        expect(fn () => $jwe->decryptFlattened(json_encode($flattened + $extra, JSON_THROW_ON_ERROR)))
+            ->toThrow(InvalidTokenException::class);
+    }
+    foreach ([
+        ['aad' => 'YWJj'],
+        ['encrypted_key' => 'YWJj'],
+        ['unprotected' => ['zip' => 'DEF']],
+        ['unprotected' => ['crit' => ['example']]],
+    ] as $extra) {
+        expect(fn () => $jwe->decryptGeneral(json_encode($general + $extra, JSON_THROW_ON_ERROR), 'one'))
+            ->toThrow(InvalidTokenException::class);
+    }
+
+    expect($jwe->decryptFlattened(json_encode($flattened, JSON_THROW_ON_ERROR)))->toBe('payload')
+        ->and($jwe->decryptGeneral(json_encode($general, JSON_THROW_ON_ERROR), 'one'))->toBe('payload');
+});
