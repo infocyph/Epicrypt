@@ -9,6 +9,10 @@ use Infocyph\Epicrypt\Password\PasswordHasher;
 use Infocyph\Epicrypt\Password\PasswordHashOptions;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(1)]
 #[Bench\Iterations(3)]
 final class PasswordBench

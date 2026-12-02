@@ -324,4 +324,8 @@ TYPE-01/TEST: 20 explicit annotations on named helpers and overrides based on ru
 
 TYPE-01/TEST: 11 exception annotations describe explicit fixture failure and cancellation paths. Existing runtime checks and test assertions unchanged.
 
+| B08au | PHPBench discovery and fixture initialization contracts | Submitted; CI pending |
+
+BENCH/TYPE-01: annotate actual external reflection entry points, initialize reusable fixture services and typed fields, keep expensive key generation and file writes in setup outside measured operations, and fail explicitly on native certificate parse failure. All subject names, iteration counts and workload attributes retained; performance equivalence still requires matched benchmark verification.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

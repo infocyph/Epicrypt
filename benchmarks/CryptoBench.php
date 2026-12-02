@@ -13,6 +13,10 @@ use Infocyph\Epicrypt\Crypto\Signature;
 use Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(100)]
 #[Bench\Iterations(5)]
 #[Bench\Warmup(1)]

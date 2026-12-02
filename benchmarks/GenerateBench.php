@@ -10,6 +10,10 @@ use Infocyph\Epicrypt\Generate\RandomBytesGenerator;
 use Infocyph\Epicrypt\Generate\SaltGenerator;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(200)]
 #[Bench\Iterations(5)]
 #[Bench\Warmup(1)]

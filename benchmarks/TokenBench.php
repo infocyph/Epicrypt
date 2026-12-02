@@ -20,6 +20,10 @@ use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use Infocyph\Epicrypt\Token\Jwt\SymmetricJwt;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(100)]
 #[Bench\Iterations(5)]
 #[Bench\Warmup(1)]
@@ -39,9 +43,20 @@ final class TokenBench
     private Jwks $jwks;
 
     /** @var array<string, mixed> */
-    private array $jwkSet;
+    private array $jwkSet = [];
 
     private KeyRing $ring;
+
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public function __construct()
+    {
+        $this->claims = JwtClaims::issue('benchmark', 'user', ['api'], 600);
+        $this->jwks = new Jwks();
+        $key = SymmetricJwt::generateBinaryKey();
+        $this->ring = new KeyRing([
+            new KeyRingEntry('active', $key, KeyStatus::ACTIVE, KeyPurpose::JWT_SIGNING, 'HS512', issuer: 'benchmark'),
+        ]);
+    }
 
     /** @var array<string, SymmetricJwt> */
     private array $symmetricIssuers = [];
@@ -99,12 +114,7 @@ final class TokenBench
             $policy,
         );
 
-        $key = SymmetricJwt::generateBinaryKey();
-        $this->ring = new KeyRing([
-            new KeyRingEntry('active', $key, KeyStatus::ACTIVE, KeyPurpose::JWT_SIGNING, 'HS512', issuer: 'benchmark'),
-        ]);
         $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
-        $this->jwks = new Jwks();
         $this->jwkSet = ['keys' => [
             $this->jwks->exportPublicKeyToJwk($pair['public'], 'rsa', AsymmetricJwtAlgorithm::RS256),
         ]];

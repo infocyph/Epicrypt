@@ -11,6 +11,10 @@ use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\DataProtection\StringProtector;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(20)]
 #[Bench\Iterations(3)]
 #[Bench\Warmup(1)]
@@ -24,7 +28,7 @@ final class DataProtectionBench
     /** @var array<string, string> */
     private array $envelopeValues = [];
 
-    private string $fileKey;
+    private string $fileKey = '';
 
     private FileProtector $files;
 
@@ -43,6 +47,17 @@ final class DataProtectionBench
     /** @var array<string, string> */
     private array $stringValues = [];
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public function __construct()
+    {
+        $directory = sys_get_temp_dir() . '/epicrypt-bench';
+        $this->input = $directory . '/input';
+        $this->encrypted = $directory . '/encrypted';
+        $this->output = $directory . '/output';
+        $this->options = new ProtectionOptions('benchmark', 'fixture=v2');
+        $this->files = new FileProtector();
+    }
+
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
@@ -57,13 +72,8 @@ final class DataProtectionBench
         if (!is_dir($directory)) {
             mkdir($directory);
         }
-        $this->input = $directory . '/input';
-        $this->encrypted = $directory . '/encrypted';
-        $this->output = $directory . '/output';
         file_put_contents($this->input, random_bytes(1024 * 1024));
         $this->fileKey = sodium_bin2base64(random_bytes(32), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
-        $this->options = new ProtectionOptions('benchmark', 'fixture=v2');
-        $this->files = new FileProtector();
         foreach (ProtectionAlgorithm::cases() as $algorithm) {
             if (!$algorithm->isAvailable()) {
                 continue;
