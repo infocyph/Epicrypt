@@ -465,4 +465,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - RemoteJwksConfiguration now rejects query-bearing issuer identifiers, zero ports, raw controls/spaces, ambiguous numeric DNS spellings and localhost aliases. Explicit JWKS query parameters remain supported. The same internal DNS-name policy is used for configuration allowlists, cURL destination validation and DNS pin entries; no new public class or permissive fallback. Added six negative URI fixtures and issuer/JWKS query controls. No change to taint scanner policy.
 
+| B09a4 | Consolidate repeated authoritative authorization matching to keep consumer complexity within PHPForge limit | Submitted; hosted verification pending |
+
+- Run 46879034935: all six QA configurations and independent HTTPS passed; PHPStan reports cognitive complexity 13 in the newly hardened consumer, with no remaining port-range finding. Consolidate the repeated matching lookup; retain the same post-lookup clock checks, exact identity matching, activity, expiry and atomic consume semantics. Two cURL taint diagnostics remain open. No complexity threshold change.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

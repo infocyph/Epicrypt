@@ -45,11 +45,9 @@ final readonly class OAuthAuthorizationCodeConsumer
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::PKCE_MISMATCH);
         }
 
-        $authorization = $this->authorizations->find($code->authorizationId);
+        $authorization = $this->matchingAuthorization($code);
         $now = $this->clock->now()->getTimestamp();
-        if (!$authorization instanceof OAuthAuthorizationRecord
-            || !$authorization->isActive($now)
-            || !$authorization->matchesCode($code)) {
+        if ($authorization === null || !$authorization->isActive($now)) {
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::AUTHORIZATION_INACTIVE);
         }
 
@@ -66,11 +64,9 @@ final readonly class OAuthAuthorizationCodeConsumer
             });
         }
 
-        $authorization = $this->authorizations->find($code->authorizationId);
+        $authorization = $this->matchingAuthorization($code);
         $now = $this->clock->now()->getTimestamp();
-        if (!$authorization instanceof OAuthAuthorizationRecord
-            || !$authorization->isActive($now)
-            || !$authorization->matchesCode($code)) {
+        if ($authorization === null || !$authorization->isActive($now)) {
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::AUTHORIZATION_INACTIVE);
         }
 
@@ -79,5 +75,12 @@ final readonly class OAuthAuthorizationCodeConsumer
         }
 
         return OAuthAuthorizationCodeConsumeResult::success($code, $authorization);
+    }
+
+    private function matchingAuthorization(AuthorizationCode $code): ?OAuthAuthorizationRecord
+    {
+        $authorization = $this->authorizations->find($code->authorizationId);
+
+        return $authorization !== null && $authorization->matchesCode($code) ? $authorization : null;
     }
 }
