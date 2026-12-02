@@ -176,4 +176,8 @@ No new optional framework dependency. ext-filter is called by production URI, em
 
 Verified [46841947326](https://github.com/infocyph/Epicrypt/actions/runs/46841947326) at 1ad1b4d: PHPStan 5 (-29), Psalm 943 (-397) on PHP 8.5; 25 passed, 9 failed (3 analysis, 6 QA), 6 skipped. QA fails only on benchmark ordered_imports; no policy/catch removal or weakening of assertions. TYPE-01/COMPAT-04/FLOW-02: declare actual decoder failure contracts and preserve public malformed-input behavior.
 
+| B08k | Specify asymmetric JWT, JWE key management, JWK certificate/public/OKP key and JWT parser exception boundaries, covering 70 prior MissingThrowsDocblock reports; include known decoder and caller propagation | Submitted; CI pending; no algorithm, rejection, or runtime changes |
+
+TYPE-01/COMPAT-04: keep malformed data, invalid key material and configuration failures distinct; preserve public behavior and do not disable analyzer rules.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

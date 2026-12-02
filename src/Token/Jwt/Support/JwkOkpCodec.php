@@ -10,7 +10,10 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 /** @internal Ed25519 and X25519 JWK encoding boundary. */
 final class JwkOkpCodec
 {
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportPrivate(
         #[\SensitiveParameter]
         string $privateKey,
@@ -34,7 +37,10 @@ final class JwkOkpCodec
         return $jwk;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportPublic(string $publicKey, string $kid, string $algorithm, string $curve): array
     {
         $this->assertKey($publicKey, $algorithm, $curve);
@@ -54,7 +60,10 @@ final class JwkOkpCodec
         return $jwk;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importPrivate(
         #[\SensitiveParameter]
         array $jwk,
@@ -76,7 +85,10 @@ final class JwkOkpCodec
         return $this->decodeMatchingPrivate($jwk['d'], $curve, $public);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importPublic(array $jwk, string $algorithm, string $curve): string
     {
         if (($jwk['kty'] ?? null) !== 'OKP' || ($jwk['crv'] ?? null) !== $curve
@@ -101,6 +113,7 @@ final class JwkOkpCodec
         return $publicKey;
     }
 
+    /** @throws KeyResolutionException */
     private function assertKey(string $publicKey, string $algorithm, string $curve): void
     {
         $validPair = ($curve === 'Ed25519' && $algorithm === 'EdDSA')
@@ -110,6 +123,7 @@ final class JwkOkpCodec
         }
     }
 
+    /** @throws KeyResolutionException */
     private function decodeMatchingPrivate(#[\SensitiveParameter] string $encodedPrivate, string $curve, string $public): string
     {
         try {

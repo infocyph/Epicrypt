@@ -14,6 +14,7 @@ final class JwkCertificateBinding
      * @param array<string, mixed> $jwk
      * @param list<string> $certificateChainPem
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     public function bind(array $jwk, array $certificateChainPem): array
     {
@@ -35,7 +36,10 @@ final class JwkCertificateBinding
         return $jwk;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function validate(array $jwk, string $jwkPublicKey): void
     {
         $leaf = $this->leafCertificate($jwk);
@@ -54,6 +58,7 @@ final class JwkCertificateBinding
         }
     }
 
+    /** @throws KeyResolutionException */
     private function certificateDer(string $certificatePem): string
     {
         $der = $this->decodeCertificatePem($certificatePem);
@@ -66,6 +71,7 @@ final class JwkCertificateBinding
         return $der;
     }
 
+    /** @throws KeyResolutionException */
     private function decodeCertificatePem(string $certificatePem): string
     {
         if (preg_match(
@@ -84,7 +90,10 @@ final class JwkCertificateBinding
         return $der;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     private function leafCertificate(array $jwk): string
     {
         $chain = $jwk['x5c'] ?? null;
@@ -109,7 +118,10 @@ final class JwkCertificateBinding
         return $leaf;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     private function validateThumbprint(array $jwk, string $name, string $hash, string $leaf): void
     {
         if (!isset($jwk[$name])) {

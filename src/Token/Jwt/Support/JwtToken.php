@@ -15,7 +15,10 @@ final class JwtToken
 {
     public const int MAX_TOKEN_SIZE = JosePolicy::MAX_COMPACT_TOKEN_BYTES;
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     public static function decodeJsonObject(
         #[\SensitiveParameter]
         string $json,
@@ -50,6 +53,7 @@ final class JwtToken
      * @param array<string, mixed> $header
      * @param array<string, mixed> $payload
      * @return array{string, string}
+     * @throws JsonException
      */
     public static function encodeSegments(array $header, #[\SensitiveParameter] array $payload): array
     {
@@ -61,6 +65,8 @@ final class JwtToken
 
     /**
      * @return array{string, string, string, array<string, mixed>, array<string, mixed>}
+     * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function parse(#[\SensitiveParameter] string $token): array
     {
@@ -92,7 +98,10 @@ final class JwtToken
         return [$encodedHeader, $encodedPayload, $signature, $header, $payload];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     private static function decodeSegment(
         #[\SensitiveParameter]
         string $encodedSegment,
@@ -112,6 +121,7 @@ final class JwtToken
         }
     }
 
+    /** @throws JsonException */
     private static function findStringEnd(#[\SensitiveParameter] string $json, int $offset): int
     {
         $length = strlen($json);
@@ -139,6 +149,7 @@ final class JwtToken
 
     /**
      * @param list<array<string, true>> $objects
+     * @throws JsonException
      */
     private static function recordObjectKey(array &$objects, #[\SensitiveParameter] string $json, int $start, int $end): void
     {
@@ -158,6 +169,7 @@ final class JwtToken
         $objects[$objectIndex] = $object;
     }
 
+    /** @throws JsonException */
     private static function rejectDuplicateObjectKeys(#[\SensitiveParameter] string $json): void
     {
         /** @var list<array<string, true>> $objects */

@@ -25,6 +25,7 @@ final readonly class AsymmetricJwt
 
     private const string VERIFIER = 'verifier';
 
+    /** @throws ConfigurationException */
     private function __construct(
         private string $mode,
         #[\SensitiveParameter]
@@ -52,6 +53,7 @@ final readonly class AsymmetricJwt
         }
     }
 
+    /** @throws ConfigurationException */
     public static function issuer(
         #[\SensitiveParameter]
         string $privateKey,
@@ -65,6 +67,7 @@ final readonly class AsymmetricJwt
         return new self(self::ISSUER, $privateKey, $algorithm, $type, $keyId, null, null, $passphrase, $clock);
     }
 
+    /** @throws ConfigurationException */
     public static function verifier(
         #[\SensitiveParameter]
         string|KeyRing $publicKey,
@@ -76,6 +79,11 @@ final readonly class AsymmetricJwt
         return new self(self::VERIFIER, $publicKey, $algorithm, $policy->expectedType, null, $policy, $replayStore, null, $clock);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     */
     public function issue(JwtClaims $claims): string
     {
         if ($this->mode !== self::ISSUER || !is_string($this->key)) {
@@ -98,11 +106,13 @@ final readonly class AsymmetricJwt
         return $input . '.' . Base64Url::encode($signature);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token): bool
     {
         return $this->verifyResult($token)->valid;
     }
 
+    /** @throws ConfigurationException */
     public function verifyResult(#[\SensitiveParameter] string $token): JwtVerificationResult
     {
         if ($this->mode !== self::VERIFIER || $this->policy === null) {
@@ -161,7 +171,10 @@ final readonly class AsymmetricJwt
             ->withSaltLength(strlen(hash($hash, '', true)));
     }
 
-    /** @return non-empty-string */
+    /**
+     * @return non-empty-string
+     * @throws ConfigurationException
+     */
     private function edDsaKey(#[\SensitiveParameter] string $key, bool $private): string
     {
         $expected = $private ? SODIUM_CRYPTO_SIGN_SECRETKEYBYTES : SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES;
@@ -172,6 +185,7 @@ final readonly class AsymmetricJwt
         return $key;
     }
 
+    /** @throws ConfigurationException */
     private function loadAndValidateKey(#[\SensitiveParameter] string $pem, bool $private): OpenSSLAsymmetricKey
     {
         $key = $private
@@ -232,6 +246,7 @@ final readonly class AsymmetricJwt
             : [null, null, JwtFailureReason::UNKNOWN_KEY];
     }
 
+    /** @throws ConfigurationException */
     private function rsaPssPrivateKey(#[\SensitiveParameter] string $key): RsaPrivateKey
     {
         try {
@@ -249,6 +264,7 @@ final readonly class AsymmetricJwt
             : throw new ConfigurationException('Unable to configure RSA-PSS private key.');
     }
 
+    /** @throws ConfigurationException */
     private function rsaPssPublicKey(string $key): RsaPublicKey
     {
         try {
@@ -266,6 +282,7 @@ final readonly class AsymmetricJwt
             : throw new ConfigurationException('Unable to configure RSA-PSS public key.');
     }
 
+    /** @throws ConfigurationException */
     private function sign(#[\SensitiveParameter] string $input, #[\SensitiveParameter] string $privateKey): string
     {
         if ($this->algorithm->isEdDsa()) {
@@ -315,6 +332,7 @@ final readonly class AsymmetricJwt
         return null;
     }
 
+    /** @throws ConfigurationException */
     private function validateKey(#[\SensitiveParameter] string $key, bool $private): void
     {
         if ($this->algorithm->isEdDsa()) {
@@ -330,6 +348,7 @@ final readonly class AsymmetricJwt
 
     /**
      * @param array<mixed, mixed> $details
+     * @throws ConfigurationException
      */
     private function validateKeyDetails(array $details): void
     {
@@ -360,6 +379,7 @@ final readonly class AsymmetricJwt
         }
     }
 
+    /** @throws ConfigurationException */
     private function verifySignature(#[\SensitiveParameter] string $input, string $signature, string $publicKey): bool
     {
         if ($this->algorithm->isEdDsa()) {

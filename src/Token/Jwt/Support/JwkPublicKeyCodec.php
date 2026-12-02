@@ -14,6 +14,7 @@ final class JwkPublicKeyCodec
 {
     /**
      * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
      */
     public static function importEc(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
@@ -57,6 +58,7 @@ final class JwkPublicKeyCodec
 
     /**
      * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
      */
     public static function importRsa(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
@@ -108,6 +110,7 @@ final class JwkPublicKeyCodec
         return ((strlen($normalized) - 1) * 8) + strlen(decbin(ord($normalized[0])));
     }
 
+    /** @throws KeyResolutionException */
     private static function byte(int $value): string
     {
         if ($value < 0 || $value > 255) {
@@ -161,6 +164,7 @@ final class JwkPublicKeyCodec
         return self::byte(0x80 | strlen($result)) . $result;
     }
 
+    /** @throws KeyResolutionException */
     private static function derOid(string $oid): string
     {
         $parts = explode('.', $oid);
@@ -204,6 +208,7 @@ final class JwkPublicKeyCodec
         return sprintf("-----BEGIN %s-----\n%s-----END %s-----\n", $label, $body, $label);
     }
 
+    /** @throws KeyResolutionException */
     private static function validateImportedKey(string $pem, int $expectedType): string
     {
         $key = openssl_pkey_get_public($pem);
