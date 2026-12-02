@@ -11,6 +11,7 @@ final class AesKeyWrap
 {
     private const string IV = "\xA6\xA6\xA6\xA6\xA6\xA6\xA6\xA6";
 
+    /** @throws InvalidTokenException */
     public function unwrap(#[\SensitiveParameter] string $keyEncryptionKey, #[\SensitiveParameter] string $wrapped): string
     {
         $this->validate($keyEncryptionKey, $wrapped, true);
@@ -31,6 +32,7 @@ final class AesKeyWrap
         return implode('', $blocks);
     }
 
+    /** @throws InvalidTokenException */
     public function wrap(#[\SensitiveParameter] string $keyEncryptionKey, #[\SensitiveParameter] string $key): string
     {
         $this->validate($keyEncryptionKey, $key, false);
@@ -53,6 +55,7 @@ final class AesKeyWrap
         return pack('N2', 0, $value);
     }
 
+    /** @throws InvalidTokenException */
     private function decryptBlock(#[\SensitiveParameter] string $key, string $block): string
     {
         $result = openssl_decrypt($block, 'aes-256-ecb', $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
@@ -63,6 +66,7 @@ final class AesKeyWrap
         return $result;
     }
 
+    /** @throws InvalidTokenException */
     private function encryptBlock(#[\SensitiveParameter] string $key, string $block): string
     {
         $result = openssl_encrypt($block, 'aes-256-ecb', $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
@@ -73,6 +77,7 @@ final class AesKeyWrap
         return $result;
     }
 
+    /** @throws InvalidTokenException */
     private function validate(
         #[\SensitiveParameter]
         string $keyEncryptionKey,

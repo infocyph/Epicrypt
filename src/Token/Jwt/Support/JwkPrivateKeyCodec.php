@@ -12,7 +12,10 @@ use phpseclib4\Crypt\PublicKeyLoader;
 /** @internal Explicit secret-bearing JWK import/export boundary. */
 final class JwkPrivateKeyCodec
 {
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function export(
         #[\SensitiveParameter]
         string $privateKeyPem,
@@ -37,7 +40,10 @@ final class JwkPrivateKeyCodec
         return $jwk;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function import(
         #[\SensitiveParameter]
         array $jwk,
@@ -80,6 +86,7 @@ final class JwkPrivateKeyCodec
     /**
      * @param array<string, mixed> $container
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     private function unwrap(array $container): array
     {
@@ -97,7 +104,10 @@ final class JwkPrivateKeyCodec
         return $jwk;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     private function validateRequiredMembers(array $jwk, bool $isRsa): void
     {
         $required = $isRsa ? ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'] : ['crv', 'x', 'y', 'd'];
@@ -111,7 +121,10 @@ final class JwkPrivateKeyCodec
         }
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     private function validateShape(array $jwk, AsymmetricJwtAlgorithm $algorithm): void
     {
         $isRsa = str_starts_with($algorithm->value, 'RS') || str_starts_with($algorithm->value, 'PS');

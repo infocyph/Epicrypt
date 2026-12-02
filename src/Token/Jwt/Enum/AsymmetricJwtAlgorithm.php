@@ -28,6 +28,7 @@ enum AsymmetricJwtAlgorithm: string
 
     case RS512 = 'RS512';
 
+    /** @throws UnsupportedAlgorithmException */
     public static function fromHeader(string $algorithm): self
     {
         $resolved = self::tryFrom($algorithm);
@@ -98,6 +99,7 @@ enum AsymmetricJwtAlgorithm: string
         };
     }
 
+    /** @throws UnsupportedAlgorithmException */
     public function opensslAlgorithm(): int
     {
         return match ($this) {

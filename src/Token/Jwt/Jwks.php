@@ -21,6 +21,7 @@ final class Jwks
      * @param array<string, mixed> $jwk
      * @param list<string> $certificateChainPem
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     public function bindCertificateChain(array $jwk, array $certificateChainPem): array
     {
@@ -32,6 +33,7 @@ final class Jwks
 
     /**
      * @return array{keys: list<array<string, mixed>>}
+     * @throws KeyResolutionException
      */
     public function exportFromKeyRing(
         #[\SensitiveParameter]
@@ -74,7 +76,10 @@ final class Jwks
         return ['keys' => $keys];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportOkpPrivateKey(
         #[\SensitiveParameter]
         string $privateKey,
@@ -87,7 +92,10 @@ final class Jwks
         return new JwkOkpCodec()->exportPrivate($privateKey, $kid, $algorithm, $curve);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportOkpPublicKey(
         string $publicKey,
         string $kid,
@@ -99,7 +107,10 @@ final class Jwks
         return new JwkOkpCodec()->exportPublic($publicKey, $kid, $algorithm, $curve);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportPrivateKeyToJwk(
         #[\SensitiveParameter]
         string $privateKeyPem,
@@ -167,7 +178,10 @@ final class Jwks
         ];
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importOkpPrivateKey(
         #[\SensitiveParameter]
         array $jwk,
@@ -177,13 +191,19 @@ final class Jwks
         return new JwkOkpCodec()->importPrivate($jwk, $algorithm, $curve);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importOkpPublicKey(array $jwk, string $algorithm, string $curve): string
     {
         return new JwkOkpCodec()->importPublic($jwk, $algorithm, $curve);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importPrivateKeyFromJwk(
         #[\SensitiveParameter]
         array $jwk,
@@ -276,6 +296,7 @@ final class Jwks
 
     /**
      * @param array<string, mixed> $jwks
+     * @throws KeyResolutionException
      */
     public function resolvePublicKeyByKid(
         array $jwks,
@@ -285,13 +306,21 @@ final class Jwks
         return $this->importPublicKeyFromJwk($this->resolveByKid($jwks, $kid), $algorithm);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     * @throws \JsonException
+     */
     public function thumbprint(array $jwk): string
     {
         return new JwkThumbprint()->calculate($jwk);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     * @throws \JsonException
+     */
     public function thumbprintUri(array $jwk): string
     {
         return new JwkThumbprint()->uri($jwk);

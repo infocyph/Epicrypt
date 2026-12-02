@@ -240,4 +240,8 @@ TYPE-01/COMPAT-04: document existing policy violations without changing token va
 
 TYPE-01/COMPAT-04: retain existing authorization revocation on failure, invalid-token handling and protocol rejection. Broad rethrows reflect existing host/store failure propagation and do not alter execution. Reconcile newly exposed callers against latest CI.
 
+| B08z | JOSE key import/export, thumbprints, remote JWKS configuration, algorithm selection and AES wrap/content cipher failure contracts (46 prior direct reports); preserve algorithm and validation policies | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: retain key validation and input/size rejection; no cryptographic operation changes. Reconcile cumulative latest CI before further counts.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

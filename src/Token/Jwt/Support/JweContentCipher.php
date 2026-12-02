@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
 /** @internal JWE A256GCM content-encryption boundary. */
 final class JweContentCipher
 {
+    /** @throws InvalidTokenException */
     public function decrypt(
         #[\SensitiveParameter]
         string $ciphertext,
@@ -30,7 +31,10 @@ final class JweContentCipher
         return $plaintext;
     }
 
-    /** @return array{ciphertext: string, iv: string, tag: string} */
+    /**
+     * @return array{ciphertext: string, iv: string, tag: string}
+     * @throws InvalidTokenException
+     */
     public function encrypt(#[\SensitiveParameter] string $plaintext, #[\SensitiveParameter] string $cek, string $aad): array
     {
         $this->requireKey($cek);
@@ -44,6 +48,7 @@ final class JweContentCipher
         return ['ciphertext' => $ciphertext, 'iv' => $iv, 'tag' => $tag];
     }
 
+    /** @throws InvalidTokenException */
     private function requireKey(#[\SensitiveParameter] string $cek): void
     {
         if (strlen($cek) !== 32) {

@@ -34,6 +34,7 @@ final class JosePolicy
 
     public const int MAX_PARTICIPANTS = 32;
 
+    /** @throws ConfigurationException */
     public static function assertConfiguredKeyId(?string $keyId, string $label): void
     {
         if ($keyId !== null && !self::isKeyId($keyId)) {
@@ -41,7 +42,10 @@ final class JosePolicy
         }
     }
 
-    /** @param array<mixed> $value */
+    /**
+     * @param array<mixed> $value
+     * @throws ConfigurationException
+     */
     public static function assertConfiguredMemberCount(array $value, int $maximumMembers, string $label): void
     {
         if (self::memberCount($value, $maximumMembers) > $maximumMembers) {
@@ -49,6 +53,7 @@ final class JosePolicy
         }
     }
 
+    /** @throws ConfigurationException */
     public static function assertGeneratedSize(string $value, int $maximumBytes, string $label): void
     {
         if ($value === '' || strlen($value) > $maximumBytes) {
@@ -56,6 +61,7 @@ final class JosePolicy
         }
     }
 
+    /** @throws InvalidTokenException */
     public static function assertInputSize(
         #[\SensitiveParameter]
         string $value,
@@ -67,6 +73,7 @@ final class JosePolicy
         }
     }
 
+    /** @throws ConfigurationException */
     public static function assertMaximumConfiguredSize(
         #[\SensitiveParameter]
         string $value,
@@ -78,7 +85,10 @@ final class JosePolicy
         }
     }
 
-    /** @param array<mixed> $value */
+    /**
+     * @param array<mixed> $value
+     * @throws InvalidTokenException
+     */
     public static function assertMemberCount(array $value, int $maximumMembers, string $label): void
     {
         if (self::memberCount($value, $maximumMembers) > $maximumMembers) {
@@ -86,6 +96,7 @@ final class JosePolicy
         }
     }
 
+    /** @throws ConfigurationException */
     public static function assertParticipantCount(int $count, string $label): void
     {
         if ($count < 1 || $count > self::MAX_PARTICIPANTS) {

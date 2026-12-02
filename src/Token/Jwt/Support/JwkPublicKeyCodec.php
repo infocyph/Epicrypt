@@ -120,6 +120,7 @@ final class JwkPublicKeyCodec
         return chr($value);
     }
 
+    /** @throws KeyResolutionException */
     private static function curveOid(AsymmetricJwtAlgorithm $algorithm): string
     {
         return match ($algorithm) {
@@ -130,11 +131,13 @@ final class JwkPublicKeyCodec
         };
     }
 
+    /** @throws KeyResolutionException */
     private static function derBitString(string $value): string
     {
         return "\x03" . self::derLength(strlen($value) + 1) . "\x00" . $value;
     }
 
+    /** @throws KeyResolutionException */
     private static function derInteger(string $value): string
     {
         $normalized = ltrim($value, "\x00");
@@ -149,6 +152,7 @@ final class JwkPublicKeyCodec
         return "\x02" . self::derLength(strlen($normalized)) . $normalized;
     }
 
+    /** @throws KeyResolutionException */
     private static function derLength(int $length): string
     {
         if ($length < 128) {
@@ -196,6 +200,7 @@ final class JwkPublicKeyCodec
         return "\x06" . self::derLength(strlen($encoded)) . $encoded;
     }
 
+    /** @throws KeyResolutionException */
     private static function derSequence(string $value): string
     {
         return "\x30" . self::derLength(strlen($value)) . $value;

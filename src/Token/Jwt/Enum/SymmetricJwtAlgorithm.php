@@ -14,6 +14,7 @@ enum SymmetricJwtAlgorithm: string
 
     case HS512 = 'HS512';
 
+    /** @throws UnsupportedAlgorithmException */
     public static function fromHeader(string $algorithm): self
     {
         $resolved = self::tryFrom($algorithm);

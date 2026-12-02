@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Token\Jwt\Support\PublicUnicastAddress;
 
 final readonly class RemoteJwksConfiguration
 {
+    /** @throws ConfigurationException */
     public function __construct(
         public string $issuer,
         public ?string $jwksUri = null,
@@ -42,6 +43,7 @@ final readonly class RemoteJwksConfiguration
         return rtrim($this->issuer, '/') . '/.well-known/openid-configuration';
     }
 
+    /** @throws ConfigurationException */
     public function validateJwksUrl(string $url): void
     {
         $this->validateUrl($url);
@@ -55,6 +57,7 @@ final readonly class RemoteJwksConfiguration
         }
     }
 
+    /** @throws ConfigurationException */
     public function validateUrl(string $url): void
     {
         $parts = parse_url($url);
