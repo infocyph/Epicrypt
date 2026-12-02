@@ -26,8 +26,8 @@ it('enforces algorithm-specific symmetric key floors centrally', function () {
         ->and(SymmetricJwtAlgorithm::HS512->minimumKeyBytes())->toBe(64)
         ->and(fn () => Jws::signer(str_repeat('k', 47), SymmetricJwtAlgorithm::HS384))
         ->toThrow(ConfigurationException::class)
-        ->and(Jws::signer(str_repeat('k', 48), SymmetricJwtAlgorithm::HS384))
-        ->toBeInstanceOf(Jws::class);
+        ->and(Jws::signer(str_repeat('k', 48), SymmetricJwtAlgorithm::HS384)->signCompact('key-floor'))
+        ->not->toBeEmpty();
 });
 
 it('bounds compact JWS input and generated serialization', function () {

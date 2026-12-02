@@ -17,8 +17,8 @@ function purposeTokenClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\Mut
 it('enforces the shared secret floor and positive bounded TTLs', function () {
     expect(fn () => new ActionToken(str_repeat('s', 31)))
         ->toThrow(ConfigurationException::class)
-        ->and(new ActionToken(str_repeat('s', 32)))
-        ->toBeInstanceOf(ActionToken::class)
+        ->and(new ActionToken(str_repeat('s', 32))->issue('subject', 'action'))
+        ->not->toBeEmpty()
         ->and(fn () => new ActionToken(str_repeat('s', 32), 0))
         ->toThrow(ConfigurationException::class)
         ->and(fn () => new ActionToken(str_repeat('s', 32), 3601))

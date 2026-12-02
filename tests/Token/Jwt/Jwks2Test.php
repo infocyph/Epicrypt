@@ -50,8 +50,7 @@ PEM;
     if ($details === false || !is_array($details['ec'] ?? null) || !is_string($details['ec']['x'] ?? null) || !is_string($details['ec']['y'] ?? null)) {
         throw new RuntimeException('Missing EC fixture coordinates.');
     }
-    expect($details)->toBeArray()
-        ->and(strlen($details['ec']['x']))->toBe(31)
+    expect(strlen($details['ec']['x']))->toBe(31)
         ->and(strlen($details['ec']['y']))->toBe(32);
 
     $jwks = new Jwks();

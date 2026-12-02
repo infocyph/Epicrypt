@@ -63,15 +63,14 @@ it('validates OIDC nonce azp max age and half hashes', function () {
         'auth_time' => 1_700_000_000,
         'at_hash' => Base64Url::encode(substr($digest, 0, 16)),
     ];
-    new OpenIdIdTokenValidator(joseProfileClock(1_700_000_100))->validate(
+    expect(fn () => new OpenIdIdTokenValidator(joseProfileClock(1_700_000_100))->validate(
         $claims,
         AsymmetricJwtAlgorithm::ES256,
         'client',
         nonce: 'browser-nonce',
         accessToken: $value,
         maximumAuthenticationAge: 300,
-    );
-    expect(true)->toBeTrue();
+    ))->not->toThrow(Throwable::class);
 });
 
 it('issues and validates replay-safe DPoP proofs with token binding', function () {
@@ -152,7 +151,7 @@ it('validates OIDC half hashes for every supported signing hash family', functio
         's_hash' => $half,
     ];
 
-    new OpenIdIdTokenValidator(joseProfileClock(1_700_000_010))->validate(
+    expect(fn () => new OpenIdIdTokenValidator(joseProfileClock(1_700_000_010))->validate(
         $claims,
         $algorithm,
         'client',
@@ -161,8 +160,7 @@ it('validates OIDC half hashes for every supported signing hash family', functio
         authorizationCode: $value,
         state: $value,
         maximumAuthenticationAge: 10,
-    );
-    expect(true)->toBeTrue();
+    ))->not->toThrow(Throwable::class);
 })->with([
     AsymmetricJwtAlgorithm::ES256,
     AsymmetricJwtAlgorithm::ES384,

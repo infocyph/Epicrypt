@@ -125,7 +125,6 @@ it('issues a signed OIDC ID token with subject authentication and hash claims', 
         maximumAuthenticationAge: 300,
     );
 
-    expect(true)->toBeTrue();
 });
 
 it('adds id_token only to authorization-code responses carrying openid', function () {
@@ -144,7 +143,7 @@ it('adds id_token only to authorization-code responses carrying openid', functio
 
     $parameters = $extension->parameters($authorization, $access, 'authorization-code-value');
     expect($parameters)->toHaveKey('id_token')
-        ->and($parameters['id_token'])->toBeString();
+        ->and($parameters['id_token'])->not->toBeEmpty();
 
     [, , , , $idTokenClaims] = JwtToken::parse($parameters['id_token']);
     new OpenIdIdTokenValidator($clock)->validate(

@@ -15,5 +15,4 @@ it('passes the reusable authorization-code storage conformance suite', function 
     };
 
     $suite->assertConforms();
-    expect(true)->toBeTrue();
 });

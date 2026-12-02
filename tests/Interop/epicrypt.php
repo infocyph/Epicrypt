@@ -249,6 +249,15 @@ function assertInteropJwe(array $keys, array $candidate): void
         }
     }
 
+    assertInteropGeneralJwe($keys, $candidate);
+}
+
+/**
+ * @param array<string, mixed> $keys
+ * @param array<string, mixed> $candidate
+ */
+function assertInteropGeneralJwe(array $keys, array $candidate): void
+{
     $generalJwe = interopObject($candidate['jwe_general'] ?? null);
     foreach ($generalJwe as $algorithmValue => $token) {
         $algorithm = JweKeyManagementAlgorithm::from($algorithmValue);

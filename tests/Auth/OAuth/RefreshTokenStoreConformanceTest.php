@@ -15,5 +15,4 @@ it('passes the reusable OAuth refresh-token storage conformance suite', function
     };
 
     $suite->assertConforms();
-    expect(true)->toBeTrue();
 });

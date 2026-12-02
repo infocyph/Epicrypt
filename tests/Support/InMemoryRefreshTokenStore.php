@@ -125,11 +125,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         if (!self::sameSender($stored->grant->dpopKeyThumbprint, $dpopKeyThumbprint)) {
             return RefreshTokenRotationStatus::SENDER_MISMATCH;
         }
-        if ($replacement->familyId !== $stored->familyId
-            || !$stored->grant->sameAuthorization($replacement->grant)
-            || $replacement->issuedAt !== $now
-            || $replacement->idleExpiresAt <= $now
-            || $replacement->idleExpiresAt > $replacement->grant->expiresAt) {
+        if (!self::validReplacement($stored, $replacement, $now)) {
             return RefreshTokenRotationStatus::INVALID;
         }
         if (!$stored->grant->scopesContain($replacement->grant)) {
@@ -154,5 +150,14 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
             return $expected === $actual;
         }
         return hash_equals($expected, $actual);
+    }
+
+    private static function validReplacement(RefreshTokenRecord $stored, RefreshTokenRecord $replacement, int $now): bool
+    {
+        return $replacement->familyId === $stored->familyId
+            && $stored->grant->sameAuthorization($replacement->grant)
+            && $replacement->issuedAt === $now
+            && $replacement->idleExpiresAt > $now
+            && $replacement->idleExpiresAt <= $replacement->grant->expiresAt;
     }
 }

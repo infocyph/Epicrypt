@@ -48,8 +48,8 @@ it('rejects bcrypt passwords over 72 bytes and invalid hashing options', functio
         ->and(fn() => new PasswordHashOptions(PasswordHashAlgorithm::BCRYPT, bcryptCost: 32))
         ->toThrow(PasswordHashException::class);
 
-    expect(new PasswordHashOptions(PasswordHashAlgorithm::BCRYPT, memoryCost: 1))->toBeInstanceOf(PasswordHashOptions::class)
-        ->and(new PasswordHashOptions(PasswordHashAlgorithm::ARGON2ID, bcryptCost: 32))->toBeInstanceOf(PasswordHashOptions::class);
+    expect(new PasswordHashOptions(PasswordHashAlgorithm::BCRYPT, memoryCost: 1)->nativeOptions())->toBe(['cost' => 12])
+        ->and(new PasswordHashOptions(PasswordHashAlgorithm::ARGON2ID, bcryptCost: 32)->nativeOptions())->not->toHaveKey('cost');
 });
 
 it('supports the curated password hashing algorithms', function () {

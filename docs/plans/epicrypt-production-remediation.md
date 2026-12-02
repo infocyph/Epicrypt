@@ -150,4 +150,6 @@ COMPAT-04 / TYPE-02: precise exception contract annotations derived from existin
 
 Verified baseline: [46839748032](https://github.com/infocyph/Epicrypt/actions/runs/46839748032) at 04dbb69; only three analysis jobs failed. PHP 8.5 reports PHPStan 34, Psalm 1340. EXEC-02/FLOW-02/TYPE-01: preserve existing assertions and callback cancellation/exception propagation, no detector exemptions. Remaining PHPStan issues are below the usual batch size and will be closed in logical groups.
 
+| B07j | Replace tautological assertions with concrete token, configuration and corpus checks; keep all conformance assertions; split JWE interop and refresh replacement predicates without changing behavior | Submitted; CI pending; certificate type-only test remains for targeted review |
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
