@@ -178,7 +178,13 @@ it('binds a JWK to the matching leaf certificate', function () {
     $jwk = $jwks->exportPublicKeyToJwk($pair['public'], 'cert-key', AsymmetricJwtAlgorithm::RS256);
     $bound = $jwks->bindCertificateChain($jwk, [$certificate]);
 
-    expect($bound)->toHaveKeys(['x5c', 'x5t', 'x5t#S256']);
+    $der = base64_decode($bound['x5c'][0], true);
+    if ($der === false) {
+        throw new RuntimeException('Invalid certificate chain fixture.');
+    }
+    expect($bound)->toHaveKeys(['x5c', 'x5t', 'x5t#S256'])
+        ->and($bound['x5t'])->toHaveLength(27)
+        ->and($bound['x5t#S256'])->toBe(rtrim(strtr(base64_encode(hash('sha256', $der, true)), '+/', '-_'), '='));
     $jwks->validateCertificateBinding($bound);
 
     $other = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();

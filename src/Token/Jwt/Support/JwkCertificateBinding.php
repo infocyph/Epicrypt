@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Token\Jwt\Support;
 
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Internal\Base64Url;
+use OpenSSLCertificate;
 
 /** @internal X.509/JWK binding boundary shared by JWKS operations. */
 final class JwkCertificateBinding
@@ -22,16 +23,16 @@ final class JwkCertificateBinding
             throw new KeyResolutionException('A certificate chain must not be empty.');
         }
         $encodedChain = [];
-        foreach ($certificateChainPem as $certificate) {
-            $encodedChain[] = base64_encode($this->certificateDer($certificate));
-        }
-        $leaf = base64_decode($encodedChain[0], true);
-        if (!is_string($leaf)) {
-            throw new KeyResolutionException('Unable to encode leaf certificate.');
+        foreach ($certificateChainPem as $certificatePem) {
+            [$der, $certificate] = $this->parseCertificate($certificatePem);
+            if ($encodedChain === []) {
+                // x5t is legacy RFC 7517 metadata, not a signature or trust decision.
+                $jwk['x5t'] = $this->fingerprint($certificate, 'sha1');
+                $jwk['x5t#S256'] = $this->fingerprint($certificate, 'sha256');
+            }
+            $encodedChain[] = base64_encode($der);
         }
         $jwk['x5c'] = $encodedChain;
-        $jwk['x5t'] = Base64Url::encode(hash('sha1', $leaf, true));
-        $jwk['x5t#S256'] = Base64Url::encode(hash('sha256', $leaf, true));
 
         return $jwk;
     }
@@ -46,8 +47,7 @@ final class JwkCertificateBinding
         $this->validateThumbprint($jwk, 'x5t', 'sha1', $leaf);
         $this->validateThumbprint($jwk, 'x5t#S256', 'sha256', $leaf);
 
-        $certificatePem = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($leaf), 64, "\n") . "-----END CERTIFICATE-----\n";
-        $certificateKey = openssl_pkey_get_public($certificatePem);
+        $certificateKey = openssl_pkey_get_public($leaf);
         $jwkKey = openssl_pkey_get_public($jwkPublicKey);
         $certificateDetails = $certificateKey === false ? false : openssl_pkey_get_details($certificateKey);
         $jwkDetails = $jwkKey === false ? false : openssl_pkey_get_details($jwkKey);
@@ -58,8 +58,11 @@ final class JwkCertificateBinding
         }
     }
 
-    /** @throws KeyResolutionException */
-    private function certificateDer(string $certificatePem): string
+    /**
+     * @return array{string, OpenSSLCertificate}
+     * @throws KeyResolutionException
+     */
+    private function parseCertificate(string $certificatePem): array
     {
         $der = $this->decodeCertificatePem($certificatePem);
         $certificate = openssl_x509_read($certificatePem);
@@ -68,7 +71,7 @@ final class JwkCertificateBinding
             throw new KeyResolutionException('Unable to read certificate for JWK binding.');
         }
 
-        return $der;
+        return [$der, $certificate];
     }
 
     /** @throws KeyResolutionException */
@@ -90,28 +93,41 @@ final class JwkCertificateBinding
         return $der;
     }
 
+    /** @throws KeyResolutionException */
+    private function fingerprint(OpenSSLCertificate $certificate, string $algorithm): string
+    {
+        $digest = openssl_x509_fingerprint($certificate, $algorithm, true);
+        if (!is_string($digest) || $digest === '') {
+            throw new KeyResolutionException('Unable to calculate X.509 certificate fingerprint.');
+        }
+
+        return Base64Url::encode($digest);
+    }
+
     /**
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function leafCertificate(array $jwk): string
+    private function leafCertificate(array $jwk): OpenSSLCertificate
     {
         $chain = $jwk['x5c'] ?? null;
         if (!is_array($chain) || $chain === [] || !array_is_list($chain) || !is_string($chain[0])) {
             throw new KeyResolutionException('JWK x5c must be a non-empty certificate list.');
         }
+        $leaf = null;
         foreach ($chain as $certificate) {
             $der = is_string($certificate) ? base64_decode($certificate, true) : false;
             if (!is_string($der) || $der === '') {
                 throw new KeyResolutionException('JWK x5c contains an invalid certificate.');
             }
             $pem = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n";
-            if (openssl_x509_read($pem) === false) {
+            $parsed = openssl_x509_read($pem);
+            if ($parsed === false) {
                 throw new KeyResolutionException('JWK x5c contains an unparseable certificate.');
             }
+            $leaf ??= $parsed;
         }
-        $leaf = base64_decode($chain[0], true);
-        if (!is_string($leaf) || $leaf === '') {
+        if ($leaf === null) {
             throw new KeyResolutionException('JWK x5c leaf certificate is invalid.');
         }
 
@@ -122,12 +138,12 @@ final class JwkCertificateBinding
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function validateThumbprint(array $jwk, string $name, string $hash, string $leaf): void
+    private function validateThumbprint(array $jwk, string $name, string $hash, OpenSSLCertificate $leaf): void
     {
         if (!isset($jwk[$name])) {
             return;
         }
-        if (!is_string($jwk[$name]) || !hash_equals(Base64Url::encode(hash($hash, $leaf, true)), $jwk[$name])) {
+        if (!is_string($jwk[$name]) || !hash_equals($this->fingerprint($leaf, $hash), $jwk[$name])) {
             throw new KeyResolutionException(sprintf('JWK %s does not match the leaf certificate.', $name));
         }
     }

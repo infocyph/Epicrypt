@@ -352,4 +352,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - B08ba: OpenSSL 3 supports dedicated id-aes256-wrap; PHP 8.4's OpenSSL implementation does not set EVP_CIPHER_CTX_FLAG_WRAP_ALLOW, so older OpenSSL retains the RFC 3394 single-block construction using the existing phpseclib AES backend with one cipher instance per operation. No fallback after an integrity failure. Preserve input bounds, default RFC IV and exact output lengths, existing known-answer and independent interoperability tests; add tamper rejection. Native wrap reduces PHP round-loop overhead. Legacy runtime coverage and matched performance verification remain outstanding. This is a standards-preserving implementation change, not an ECB message-encryption allowance.
 
+| B08bb | Use X.509 fingerprint API for RFC 7517 certificate metadata | Submitted; exact-head verification pending |
+
+- B08bb: keep legacy x5t and SHA-256 x5t#S256 metadata for interoperability; use the certificate-specific OpenSSL fingerprint API on already parsed certificate objects. Continue checking both supplied fingerprints and actual public-key equality. Remove repeated leaf DER/base64 conversion and certificate parsing from validation; preserve certificate parsing/export checks. SHA-1 remains only the required legacy x5t identifier, not the basis of trust. Existing mismatch tests remain; add SHA-256 DER and x5t shape assertions.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
