@@ -233,13 +233,14 @@ final class SignedUrlGuard
         return $normalized;
     }
 
-    private static function normalizeQueryName(mixed $queryName): ?string
+    private static function normalizeQueryName(int|string $queryName): ?string
     {
         return is_string($queryName) && preg_match('/\A[A-Za-z0-9_-]+\z/D', $queryName) === 1
             ? $queryName
             : null;
     }
 
+    /** @param scalar|array<array-key, scalar> $value */
     private static function parseTimestamp(mixed $value): ?int
     {
         if (is_int($value)) {
@@ -253,6 +254,7 @@ final class SignedUrlGuard
         return (int) $value;
     }
 
+    /** @param scalar|array<array-key, scalar> $value */
     private static function parseVersion(mixed $value): ?int
     {
         if (!is_int($value) && (!is_string($value) || preg_match('/\A[0-9]+\z/D', $value) !== 1)) {

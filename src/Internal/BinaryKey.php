@@ -31,7 +31,7 @@ final class BinaryKey
     }
 
     /** @throws InvalidKeyException */
-    public static function fixedLength(#[\SensitiveParameter] mixed $value, bool $isBinary, int $expectedLength, string $name = 'Key'): string
+    public static function fixedLength(#[\SensitiveParameter] string $value, bool $isBinary, int $expectedLength, string $name = 'Key'): string
     {
         if ($expectedLength < 1) {
             throw new InvalidKeyException(sprintf('%s expected length must be greater than zero.', $name));

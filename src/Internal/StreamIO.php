@@ -70,6 +70,7 @@ final class StreamIO
     }
 
     /**
+     * @param resource $stream
      * @throws FileAccessException
      * @throws \InvalidArgumentException
      */
@@ -104,6 +105,7 @@ final class StreamIO
     }
 
     /**
+     * @param resource $stream
      * @throws FileAccessException
      * @throws \InvalidArgumentException
      */
@@ -255,6 +257,7 @@ final class StreamIO
     }
 
     /**
+     * @param resource $stream
      * @throws FileAccessException
      */
     public static function writeAll(mixed $stream, #[\SensitiveParameter] string $data): int

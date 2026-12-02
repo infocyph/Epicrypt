@@ -21,7 +21,7 @@ Status: OPEN — dependency refresh first (2026-12-02). Release approval pending
 | EPC-002 | P2 | Candidate, not isolated | CertificateChainVerifier::verify distinguishes false from 0/1 and creates trust/intermediate staging files before try/finally. Investigate native OpenSSL error queue, chain order, trust/purpose/expiry and PHP/OpenSSL return types. Additional source finding: failure while creating intermediate bundle can bypass cleanup of existing trust file. Validate staging failure/cleanup, trusted/untrusted/wrong chain, expiry and tampering; no private-key artifacts; do not convert operational errors into silent verification success. |
 | EPC-003 | Fixture candidate | Open | Detached signature workload passes false to native seed-keypair generation. Verify fixture decoding and exact seed length; keep positive signature and negative tamper checks. Report consumer fix separately if library is not at fault. |
 | EPC-004 | P1 integration | Open | OAuthAuthorizationRequestValidator enforces registered scopes, PKCE, audiences and redirect policy. Reproduce consent invalid_scope with exact configured scopes and request shape; do not relax validation. Foundation PAT SQLSTATE 25P02 remains Foundation transaction ownership unless new evidence establishes an Epicrypt contract defect. Verify token issuance, replay, rotation, revocation, OIDC/DPoP and key selection. |
-| EPC-005 | P1 release gate | Open | PHPStan/Psalm fail on 8.4/8.5/8.6. Resolve at source and test-contract level; validate real native false/exception paths; no blanket suppressions or config weakening. |
+| EPC-005 | P1 release gate | Verified zero on PHP 8.4–8.6 | PHPStan/Psalm fail on 8.4/8.5/8.6. Resolve at source and test-contract level; validate real native false/exception paths; no blanket suppressions or config weakening. |
 | EPC-006 | P2 | Open | Dependency drift and optional runtime integration. Verify current stable Runwire, Pathwise, phpseclib and other packages, update constraints and docs together, validate prefer-lowest/stable and runtime-only install. Borrowed Runwire context must retain task/request ownership, cancellation and bounded checkpoints. |
 | EPC-007 | P2 | Open | Structural/performance review: preserve public interfaces, enum values, formats, cryptographic guarantees and independent interoperability. Measure actual hot paths before removing abstractions; consolidate internal duplication only where contracts stay intact. |
 | EPC-008 | P2 | Open | Workflow hygiene: review explicit PHP 8.4-only custom jobs and matrices for 8.6 coverage, hosted runner needs, concurrency cancellation, reusable PHPForge inputs, release routing and packaging. Keep platform-specific evidence where required. |
@@ -113,10 +113,10 @@ Maintainer requested deferral of expensive workers until QA, analysis and other 
 
 Deferred (13 matrix jobs expected):
 
-- [ ] Restore PHPForge `run_benchmark` (3 PHP versions). Remove the temporary input and comment.
-- [ ] Restore `release-candidate-acceptance` (1 job). Remove its temporary head-ref condition. Known unresolved processor/guard acceptance failure; it must run again.
-- [ ] Restore `docker-host-acceptance` (8 matrix jobs). Remove its temporary head-ref condition. Existing >5% trial-spread failure remains unresolved; keep budgets unchanged.
-- [ ] Restore `auth-performance` (1 job). Remove its temporary head-ref condition.
+- [x] Restore PHPForge `run_benchmark` (3 PHP versions). Remove the temporary input and comment.
+- [x] Restore `release-candidate-acceptance` (1 job). Remove its temporary head-ref condition. Known unresolved processor/guard acceptance failure; it must run again.
+- [x] Restore `docker-host-acceptance` (8 matrix jobs). Remove its temporary head-ref condition. Existing >5% trial-spread failure remains unresolved; keep budgets unchanged.
+- [x] Restore `auth-performance` (1 job). Remove its temporary head-ref condition.
 
 Keep active: QA for PHP 8.4/8.5/8.6 with both dependency modes, dedicated PHPStan/Psalm and Composer audit, clean install, documentation, production-only extension checks, persistent Runwire host tests, independent JOSE and OAuth/OIDC interoperability, Windows file publication, modern libsodium AEGIS, all security-critical mutation shards, and existing report generation. No reduction in mandatory PHP matrix or fail-on-skipped-test policy. Prior superseded runs may be cancelled by concurrency; do not confuse cancelled/skipped results with passes.
 
@@ -367,5 +367,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 | B11c | Restore deferred performance and release certification gates | Submitted; full matrix pending |
 
 - B11c: exact-head run 46860263666 at 5a256cf completed with 34 successes, 0 failures and 6 skips. All six QA and three Analysis jobs passed on PHP 8.4/8.5/8.6; independent JOSE/OIDC interoperability, mutation and active runtime checks passed. Mark B06–B08 closed for that verified head. Restore reusable benchmark, release candidate acceptance, matched Alpine FPM acceptance and authentication performance jobs; keep original event gating and thresholds. No claim of full release certification until the restored matrix passes. B01–B04, B09–B13 remain subject to their recorded acceptance criteria.
+
+| B11d | Reconcile release processor types and extend custom runtime matrices to PHP 8.6 | Submitted; full CI pending |
+
+- Verified run 46860776668 on 76cec22: all QA, analysis, benchmark and auth-performance jobs passed; release processor changes BinaryKey, StreamIO and SignedUrlGuard. Match inferred internal contracts without removing native stream validation or key length checks. Add 8.6 to production-only and persistent-host matrices. Fixed-host and AEGIS environment versions retained pending matched-performance review. Four previously deferred gates restored in B11c; their acceptance is not assumed. No thresholds or tool rules changed.
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
