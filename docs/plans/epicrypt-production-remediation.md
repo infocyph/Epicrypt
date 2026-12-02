@@ -232,4 +232,8 @@ TYPE-01/COMPAT-04: describe implementation failure contracts at the interface an
 
 TYPE-01/COMPAT-04: preserve authorization scope, lifetime, revocation and identity validation. B08u/v CI pending; no reduction assumed until verified.
 
+| B08x | OAuth client secret/assertion, DPoP, capabilities, response and error boundaries, OIDC state and PAT ability validation; 37 prior direct reports | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: document existing policy violations without changing token validation, revocation or response semantics. Prior CI 649; subsequent batches pending verification.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

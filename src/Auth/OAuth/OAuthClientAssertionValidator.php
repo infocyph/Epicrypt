@@ -27,6 +27,7 @@ final readonly class OAuthClientAssertionValidator
 
     private const string REPLAY_NAMESPACE_PREFIX = 'oauth.client-assertion:';
 
+    /** @throws ConfigurationException */
     public function __construct(
         private JwtReplayStoreInterface $replayStore,
         private ClockInterface $clock = new SystemClock(),
@@ -41,6 +42,7 @@ final readonly class OAuthClientAssertionValidator
         }
     }
 
+    /** @throws ConfigurationException */
     public function validate(
         OAuthClient $client,
         #[\SensitiveParameter]

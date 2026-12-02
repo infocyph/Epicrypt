@@ -16,7 +16,11 @@ final readonly class OAuthDpopValidator
         private DpopProof $proof = new DpopProof(),
     ) {}
 
-    /** @param array<string, mixed> $accessTokenClaims */
+    /**
+     * @param array<string, mixed> $accessTokenClaims
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     public function validateResourceRequest(
         #[\SensitiveParameter]
         string $proof,
@@ -39,6 +43,10 @@ final readonly class OAuthDpopValidator
         return new OAuthDpopContext($verified['keyThumbprint'], $verified['publicJwk']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     public function validateTokenEndpoint(
         #[\SensitiveParameter]
         string $proof,

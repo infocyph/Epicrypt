@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final readonly class OAuthProtocolError
 {
+    /** @throws ConfigurationException */
     public function __construct(
         public OAuthErrorCode $code,
         public ?string $redirectUri = null,
@@ -32,7 +33,10 @@ final readonly class OAuthProtocolError
         return $this->redirectUri !== null;
     }
 
-    /** @return array<string, string> */
+    /**
+     * @return array<string, string>
+     * @throws ConfigurationException
+     */
     public function responseParameters(?string $issuer = null): array
     {
         if ($this->mayRedirect() && $issuer === null) {

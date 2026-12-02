@@ -9,7 +9,10 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final readonly class OAuthDpopContext
 {
-    /** @param array<string, mixed> $publicJwk */
+    /**
+     * @param array<string, mixed> $publicJwk
+     * @throws ConfigurationException
+     */
     public function __construct(
         public string $keyThumbprint,
         public array $publicJwk,

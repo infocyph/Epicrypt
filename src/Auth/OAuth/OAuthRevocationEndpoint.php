@@ -14,6 +14,7 @@ final readonly class OAuthRevocationEndpoint
 {
     private OAuthAccessTokenInspector $accessInspector;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private OAuthClientStoreInterface $clients,
         OAuthAccessTokenService $accessTokens,

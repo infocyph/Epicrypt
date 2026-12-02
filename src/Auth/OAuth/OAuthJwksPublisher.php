@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Security\KeyPurpose;
 
 final readonly class OAuthJwksPublisher
 {
+    /** @throws ConfigurationException */
     public function __construct(private AsymmetricSigningKeySet $keys)
     {
         if ($this->keys->purpose !== KeyPurpose::OAUTH_ACCESS_TOKEN_SIGNING) {

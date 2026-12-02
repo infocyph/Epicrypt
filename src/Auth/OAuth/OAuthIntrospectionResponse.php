@@ -13,7 +13,10 @@ final readonly class OAuthIntrospectionResponse
     /** @var array<string, mixed> */
     public array $metadata;
 
-    /** @param array<string, mixed> $metadata */
+    /**
+     * @param array<string, mixed> $metadata
+     * @throws ConfigurationException
+     */
     private function __construct(public bool $active, array $metadata)
     {
         if (!$this->active && $metadata !== []) {
@@ -31,12 +34,16 @@ final readonly class OAuthIntrospectionResponse
         $this->metadata = $metadata;
     }
 
-    /** @param array<string, mixed> $metadata */
+    /**
+     * @param array<string, mixed> $metadata
+     * @throws ConfigurationException
+     */
     public static function active(array $metadata): self
     {
         return new self(true, $metadata);
     }
 
+    /** @throws ConfigurationException */
     public static function inactive(): self
     {
         return new self(false, []);
