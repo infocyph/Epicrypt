@@ -1,0 +1,72 @@
+# Epicrypt production remediation plan and tracker
+
+Status: OPEN — baseline and planning (2026-12-02). No source fixes or release approval yet.
+
+## Baseline and evidence
+
+- Main: `65cf0e619d22ece5a2e52cfaa3988120cf170ff6`.
+- [External feedback EPC-001–004](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/epicrypt.md).
+- [PHPForge engineering principles](https://github.com/infocyph/PHPForge/blob/main/resources/engineering-principles.md), reviewed section inventory, blob `c1f68be02b22a4d3377b7be91f563b12e7f68955`. Apply all 13 engineering sections and execution checkpoints, recording applicability and evidence.
+- Complete recursive tracked-file inventory: 453 files, including 291 source and 91 test files, 27 documentation files and 13 benchmark files. Initial targeted source inspection of remote JOSE, PKI, OAuth scope validation, Runwire integration, architecture tests and dependency/configuration files. A full file-by-file semantic review remains open; inventory is not proof of correctness.
+- [Security & Standards run 46226037538](https://github.com/infocyph/Epicrypt/actions/runs/46226037538): 31 success, 3 failure, 6 skipped (PR/tag-only gates not exercised by main schedule). Analysis fails on [8.4](https://github.com/infocyph/Epicrypt/actions/runs/46226037538/job/141231323407), [8.5](https://github.com/infocyph/Epicrypt/actions/runs/46226037538/job/141231323392), [8.6](https://github.com/infocyph/Epicrypt/actions/runs/46226037538/job/141231323433); both PHPStan and Psalm. PHP 8.5 log reports 468 PHPStan and 1,573 Psalm errors. Do not sum duplicates across PHP versions. Largest Psalm log categories: MissingThrowsDocblock 866, InternalMethod 121, MissingOverrideAttribute 119, InternalClass 113, PossiblyFalseArgument 108. Diagnose Pest binding/parser issues separately from real production defects; tests have no tracked tests/Pest.php. Preserve all assertions and coverage.
+- Composer currently requires PHP ^8.4, phpseclib ^4.0.3, PSR contracts; dev Pathwise ^4.2.1 and Runwire ^3.0, with Runwire ^3.0 in suggest. Verify current stable versions and compatibility before updating; Pathwise remains dev-only; update exact constraint assertion in DependencyBoundaryTest when changing it. No new mandatory framework dependency without demonstrated need.
+- Existing main CI includes independent interoperability, 14 mutation profiles, QA prefer-lowest/stable, benchmarks, production-only extensions and PR-only host/release acceptance. Preserve these gates and verify all applicable PHP versions.
+- Release target undecided until public contract and migration impact are established. No automatic tag or merge.
+
+## Findings and acceptance criteria
+
+| ID | Priority | State | Evidence and acceptance |
+| --- | --- | --- | --- |
+| EPC-001 | P1 | Confirmed source boundary; external lab reproduction reported | RemoteJoseResource::fetch calls assertPublicTarget then independently invokes generic PSR-18 sendRequest. RemoteJwksConfiguration checks URI and hostname; RemoteJwks caches bounded responses. DNS validation alone cannot bind connected peer. Require a transport contract that enforces approved address set before dispatch, preserves hostname/TLS validation, disables or revalidates redirects, bounds timeouts and respects cancellation. Fail closed for unsupported transport, unsafe proxies and policy rejection; no permissive fallback. Check stale-cache semantics and invalidate legacy cache identity if provenance changed. Reproduce controlled lab with independently observed connected peers, zero private dispatch and public positive control; mixed answers, IPv4/IPv6, redirects, re-resolution, cache rotation and cancellation. Coordinate Runwire/TalkingBytes without changing their repositories here. |
+| EPC-002 | P2 | Candidate, not isolated | CertificateChainVerifier::verify distinguishes false from 0/1 and creates trust/intermediate staging files before try/finally. Investigate native OpenSSL error queue, chain order, trust/purpose/expiry and PHP/OpenSSL return types. Additional source finding: failure while creating intermediate bundle can bypass cleanup of existing trust file. Validate staging failure/cleanup, trusted/untrusted/wrong chain, expiry and tampering; no private-key artifacts; do not convert operational errors into silent verification success. |
+| EPC-003 | Fixture candidate | Open | Detached signature workload passes false to native seed-keypair generation. Verify fixture decoding and exact seed length; keep positive signature and negative tamper checks. Report consumer fix separately if library is not at fault. |
+| EPC-004 | P1 integration | Open | OAuthAuthorizationRequestValidator enforces registered scopes, PKCE, audiences and redirect policy. Reproduce consent invalid_scope with exact configured scopes and request shape; do not relax validation. Foundation PAT SQLSTATE 25P02 remains Foundation transaction ownership unless new evidence establishes an Epicrypt contract defect. Verify token issuance, replay, rotation, revocation, OIDC/DPoP and key selection. |
+| EPC-005 | P1 release gate | Open | PHPStan/Psalm fail on 8.4/8.5/8.6. Resolve at source and test-contract level; validate real native false/exception paths; no blanket suppressions or config weakening. |
+| EPC-006 | P2 | Open | Dependency drift and optional runtime integration. Verify current stable Runwire, Pathwise, phpseclib and other packages, update constraints and docs together, validate prefer-lowest/stable and runtime-only install. Borrowed Runwire context must retain task/request ownership, cancellation and bounded checkpoints. |
+| EPC-007 | P2 | Open | Structural/performance review: preserve public interfaces, enum values, formats, cryptographic guarantees and independent interoperability. Measure actual hot paths before removing abstractions; consolidate internal duplication only where contracts stay intact. |
+| EPC-008 | P2 | Open | Workflow hygiene: review explicit PHP 8.4-only custom jobs and matrices for 8.6 coverage, hosted runner needs, concurrency cancellation, reusable PHPForge inputs, release routing and packaging. Keep platform-specific evidence where required. |
+
+## Execution batches
+
+One logical batch = one commit; for analyzer queues target 50–100 actionable findings per commit, grouped by root cause, not duplicated matrix counts. Reconcile GitHub Actions results and tracker after each commit. Do not stop at arbitrary counts if a logical batch must be smaller. Security boundary takes priority; collect diagnostic baselines and unblock test tooling in parallel where safe.
+
+- [x] B00 — recursive inventory, targeted source/feedback/CI triage, create branch and tracker. Full semantic audit is NOT complete.
+- [ ] B01 — EPC-001: inspect current transport APIs and all RemoteJwks call sites; reproduce peer-boundary failure and establish secure contract.
+- [ ] B02 — EPC-001: implement approved-peer enforcement, cache/cancellation/redirect policy, integration and independent network regression; document any intentional compatibility change.
+- [ ] B03 — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
+- [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
+- [ ] B05 — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
+- [ ] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
+- [ ] B07 — EPC-005: resolve PHPStan in successive 50–100-item commits, prioritize src and real native/taint/contract issues.
+- [ ] B08 — EPC-005: resolve Psalm in successive 50–100-item commits, prioritize security and native false/exception paths, then accurate throws/override/types, tests and benchmarks; rebaseline each commit.
+- [ ] B09 — Full file-by-file semantic audit across Auth (105), Certificate (34), Crypto (10), DataProtection (8), Exception (26), Generate (9), Integration (1), Integrity (3), Internal (18), Password (14), Security (20), Token (43); include all tests, docs and workflows. Record findings, evidence and disposition. Review atomic durable stores, replay and worker isolation, bounded parsers, streaming, file publication, native crypto and key purpose isolation.
+- [ ] B10 — EPC-007: evaluate class/file/method reductions, repeated parsing and validation, allocations and I/O on actual hot paths; benchmark baseline vs candidate on matched GitHub-hosted workers; no speculative optimizations or security weakening.
+- [ ] B11 — EPC-008: CI matrix and workflow hardening; no new revision pins, no analyzer baseline bypass, no vendor modifications, no weakened tests. Preserve production-only and platform-specific gates; use concurrency cancellation for superseded runs. Keep composer.lock ignored.
+- [ ] B12 — docs/README/security guide, migration and release notes if required, verify packaging and declared extensions, update external feedback with exact package/job evidence; no unrelated changes to other libraries.
+- [ ] B13 — release certification: all applicable CI green on exact head; independent JOSE/OAuth/OIDC interoperability and mutation/fuzz, negative and positive controls, matched host performance, long-lived runtime, lowest/stable, published-package consumer retest on PHP 8.5 and supported upstream versions. Any post-publication tests explicitly tracked rather than falsely marked complete. Select release version from compatibility findings; no automatic merge or publish.
+
+## Engineering review matrix
+
+| PHPForge section | Epicrypt focus / required evidence |
+| --- | --- |
+| Scope and decision rules | Narrow responsibility; no invented abstractions; documented decisions and exclusions. |
+| Tooling and workflow | Hosted Actions, one batch/commit, zero analyzer findings and applicable jobs green. |
+| Performance and acceptance | Matched successful RPM, memory/latency and failure rates; benchmark hot crypto/JOSE/auth/stream paths. |
+| Runtime compatibility and public contracts | PHP 8.4–8.6, standards interoperability, optional Runwire, serialized formats and migration. |
+| Types, validation and control flow | Native false/throw handling, bounded input, accurate types, explicit error semantics. |
+| Classes, methods, files and abstraction | Internal consolidation only with measurable benefit or clear simplification; retain public contracts. |
+| Request processing and serialization | Bounded JOSE parsing, no repeated normalization without reason, fail-closed validation. |
+| Collections, iteration and memory | Bounded key sets, stream/file memory, no unbounded caches or allocations. |
+| Security, identity and cryptography | Peer identity, TLS, key purpose, replay, timing, algorithm policy, revocation and negative controls. |
+| Database, external services and caching | Host-owned atomic stores; transport/caching policy and external failure handling. |
+| Events, logging and observability | Safe diagnostics without key/token/secret disclosure; application owns logging. |
+| Dependencies, configuration and code loading | Minimal runtime graph, verified current releases, deterministic loading, no deploy config reads in hot paths. |
+| Runtime processes, deployment and operations | Borrowed runtime lifecycle, worker isolation, atomic file publication, immutable release artifacts. |
+
+## Completion log
+
+| Batch | Commit / CI evidence | State |
+| --- | --- | --- |
+| B00 | Initial plan commit; baseline run 46226037538 | Planning only; new PR checks pending |
+
+Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
