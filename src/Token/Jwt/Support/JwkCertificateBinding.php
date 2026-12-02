@@ -58,7 +58,10 @@ final class JwkCertificateBinding
         }
     }
 
-    /** @throws KeyResolutionException */
+    /**
+     * @param mixed $certificatePem Native export or caller PEM input validated at runtime.
+     * @throws KeyResolutionException
+     */
     private function decodeCertificatePem(mixed $certificatePem): string
     {
         if (!is_string($certificatePem) || preg_match(

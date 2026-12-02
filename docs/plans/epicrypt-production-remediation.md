@@ -608,4 +608,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46904375113 PHP 8.4 analysis job 143542754681 confirms PHPStan zero and no taint reports; Psalm reports only TypeDoesNotContainType on the explicit string guard after native export. The two analyzers disagree about the native output parameter's type. Accept mixed in the private PEM decoder, where the runtime string and canonical certificate validation naturally belong, rather than asserting a type or casting the native output. Preserve native failure handling, exact DER comparison and invalid-input regression cases. Independent HTTPS acceptance and the processor no-diff check passed. Transport evidence digest is unchanged.
 
+| B08bj | Preserve explicit runtime decoder parameter contract through PHPForge processing | Submitted; hosted verification pending |
+
+- Run 46904979731 at 3278382: all three analyzer jobs (PHP 8.4/8.5/8.6) and all six QA jobs passed, including the reviewed transport taint evidence. Independent HTTPS acceptance passed. Release job 143544758889 failed only at processor no-diff: it inferred a string PHPDoc parameter for the intentionally mixed native decoder input. Explicitly document mixed with runtime validation, matching the established StreamIO contract, rather than allowing an inaccurate inferred annotation. No runtime change, no new directives, unchanged transport evidence hash. B08 analyzer verification on 3278382 is complete; final exact-head release acceptance remains pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
