@@ -38,7 +38,7 @@ function readDocument(string $path): array
         throw new RuntimeException('Interoperability document must be an object.');
     }
 
-    return $document;
+    return interopObject($document);
 }
 
 /** @return array{private: string, public: string} */
@@ -81,7 +81,7 @@ function produceFixtures(): array
     foreach (AsymmetricJwtAlgorithm::cases() as $algorithm) {
         $key = match (true) {
             $algorithm->isEdDsa() => $ed['private'],
-            str_starts_with($algorithm->value, 'ES') => $ec[$algorithm->value]['private'],
+            in_array($algorithm, [AsymmetricJwtAlgorithm::ES256, AsymmetricJwtAlgorithm::ES384, AsymmetricJwtAlgorithm::ES512], true) => $ec[$algorithm->value]['private'],
             default => $rsa['private'],
         };
         $signer = Jws::signer($key, $algorithm, 'interop-' . strtolower($algorithm->value));
@@ -123,8 +123,7 @@ function produceFixtures(): array
             JweKeyManagementAlgorithm::A256KW,
             JweKeyManagementAlgorithm::A256GCMKW => $symmetricJwe[$algorithm->value],
             JweKeyManagementAlgorithm::RSA_OAEP_256 => $rsa['public'],
-            JweKeyManagementAlgorithm::ECDH_ES_A256KW => $x25519['public'],
-            default => throw new LogicException('Unexpected general JWE algorithm.'),
+            default => $x25519['public'],
         };
         $generalJwe[$algorithm->value] = new Jwe($key, $algorithm)->encryptGeneral(
             INTEROP_PAYLOAD,
@@ -176,79 +175,88 @@ function produceFixtures(): array
     ];
 }
 
-/** @param array<string, mixed> $fixtures @param array<string, mixed> $candidate */
+/**
+ * @param array<string, mixed> $fixtures
+ * @param array<string, mixed> $candidate
+ */
 function assertInteroperable(array $fixtures, array $candidate): void
 {
-    $keys = $fixtures['keys'];
-    if (!is_array($keys)) {
-        throw new RuntimeException('Fixture keys are invalid.');
-    }
-    $jws = $candidate['jws'];
-    if (!is_array($jws)) {
-        throw new RuntimeException('Candidate JWS values are invalid.');
-    }
+    $keys = interopObject($fixtures['keys'] ?? null);
+    assertInteropJws($keys, $candidate);
+    assertInteropJwe($keys, $candidate);
+}
+
+/**
+ * @param array<string, mixed> $keys
+ * @param array<string, mixed> $candidate
+ */
+function assertInteropJws(array $keys, array $candidate): void
+{
+    $jws = interopObject($candidate['jws'] ?? null);
     foreach (SymmetricJwtAlgorithm::cases() as $algorithm) {
-        $key = Base64Url::decode($keys['hmac'][$algorithm->value]);
+        $key = Base64Url::decode(interopString(interopObject($keys['hmac'] ?? null), $algorithm->value));
         assertJwsValues($jws, $algorithm, $key);
     }
     foreach (AsymmetricJwtAlgorithm::cases() as $algorithm) {
         $key = match (true) {
-            $algorithm->isEdDsa() => Base64Url::decode($keys['ed25519']['public']),
-            str_starts_with($algorithm->value, 'ES') => $keys['ec'][$algorithm->value]['public'],
-            default => $keys['rsa']['public'],
+            $algorithm->isEdDsa() => Base64Url::decode(interopString(interopObject($keys['ed25519'] ?? null), 'public')),
+            str_starts_with($algorithm->value, 'ES') => interopString(interopObject(interopObject($keys['ec'] ?? null)[$algorithm->value] ?? null), 'public'),
+            default => interopString(interopObject($keys['rsa'] ?? null), 'public'),
         };
         assertJwsValues($jws, $algorithm, $key);
     }
 
     $general = $candidate['jws_general'] ?? null;
     if (!is_string($general) || !Jws::verifyGeneral($general, [
-        Jws::verifier($keys['rsa']['public'], AsymmetricJwtAlgorithm::PS256, 'interop-ps256'),
-        Jws::verifier(Base64Url::decode($keys['ed25519']['public']), AsymmetricJwtAlgorithm::EDDSA, 'interop-eddsa'),
+        Jws::verifier(interopString(interopObject($keys['rsa'] ?? null), 'public'), AsymmetricJwtAlgorithm::PS256, 'interop-ps256'),
+        Jws::verifier(Base64Url::decode(interopString(interopObject($keys['ed25519'] ?? null), 'public')), AsymmetricJwtAlgorithm::EDDSA, 'interop-eddsa'),
     ], 2)) {
         throw new RuntimeException('Independent general JWS was rejected.');
     }
     $detached = $candidate['jws_rfc7797_detached'] ?? null;
     if (!is_string($detached) || !Jws::verifier(
-        Base64Url::decode($keys['hmac']['HS256']),
+        Base64Url::decode(interopString(interopObject($keys['hmac'] ?? null), 'HS256')),
         SymmetricJwtAlgorithm::HS256,
         'interop-rfc7797',
     )->verifyFlattened($detached, INTEROP_PAYLOAD)) {
         throw new RuntimeException('Independent RFC 7797 JWS was rejected.');
     }
 
-    $jwe = $candidate['jwe'];
-    if (!is_array($jwe)) {
-        throw new RuntimeException('Candidate JWE values are invalid.');
-    }
+}
+
+/**
+ * @param array<string, mixed> $keys
+ * @param array<string, mixed> $candidate
+ */
+function assertInteropJwe(array $keys, array $candidate): void
+{
+    $jwe = interopObject($candidate['jwe'] ?? null);
     foreach (JweKeyManagementAlgorithm::cases() as $algorithm) {
         $key = match ($algorithm) {
             JweKeyManagementAlgorithm::DIRECT,
             JweKeyManagementAlgorithm::A256KW,
-            JweKeyManagementAlgorithm::A256GCMKW => Base64Url::decode($keys['jwe'][$algorithm->value]),
-            JweKeyManagementAlgorithm::RSA_OAEP_256 => $keys['rsa']['private'],
+            JweKeyManagementAlgorithm::A256GCMKW => Base64Url::decode(interopString(interopObject($keys['jwe'] ?? null), $algorithm->value)),
+            JweKeyManagementAlgorithm::RSA_OAEP_256 => interopString(interopObject($keys['rsa'] ?? null), 'private'),
             JweKeyManagementAlgorithm::ECDH_ES,
-            JweKeyManagementAlgorithm::ECDH_ES_A256KW => Base64Url::decode($keys['x25519']['private']),
+            JweKeyManagementAlgorithm::ECDH_ES_A256KW => Base64Url::decode(interopString(interopObject($keys['x25519'] ?? null), 'private')),
         };
         $service = new Jwe($key, $algorithm, keyId: 'interop-jwe');
         foreach (['compact' => 'decryptCompact', 'flattened' => 'decryptFlattened'] as $serialization => $method) {
-            $token = $jwe[$algorithm->value][$serialization] ?? null;
+            $token = interopObject($jwe[$algorithm->value] ?? null)[$serialization] ?? null;
             if (!is_string($token) || $service->{$method}($token) !== INTEROP_PAYLOAD) {
                 throw new RuntimeException(sprintf('Independent %s %s was rejected.', $algorithm->value, $serialization));
             }
         }
     }
 
-    $generalJwe = $candidate['jwe_general'] ?? null;
-    if (!is_array($generalJwe)) {
-        throw new RuntimeException('Candidate general JWE values are invalid.');
-    }
+    $generalJwe = interopObject($candidate['jwe_general'] ?? null);
     foreach ($generalJwe as $algorithmValue => $token) {
         $algorithm = JweKeyManagementAlgorithm::from($algorithmValue);
         $key = match ($algorithm) {
             JweKeyManagementAlgorithm::A256KW,
-            JweKeyManagementAlgorithm::A256GCMKW => Base64Url::decode($keys['jwe'][$algorithm->value]),
-            JweKeyManagementAlgorithm::RSA_OAEP_256 => $keys['rsa']['private'],
-            JweKeyManagementAlgorithm::ECDH_ES_A256KW => Base64Url::decode($keys['x25519']['private']),
+            JweKeyManagementAlgorithm::A256GCMKW => Base64Url::decode(interopString(interopObject($keys['jwe'] ?? null), $algorithm->value)),
+            JweKeyManagementAlgorithm::RSA_OAEP_256 => interopString(interopObject($keys['rsa'] ?? null), 'private'),
+            JweKeyManagementAlgorithm::ECDH_ES_A256KW => Base64Url::decode(interopString(interopObject($keys['x25519'] ?? null), 'private')),
             default => throw new RuntimeException('Unexpected independent general JWE algorithm.'),
         };
         if (!is_string($token) || new Jwe($key, $algorithm)->decryptGeneral($token, 'interop-recipient') !== INTEROP_PAYLOAD) {
@@ -266,14 +274,43 @@ function assertJwsValues(
     string $key,
 ): void {
     $verifier = Jws::verifier($key, $algorithm, 'interop-' . strtolower($algorithm->value));
-    $compact = $values[$algorithm->value]['compact'] ?? null;
-    $flattened = $values[$algorithm->value]['flattened'] ?? null;
+    $entry = interopObject($values[$algorithm->value] ?? null);
+    $compact = $entry['compact'] ?? null;
+    $flattened = $entry['flattened'] ?? null;
     if (!is_string($compact) || !$verifier->verifyCompact($compact)) {
         throw new RuntimeException(sprintf('Independent %s compact JWS was rejected.', $algorithm->value));
     }
     if (!is_string($flattened) || !$verifier->verifyFlattened($flattened)) {
         throw new RuntimeException(sprintf('Independent %s flattened JWS was rejected.', $algorithm->value));
     }
+}
+
+/** @return array<string, mixed> */
+function interopObject(mixed $value): array
+{
+    if (!is_array($value)) {
+        throw new RuntimeException('Expected an interoperability object.');
+    }
+    $result = [];
+    foreach ($value as $name => $entry) {
+        if (!is_string($name)) {
+            throw new RuntimeException('Invalid interoperability object key.');
+        }
+        $result[$name] = $entry;
+    }
+
+    return $result;
+}
+
+/** @param array<string, mixed> $object */
+function interopString(array $object, string $name): string
+{
+    $value = $object[$name] ?? null;
+    if (!is_string($value)) {
+        throw new RuntimeException('Invalid interoperability string: ' . $name);
+    }
+
+    return $value;
 }
 
 $operation = $argv[1] ?? '';

@@ -68,11 +68,15 @@ it('rejects cancelled and completed request lifecycles without owning their term
 
 it('forwards one borrowed context through direct and intermediary stream operations without owning resources', function () {
     $runtime = RuntimeContext::standalone();
-    $context = new RunwireExecutionContext($runtime, RequestContext::create($runtime), checkpointEvery: 1);
+    $request = RequestContext::create($runtime);
+    $context = new RunwireExecutionContext($runtime, $request, checkpointEvery: 1);
     $bridge = static fn(RunwireExecutionContext $borrowed, callable $operation): mixed => $operation($borrowed);
     $source = fopen('php://temp', 'w+b');
     $encrypted = fopen('php://temp', 'w+b');
     $restored = fopen('php://temp', 'w+b');
+    if ($source === false || $encrypted === false || $restored === false) {
+        throw new RuntimeException('Unable to allocate borrowed stream fixtures.');
+    }
     fwrite($source, str_repeat('runwire-borrowed', 1000));
     rewind($source);
     $secret = new SecretStream(random_bytes(SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES));
@@ -92,7 +96,7 @@ it('forwards one borrowed context through direct and intermediary stream operati
         expect((new FileHasher())->verifyStream($restored, $digest, context: $context))->toBeTrue();
         expect(is_resource($source))->toBeTrue()
             ->and(is_resource($restored))->toBeTrue()
-            ->and($context->request->completed())->toBeFalse();
+            ->and($request->completed())->toBeFalse();
     } finally {
         fclose($source);
         fclose($encrypted);
@@ -201,6 +205,9 @@ it('checks liveness and yields only inside a live borrowed host coroutine scope'
             $events[] = 'host-task';
         });
         $stream = fopen('php://temp', 'w+b');
+        if ($stream === false) {
+            throw new RuntimeException('Unable to allocate Runwire fixture stream.');
+        }
         fwrite($stream, str_repeat('owned-by-host', 4096));
         rewind($stream);
 
@@ -217,6 +224,9 @@ it('checks liveness and yields only inside a live borrowed host coroutine scope'
     expect($digest)->toBe(hash('sha256', str_repeat('owned-by-host', 4096)))
         ->and($events)->toBe(['host-task', 'epicrypt-complete'])
         ->and($request->completed())->toBeFalse();
+    if (!$borrowed instanceof RunwireExecutionContext) {
+        throw new RuntimeException('Borrowed context was not created.');
+    }
     expect(fn () => $borrowed->checkpoint())->toThrow(LogicException::class);
 });
 
@@ -230,6 +240,9 @@ it('rejects a borrowed scope from an unrelated task', function () {
 
     (new CoroutineRuntime())->run(function (CoroutineScope $scope) use ($runtime, &$borrowed, &$outcome): void {
         $sibling = $scope->spawn(static function () use (&$borrowed, &$outcome): void {
+            if (!$borrowed instanceof RunwireExecutionContext) {
+                throw new RuntimeException('Borrowed context was not created.');
+            }
             try {
                 $borrowed->checkpoint();
             } catch (LogicException) {
@@ -274,6 +287,9 @@ it('does not bypass cancelled contexts when a supplied digest is malformed', fun
     $request = RequestContext::create($runtime);
     $context = new RunwireExecutionContext($runtime, $request);
     $stream = fopen('php://temp', 'w+b');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to allocate Runwire fixture stream.');
+    }
     $request->cancel(CancellationReason::HOST_CANCELLED);
 
     try {
@@ -369,6 +385,9 @@ it('does not expose child-created bindings to the parent or an earlier sibling',
         });
         $child->await();
         $earlier->await();
+        if (!$childContext instanceof RunwireExecutionContext) {
+            throw new RuntimeException('Child context was not created.');
+        }
         expect(fn () => $childContext->checkpoint())->toThrow(LogicException::class);
         $parentContext->checkpoint();
     });
@@ -395,8 +414,15 @@ it('rejects cancellation during the final EOF read for hashing and verification'
         public function stream_read(int $count): string
         {
             unset($count);
+            if (!is_resource($this->context)) {
+                throw new RuntimeException('Missing stream wrapper context.');
+            }
             $options = stream_context_get_options($this->context);
-            $options['epicryptcanceleof']['request']->cancel(CancellationReason::HOST_CANCELLED);
+            $request = $options['epicryptcanceleof']['request'] ?? null;
+            if (!$request instanceof RequestContext) {
+                throw new RuntimeException('Missing cancellation fixture request.');
+            }
+            $request->cancel(CancellationReason::HOST_CANCELLED);
             $this->ended = true;
 
             return '';
@@ -411,6 +437,10 @@ it('rejects cancellation during the final EOF read for hashing and verification'
     $stream = fopen('epicryptcanceleof://input', 'rb', false, stream_context_create([
         'epicryptcanceleof' => ['request' => $request],
     ]));
+    if ($stream === false) {
+        stream_wrapper_unregister('epicryptcanceleof');
+        throw new RuntimeException('Unable to open cancellation fixture stream.');
+    }
     $hasher = new FileHasher($algorithm);
     $digest = $algorithm === IntegrityAlgorithm::BLAKE2B
         ? sodium_bin2hex(sodium_crypto_generichash(''))

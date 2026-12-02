@@ -50,7 +50,15 @@ function readAuthDocument(string $path): array
         throw new RuntimeException('Authentication interoperability document must be an object.');
     }
 
-    return $document;
+    $result = [];
+    foreach ($document as $name => $value) {
+        if (!is_string($name)) {
+            throw new RuntimeException('Invalid authentication document key.');
+        }
+        $result[$name] = $value;
+    }
+
+    return $result;
 }
 
 /** @return array<string, mixed> */
@@ -144,7 +152,10 @@ function produceAuthFixtures(): array
     ];
 }
 
-/** @param array<string, mixed> $fixtures @param array<string, mixed> $candidate */
+/**
+ * @param array<string, mixed> $fixtures
+ * @param array<string, mixed> $candidate
+ */
 function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 {
     $profile = $fixtures['profile'] ?? null;
@@ -153,7 +164,7 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
         throw new RuntimeException('Authentication interoperability fixture profile is invalid.');
     }
 
-    $algorithm = AsymmetricJwtAlgorithm::from((string) $profile['algorithm']);
+    $algorithm = AsymmetricJwtAlgorithm::from(authProfileString($profile, 'algorithm'));
     $accessToken = $candidate['access_token'] ?? null;
     $idToken = $candidate['id_token'] ?? null;
     if (!is_string($accessToken) || !is_string($idToken)) {
@@ -162,7 +173,7 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 
     $accessResult = AsymmetricJwt::verifier(
         $keys['public_pem'],
-        JwtPolicy::oauthAccessToken((string) $profile['issuer'], (string) $profile['audience']),
+        JwtPolicy::oauthAccessToken(authProfileString($profile, 'issuer'), authProfileString($profile, 'audience')),
         $algorithm,
     )->verifyResult($accessToken);
     if (!$accessResult->valid
@@ -173,7 +184,7 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 
     $idResult = AsymmetricJwt::verifier(
         $keys['public_pem'],
-        JwtPolicy::openIdIdToken((string) $profile['issuer'], (string) $profile['client_id']),
+        JwtPolicy::openIdIdToken(authProfileString($profile, 'issuer'), authProfileString($profile, 'client_id')),
         $algorithm,
     )->verifyResult($idToken);
     if (!$idResult->valid) {
@@ -182,13 +193,24 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
     new OpenIdIdTokenValidator()->validate(
         claims: $idResult->claims,
         signingAlgorithm: $algorithm,
-        clientId: (string) $profile['client_id'],
-        nonce: (string) $profile['nonce'],
+        clientId: authProfileString($profile, 'client_id'),
+        nonce: authProfileString($profile, 'nonce'),
         accessToken: $accessToken,
-        authorizationCode: (string) $profile['authorization_code'],
-        state: (string) $profile['state'],
+        authorizationCode: authProfileString($profile, 'authorization_code'),
+        state: authProfileString($profile, 'state'),
         maximumAuthenticationAge: 300,
     );
+}
+
+/** @param array<array-key, mixed> $profile */
+function authProfileString(array $profile, string $name): string
+{
+    $value = $profile[$name] ?? null;
+    if (!is_string($value)) {
+        throw new RuntimeException('Invalid authentication profile field: ' . $name);
+    }
+
+    return $value;
 }
 
 $operation = $argv[1] ?? '';
