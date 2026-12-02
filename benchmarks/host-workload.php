@@ -128,11 +128,17 @@ try {
                 return true;
             }
 
-            /** @param iterable<string, mixed> $values */
+            /**
+             * @param iterable<mixed, mixed> $values
+             * @throws \InvalidArgumentException
+             */
             #[\Override]
             public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
             {
                 foreach ($values as $key => $value) {
+                    if (!is_string($key)) {
+                        throw new \InvalidArgumentException('Cache key must be a string.');
+                    }
                     $this->set($key, $value, $ttl);
                 }
 
@@ -142,6 +148,7 @@ try {
         $client = new class implements ClientInterface {
             public int $requests = 0;
 
+            /** @throws \RuntimeException */
             #[\Override]
             public function sendRequest(RequestInterface $request): ResponseInterface
             {
@@ -217,7 +224,11 @@ try {
     $request->complete();
     header('Content-Type: text/plain');
     header('X-Epicrypt-Deployment: ' . basename(dirname(__DIR__)));
-    header('X-Epicrypt-Worker: ' . getmypid());
+    $workerPid = getmypid();
+    if ($workerPid === false) {
+        throw new RuntimeException('Unable to determine host worker PID.');
+    }
+    header('X-Epicrypt-Worker: ' . $workerPid);
     file_put_contents('php://output', 'release-health-ok');
 } catch (Throwable $exception) {
     error_log((string) $exception);

@@ -65,7 +65,7 @@ final class VersionedPayload
     public static function parseCompact(#[\SensitiveParameter] string $payload, string $expectedVersion): ?CompactPayloadResult
     {
         $parsedPayload = self::parse($payload, $expectedVersion, 4);
-        if ($parsedPayload === null) {
+        if ($parsedPayload === null || count($parsedPayload->parts) !== 4) {
             return null;
         }
 
@@ -79,7 +79,7 @@ final class VersionedPayload
     public static function parsePrimitive(#[\SensitiveParameter] string $payload, string $expectedVersion): ?array
     {
         $parsedPayload = self::parse($payload, $expectedVersion, 3);
-        if ($parsedPayload === null) {
+        if ($parsedPayload === null || count($parsedPayload->parts) !== 3) {
             return null;
         }
 

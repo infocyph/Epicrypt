@@ -312,4 +312,8 @@ COMPAT-04: preserve public classes and their callable methods rather than deleti
 
 COMPAT-04: identify 16 public exception types as API. Existing non-final exception classes remain extensible rather than introduce a needless compatibility break; see docs/error-handling.rst. No suppression, finalization, or execution change.
 
+| B08ar | Optional nbf presence, versioned payload shape, benchmark numeric and PSR cache fixture contracts | Submitted; CI pending |
+
+TYPE-01/SEC: preserve optional nbf semantics including rejection of explicit null, verify exact payload part counts, use explicit timing arithmetic and reject invalid cache key types instead of narrowing the PSR interface. Existing workload checks retained.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

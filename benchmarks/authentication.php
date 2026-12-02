@@ -61,12 +61,12 @@ function authBenchMeasure(int $iterations, Closure $operation): array
     for ($i = 0; $i < $iterations; $i++) {
         $operation();
     }
-    $elapsed = hrtime(true) - $started;
+    $elapsed = (float) (hrtime(true) - $started);
 
     return [
         'iterations' => $iterations,
-        'total_ms' => round($elapsed / 1_000_000, 3),
-        'us_per_operation' => round($elapsed / $iterations / 1_000, 3),
+        'total_ms' => round($elapsed / 1_000_000.0, 3),
+        'us_per_operation' => round($elapsed / (float) $iterations / 1_000.0, 3),
     ];
 }
 

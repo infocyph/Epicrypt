@@ -74,11 +74,17 @@ function remoteJwksCache(): CacheInterface
             }
         }
 
-        /** @param iterable<string, mixed> $values */
+        /**
+         * @param iterable<mixed, mixed> $values
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
         {
             foreach ($values as $key => $value) {
+                if (!is_string($key)) {
+                    throw new \InvalidArgumentException('Cache key must be a string.');
+                }
                 $this->set($key, $value, $ttl);
             }
 
@@ -576,11 +582,17 @@ function remoteJwksStrictCache(): CacheInterface
             }
         }
 
-        /** @param iterable<string, mixed> $values */
+        /**
+         * @param iterable<mixed, mixed> $values
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
         {
             foreach ($values as $key => $value) {
+                if (!is_string($key)) {
+                    throw new \InvalidArgumentException('Cache key must be a string.');
+                }
                 $this->set($key, $value, $ttl);
             }
 
