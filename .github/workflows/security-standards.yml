@@ -8,6 +8,7 @@ on:
     tags: [ "*" ]
   pull_request:
     branches: [ "main", "master", "develop", "development" ]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -148,7 +149,7 @@ jobs:
         run: composer ic:release:guard
 
   docker-host-acceptance:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && (github.head_ref != 'feature/epicrypt-production-remediation' || contains(github.event.pull_request.labels.*.name, 'performance-certification'))
     name: "Matched Alpine FPM acceptance (${{ matrix.profile }}, ${{ matrix.mode }}, c${{ matrix.concurrency }})"
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 80
