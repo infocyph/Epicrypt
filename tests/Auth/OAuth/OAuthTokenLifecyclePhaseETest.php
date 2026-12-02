@@ -30,6 +30,7 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthRevocationEndpoint;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthTokenEndpoint;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthTokenTypeHint;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenInspectionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenManager;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
@@ -59,6 +60,7 @@ use Psr\Clock\ClockInterface;
  *     authorizations: InMemoryOAuthAuthorizationStore,
  *     codes: InMemoryAuthorizationCodeStore,
  *     codeArtifact: AuthorizationCodeArtifact,
+ *     refreshArtifact: RefreshTokenArtifact,
  *     refreshTokens: RefreshTokenManager,
  *     accessTokens: OAuthAccessTokenService,
  *     tokenEndpoint: OAuthTokenEndpoint
@@ -164,6 +166,7 @@ function phaseEFixture(): array
         'authorizations' => $authorizations,
         'codes' => $codes,
         'codeArtifact' => $codeArtifact,
+        'refreshArtifact' => $refreshArtifact,
         'refreshTokens' => $refreshTokens,
         'accessTokens' => $accessTokens,
         'tokenEndpoint' => $tokenEndpoint,
@@ -182,6 +185,7 @@ function phaseEFixture(): array
  *     authorizations: InMemoryOAuthAuthorizationStore,
  *     codes: InMemoryAuthorizationCodeStore,
  *     codeArtifact: AuthorizationCodeArtifact,
+ *     refreshArtifact: RefreshTokenArtifact,
  *     refreshTokens: RefreshTokenManager,
  *     accessTokens: OAuthAccessTokenService,
  *     tokenEndpoint: OAuthTokenEndpoint
@@ -299,6 +303,46 @@ it('executes authorization-code, refresh, introspection, reuse and revocation li
             $issued2->response->accessToken,
             OAuthTokenTypeHint::ACCESS_TOKEN,
         )->response?->active)->toBeFalse();
+});
+
+it('does not revoke an authorization from an authenticated but unpersisted refresh artifact', function () {
+    $fixture = phaseEFixture();
+    $authentication = OAuthClientAuthenticationResult::success($fixture['client']);
+    $issued = $fixture['tokenEndpoint']->authorizationCode(
+        $fixture['client']->clientId,
+        $authentication,
+        phaseEAuthorizationCode($fixture),
+        'https://client.example.test/callback',
+        str_repeat('A', 43),
+    );
+    if ($issued->response === null || $issued->response->refreshToken === null) {
+        throw new RuntimeException('Authorization code did not yield both required tokens.');
+    }
+    $grant = $fixture['refreshTokens']->inspect($issued->response->refreshToken)->grant();
+    if ($grant === null) {
+        throw new RuntimeException('Persisted refresh token did not resolve its grant.');
+    }
+    $unpersisted = $fixture['refreshArtifact']->issue($grant)->token;
+    $inspection = $fixture['refreshTokens']->inspect($unpersisted);
+    $revocation = new OAuthRevocationEndpoint(
+        $fixture['clients'],
+        $fixture['accessTokens'],
+        $fixture['refreshTokens'],
+        $fixture['authorizations'],
+        $fixture['clock'],
+    );
+
+    expect($inspection->status)->toBe(RefreshTokenInspectionStatus::INVALID)
+        ->and($inspection->record)->toBeNull()
+        ->and($fixture['refreshTokens']->revoke($unpersisted))->toBeFalse()
+        ->and($revocation->revoke(
+            $fixture['client']->clientId,
+            $authentication,
+            $unpersisted,
+            OAuthTokenTypeHint::REFRESH_TOKEN,
+        )->accepted)->toBeTrue()
+        ->and($fixture['refreshTokens']->inspect($issued->response->refreshToken)->active())->toBeTrue()
+        ->and($fixture['accessTokens']->validate($issued->response->accessToken, $fixture['audience'])->valid())->toBeTrue();
 });
 
 it('issues and immediately revokes client-credentials RFC 9068 access JWTs', function () {

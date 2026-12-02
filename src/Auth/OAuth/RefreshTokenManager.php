@@ -31,9 +31,11 @@ final readonly class RefreshTokenManager
 
         $record = RefreshTokenRecord::fromClaims($claims);
 
+        $status = $this->store->inspect($record, $this->clock->now()->getTimestamp());
+
         return RefreshTokenInspectionResult::of(
-            $this->store->inspect($record, $this->clock->now()->getTimestamp()),
-            $record,
+            $status,
+            $status === RefreshTokenInspectionStatus::INVALID ? null : $record,
         );
     }
 
@@ -57,15 +59,15 @@ final readonly class RefreshTokenManager
         throw new ConfigurationException('Unable to persist a unique OAuth refresh token.');
     }
 
+    /** @throws ConfigurationException */
     public function revoke(#[\SensitiveParameter] string $token): bool
     {
-        try {
-            $claims = $this->artifact->decryptForStateResolution($token);
-        } catch (InvalidTokenException) {
+        $record = $this->inspect($token)->record;
+        if ($record === null) {
             return false;
         }
 
-        return $this->store->revokeFamily($claims->tokenId, $this->clock->now()->getTimestamp());
+        return $this->store->revokeFamily($record->tokenId, $this->clock->now()->getTimestamp());
     }
 
     /** @throws ConfigurationException */
