@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Internal\BinaryKey;
 
 final class SessionKeyExchange implements KeyExchangeInterface
 {
+    /** @throws InvalidKeyException */
     public function clientSessionKeys(
         #[\SensitiveParameter]
         string $clientKeyPair,
@@ -21,6 +22,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return new DirectionalSessionKeys($receive, $transmit);
     }
 
+    /** @throws InvalidKeyException */
     #[\Override]
     public function deriveSharedSecret(
         #[\SensitiveParameter]
@@ -30,6 +32,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return $this->derive($privateKey, $publicKey, false);
     }
 
+    /** @throws InvalidKeyException */
     #[\Override]
     public function deriveSharedSecretFromBinaryKeys(
         #[\SensitiveParameter]
@@ -44,6 +47,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return sodium_crypto_kx_keypair();
     }
 
+    /** @throws InvalidKeyException */
     public function serverSessionKeys(
         #[\SensitiveParameter]
         string $serverKeyPair,
@@ -55,6 +59,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return new DirectionalSessionKeys($receive, $transmit);
     }
 
+    /** @throws InvalidKeyException */
     private function derive(
         #[\SensitiveParameter]
         string $privateKey,
@@ -71,6 +76,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         return sodium_crypto_scalarmult($private, $public);
     }
 
+    /** @throws InvalidKeyException */
     private function validateKxInputs(#[\SensitiveParameter] string $keyPair, string $peerPublicKey): void
     {
         if (strlen($keyPair) !== SODIUM_CRYPTO_KX_KEYPAIRBYTES || strlen($peerPublicKey) !== SODIUM_CRYPTO_KX_PUBLICKEYBYTES) {

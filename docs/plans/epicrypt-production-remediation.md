@@ -224,4 +224,8 @@ Verified [46849717083](https://github.com/infocyph/Epicrypt/actions/runs/4684971
 
 TYPE-01/COMPAT-04: existing native error and cleanup behavior unchanged; broad Throwable rethrow reflects existing staging cleanup, not a new suppression. EPC-002 independent failure reproduction still pending.
 
+| B08v | Key exchange and key pair generation failure contracts including public interfaces, OpenSSL and sodium paths; remaining certificate exception diagnostics | Submitted; CI pending |
+
+TYPE-01/COMPAT-04: describe implementation failure contracts at the interface and forwarding boundaries; preserve native key validation and key erasure. B08u CI pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

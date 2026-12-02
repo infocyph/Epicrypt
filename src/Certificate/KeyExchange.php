@@ -39,6 +39,10 @@ final readonly class KeyExchange
         return $this->backendType;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function deriveBinaryKey(
         #[\SensitiveParameter]
         string $privateKey,
@@ -50,6 +54,10 @@ final readonly class KeyExchange
         return $this->derive($privateKey, $publicKey, $length, $context, $salt, false);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function deriveBinaryKeyFromBinaryKeys(
         #[\SensitiveParameter]
         string $privateKey,
@@ -61,6 +69,10 @@ final readonly class KeyExchange
         return $this->derive($privateKey, $publicKey, $length, $context, $salt, true);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function deriveKey(
         #[\SensitiveParameter]
         string $privateKey,
@@ -72,6 +84,10 @@ final readonly class KeyExchange
         return Base64Url::encode($this->derive($privateKey, $publicKey, $length, $context, $salt, false));
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     public function deriveKeyFromBinaryKeys(
         #[\SensitiveParameter]
         string $privateKey,
@@ -83,6 +99,10 @@ final readonly class KeyExchange
         return Base64Url::encode($this->derive($privateKey, $publicKey, $length, $context, $salt, true));
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     */
     private function derive(
         #[\SensitiveParameter]
         string $privateKey,

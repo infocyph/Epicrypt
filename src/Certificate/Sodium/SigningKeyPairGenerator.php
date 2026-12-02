@@ -12,6 +12,7 @@ final class SigningKeyPairGenerator implements KeyPairGeneratorInterface
 {
     /**
      * @return array{private: string, public: string}
+     * @throws ConfigurationException
      */
     #[\Override]
     public function generate(#[\SensitiveParameter] ?string $passphrase = null, bool $asBase64Url = false): array

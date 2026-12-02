@@ -12,6 +12,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 
 final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
 {
+    /** @throws ConfigurationException */
     public function __construct(
         private ?OpenSslRsaBits $bits = OpenSslRsaBits::BITS_3072,
         private ?OpenSslCurveName $curve = null,
@@ -21,7 +22,10 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
         }
     }
 
-    /** @return array{private: string, public: string} */
+    /**
+     * @return array{private: string, public: string}
+     * @throws ConfigurationException
+     */
     #[\Override]
     public function generate(#[\SensitiveParameter] ?string $passphrase = null, bool $asBase64Url = false): array
     {
