@@ -392,4 +392,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Real OpenSSL CLI fixtures generated within hosted private temporary directory; valid direct chain, explicitly expired leaf and signature tamper controls, and OS file-size limit forces partial intermediate bundle write after trust staging. Verify both staging directories are empty after successful/failed runs. No production test seam or assertion weakening. Original encrypted-key consumer regression is separately covered by B03b.
 
+| B04a | Isolate detached signature and consent failure root causes; add exact upstream contract regressions | Submitted; CI pending |
+
+- EPC-003: job 139376666115 fails before Epicrypt invocation; consumer ecosystem-value-crypto.php:106 contains 65 hex characters (one extra 4). RFC 8032 §7.1 TEST 1 uses a 64-digit seed. Add independent known-answer test with correct seed, public key, signature and tamper denial. Consumer fixture needs correct seed and length guard before native call.
+- EPC-004: job 139376672925 reaches consent-lifecycle.php:108, inside intentional unknown/duplicate scope rejection, after positive mapped scopes and alias assertions. Consumer catches InvalidArgumentException or obsolete Foundation Auth Exception OAuthException, but actual OAuthProtocolException extends RuntimeException and carries error=invalid_scope. Add Epicrypt regression with registered profile.read/export/alias and reject unknown/duplicate; no scope loosening. Consumer catch must use OAuthProtocolException and assert invalid_scope; PAT 25P02 remains Foundation-owned. Separate consumer handoff and published-package rerun still required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

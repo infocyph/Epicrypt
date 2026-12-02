@@ -160,3 +160,29 @@ it('rejects an audience resolver that expands beyond client registration', funct
     expect($result->error?->code)->toBe(OAuthErrorCode::INVALID_REQUEST)
         ->and($result->error?->redirectUri)->toBe('https://client.example/callback');
 });
+
+it('accepts registered consent aliases while rejecting unknown and repeated scopes', function () {
+    $client = new OAuthClient(
+        clientId: 'client-1',
+        type: OAuthClientType::PUBLIC,
+        enabled: true,
+        redirectUris: ['https://client.example/callback'],
+        grantTypes: [OAuthGrantType::AUTHORIZATION_CODE],
+        scopes: ['profile.read', 'profile.export', 'profile.alias'],
+        audiences: ['https://api.example.test'],
+        authenticationMethods: [OAuthClientAuthenticationMethod::NONE],
+    );
+    $validator = new OAuthAuthorizationRequestValidator(new InMemoryOAuthClientStore([$client]));
+    $parameters = validAuthorizationParameters();
+    $parameters['scope'] = 'profile.read profile.export profile.alias';
+    $result = $validator->validate($parameters);
+
+    expect($result->error)->toBeNull()
+        ->and($result->acceptedRequest()->scopes)->toContain('profile.read', 'profile.export', 'profile.alias');
+    $parameters['scope'] = 'profile.alias';
+    expect($validator->validate($parameters)->acceptedRequest()->scopes)->toBe(['profile.alias']);
+    foreach (['profile.unknown', 'profile.read profile.read'] as $invalid) {
+        $parameters['scope'] = $invalid;
+        expect($validator->validate($parameters)->error?->code)->toBe(OAuthErrorCode::INVALID_SCOPE);
+    }
+});

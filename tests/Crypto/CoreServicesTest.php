@@ -97,3 +97,19 @@ it('rejects malformed encoded and binary MAC keys with stable error taxonomy', f
             ->and($exception->getPrevious())->toBeInstanceOf(InvalidKeyException::class);
     }
 });
+
+it('matches the RFC 8032 Ed25519 empty-message vector and rejects tampering', function () {
+    $seed = sodium_hex2bin('9d61b19deffd5a60ba844af492ec2cc4' . '4449c5697b326919703bac031cae7f60');
+    expect(strlen($seed))->toBe(SODIUM_CRYPTO_SIGN_SEEDBYTES);
+    $pair = sodium_crypto_sign_seed_keypair($seed);
+    $secret = sodium_crypto_sign_secretkey($pair);
+    $public = sodium_crypto_sign_publickey($pair);
+    $expected = sodium_hex2bin('e5564300c360ac729086e2cc806e828a' . '84877f1eb8e5d974d873e06522490155' . '5fb8821590a33bacc61e39701cf9b46b' . 'd25bf5f0595bbe24655141438e7a100b');
+    $encoded = rtrim(strtr(base64_encode($expected), '+/', '-_'), '=');
+    $signer = new Signature();
+
+    expect(bin2hex($public))->toBe('d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a')
+        ->and($signer->signWithBinaryKey('', $secret))->toBe($encoded)
+        ->and($signer->verifyWithBinaryKey('', $encoded, $public))->toBeTrue()
+        ->and($signer->verifyWithBinaryKey('x', $encoded, $public))->toBeFalse();
+});
