@@ -587,6 +587,9 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function getMultiple(iterable $keys, mixed $default = null): iterable
         {
@@ -613,6 +616,9 @@ function remoteJwksStrictCache(): CacheInterface
             return true;
         }
 
+        /**
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function deleteMultiple(iterable $keys): bool
         {

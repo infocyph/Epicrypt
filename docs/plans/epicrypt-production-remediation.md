@@ -340,4 +340,8 @@ Verified [46856944494](https://github.com/infocyph/Epicrypt/actions/runs/4685694
 
 TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Includes JOSE setup, OAuth artifact issuance/rotation, PSR-16 test doubles and independent interop fixture callers. Verify both analyzers again on cumulative head.
 
+| B08ay | Final ordinary Psalm/Pint corrections | Submitted; exact-head verification pending |
+
+- B08ay: CI 46857812027 confirms PHPStan zero and 16 Psalm findings (five ordinary, eleven security); QA Pint rejects the empty projector constructor layout. Use explicit property initialization, consolidate native encrypted-key fixture export without redundant assertions, and declare strict-cache bulk-operation exceptions. Security findings handled independently.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

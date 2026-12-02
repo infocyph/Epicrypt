@@ -17,6 +17,17 @@ use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use phpseclib4\Crypt\PublicKeyLoader;
 
+function migrationExportPrivateKey(OpenSSLAsymmetricKey $resource, string $passphrase): string
+{
+    $encryptedPrivate = '';
+    if (!openssl_pkey_export($resource, $encryptedPrivate, $passphrase) || $encryptedPrivate === '') {
+        throw new RuntimeException('Unable to export encrypted RSA fixture.');
+    }
+
+    /** @var string $encryptedPrivate Native output after successful export. */
+    return $encryptedPrivate;
+}
+
 it('uses only the native phpseclib 4 namespace', function () {
     expect(class_exists(PublicKeyLoader::class))->toBeTrue()
         ->and(class_exists('phpseclib3\\Crypt\\PublicKeyLoader'))->toBeFalse();
@@ -30,12 +41,7 @@ it('signs PS256 with a password-protected private key', function () {
     }
 
     $passphrase = 'phase-c-passphrase';
-    $encryptedPrivate = '';
-    expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
-    /** @var string $encryptedPrivate Native output after successful export. */
-    if ($encryptedPrivate === '') {
-        throw new RuntimeException('Unable to export encrypted RSA fixture.');
-    }
+    $encryptedPrivate = migrationExportPrivateKey($resource, $passphrase);
 
     $signer = Jws::signer($encryptedPrivate, AsymmetricJwtAlgorithm::PS256, 'ps256-v4', $passphrase);
     $verifier = Jws::verifier($pair['public'], AsymmetricJwtAlgorithm::PS256, 'ps256-v4');
@@ -54,12 +60,7 @@ it('issues PS256 JWTs with a password-protected private key', function () {
     }
 
     $passphrase = 'jwt-v4-passphrase';
-    $encryptedPrivate = '';
-    expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
-    /** @var string $encryptedPrivate Native output after successful export. */
-    if ($encryptedPrivate === '') {
-        throw new RuntimeException('Unable to export encrypted RSA fixture.');
-    }
+    $encryptedPrivate = migrationExportPrivateKey($resource, $passphrase);
 
     $claims = JwtClaims::issue('issuer', 'subject', ['api'], 300);
     $issuer = AsymmetricJwt::issuer(
@@ -93,12 +94,7 @@ it('round trips password-protected RSA private JWK material', function () {
     }
 
     $passphrase = 'jwk-v4-passphrase';
-    $encryptedPrivate = '';
-    expect(openssl_pkey_export($resource, $encryptedPrivate, $passphrase))->toBeTrue();
-    /** @var string $encryptedPrivate Native output after successful export. */
-    if ($encryptedPrivate === '') {
-        throw new RuntimeException('Unable to export encrypted RSA fixture.');
-    }
+    $encryptedPrivate = migrationExportPrivateKey($resource, $passphrase);
 
     $jwks = new Jwks();
     $jwk = $jwks->exportPrivateKeyToJwk(
