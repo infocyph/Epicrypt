@@ -24,6 +24,11 @@ final readonly class AeadCipher
         $this->available = $algorithm->isAvailable();
     }
 
+    /**
+     * @throws CryptoException
+     * @throws DecryptionException
+     * @throws InvalidKeyException
+     */
     public function decrypt(
         string $ciphertext,
         #[\SensitiveParameter]
@@ -37,6 +42,11 @@ final readonly class AeadCipher
         );
     }
 
+    /**
+     * @throws CryptoException
+     * @throws DecryptionException
+     * @throws InvalidKeyException
+     */
     public function decryptWithBinaryKey(
         string $ciphertext,
         #[\SensitiveParameter]
@@ -66,6 +76,12 @@ final readonly class AeadCipher
         return $plaintext;
     }
 
+    /**
+     * @throws CryptoException
+     * @throws EncryptionException
+     * @throws InvalidKeyException
+     * @throws InvalidNonceException
+     */
     public function encrypt(
         #[\SensitiveParameter]
         string $plaintext,
@@ -80,6 +96,12 @@ final readonly class AeadCipher
         );
     }
 
+    /**
+     * @throws CryptoException
+     * @throws EncryptionException
+     * @throws InvalidKeyException
+     * @throws InvalidNonceException
+     */
     public function encryptWithBinaryKey(
         #[\SensitiveParameter]
         string $plaintext,
@@ -106,6 +128,7 @@ final readonly class AeadCipher
         );
     }
 
+    /** @throws CryptoException */
     private function assertAlgorithmAvailability(): void
     {
         if (!$this->available) {
@@ -113,6 +136,7 @@ final readonly class AeadCipher
         }
     }
 
+    /** @throws InvalidKeyException */
     private function assertBinaryKey(#[\SensitiveParameter] string $key, int $expectedLength, string $operation): void
     {
         if (strlen($key) !== $expectedLength) {
@@ -120,6 +144,7 @@ final readonly class AeadCipher
         }
     }
 
+    /** @throws InvalidKeyException */
     private function decodeKey(#[\SensitiveParameter] string $key, int $expectedLength, string $operation): string
     {
         try {
@@ -129,6 +154,7 @@ final readonly class AeadCipher
         }
     }
 
+    /** @throws CryptoException */
     private function decryptRaw(
         string $ciphertext,
         string $aad,
@@ -139,6 +165,10 @@ final readonly class AeadCipher
         return $this->runRawOperation($ciphertext, $aad, $nonce, $key, true);
     }
 
+    /**
+     * @throws CryptoException
+     * @throws EncryptionException
+     */
     private function encryptRaw(
         #[\SensitiveParameter]
         string $plaintext,
@@ -155,6 +185,7 @@ final readonly class AeadCipher
         return $result;
     }
 
+    /** @throws CryptoException */
     private function runOptionalSodiumAead(
         string $prefix,
         #[\SensitiveParameter]
@@ -174,6 +205,7 @@ final readonly class AeadCipher
         return is_string($result) ? $result : false;
     }
 
+    /** @throws CryptoException */
     private function runRawOperation(
         #[\SensitiveParameter]
         string $input,
@@ -203,6 +235,7 @@ final readonly class AeadCipher
 
     /**
      * @return array{string, string}
+     * @throws DecryptionException
      */
     private function splitPayload(string $ciphertext): array
     {

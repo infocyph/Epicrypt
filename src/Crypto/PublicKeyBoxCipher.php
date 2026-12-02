@@ -14,6 +14,7 @@ use Infocyph\Epicrypt\Internal\VersionedPayload;
 
 final class PublicKeyBoxCipher
 {
+    /** @throws DecryptionException */
     public function decrypt(
         string $ciphertext,
         string $senderPublicKey,
@@ -33,6 +34,10 @@ final class PublicKeyBoxCipher
         }
     }
 
+    /**
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function decryptWithBinaryKeys(
         string $ciphertext,
         string $senderPublicKey,
@@ -66,6 +71,7 @@ final class PublicKeyBoxCipher
         return $plaintext;
     }
 
+    /** @throws EncryptionException */
     public function encrypt(
         #[\SensitiveParameter]
         string $plaintext,
@@ -86,6 +92,7 @@ final class PublicKeyBoxCipher
         }
     }
 
+    /** @throws EncryptionException */
     public function encryptWithBinaryKeys(
         #[\SensitiveParameter]
         string $plaintext,
@@ -116,7 +123,10 @@ final class PublicKeyBoxCipher
         );
     }
 
-    /** @return array{string, string} */
+    /**
+     * @return array{string, string}
+     * @throws InvalidKeyException
+     */
     private function resolveBoxKeyPair(
         string $publicKey,
         #[\SensitiveParameter]

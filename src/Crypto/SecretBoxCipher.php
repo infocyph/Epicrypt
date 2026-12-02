@@ -16,11 +16,19 @@ final class SecretBoxCipher
 {
     public const string ALGORITHM_ID = 'secretbox';
 
+    /**
+     * @throws DecryptionException
+     * @throws InvalidKeyException
+     */
     public function decrypt(string $ciphertext, #[\SensitiveParameter] string $key): string
     {
         return $this->decryptWithBinaryKey($ciphertext, $this->decodeKey($key, 'Decryption'));
     }
 
+    /**
+     * @throws DecryptionException
+     * @throws InvalidKeyException
+     */
     public function decryptWithBinaryKey(string $ciphertext, #[\SensitiveParameter] string $key): string
     {
         $this->assertBinaryKey($key, 'Decryption');
@@ -49,6 +57,10 @@ final class SecretBoxCipher
         return $plaintext;
     }
 
+    /**
+     * @throws InvalidKeyException
+     * @throws InvalidNonceException
+     */
     public function encrypt(
         #[\SensitiveParameter]
         string $plaintext,
@@ -58,6 +70,10 @@ final class SecretBoxCipher
         return $this->encryptWithBinaryKey($plaintext, $this->decodeKey($key, 'Encryption'));
     }
 
+    /**
+     * @throws InvalidKeyException
+     * @throws InvalidNonceException
+     */
     public function encryptWithBinaryKey(
         #[\SensitiveParameter]
         string $plaintext,
@@ -83,6 +99,7 @@ final class SecretBoxCipher
         );
     }
 
+    /** @throws InvalidKeyException */
     private function assertBinaryKey(#[\SensitiveParameter] string $key, string $operation): void
     {
         if (strlen($key) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
@@ -90,6 +107,7 @@ final class SecretBoxCipher
         }
     }
 
+    /** @throws InvalidKeyException */
     private function decodeKey(#[\SensitiveParameter] string $key, string $operation): string
     {
         try {
@@ -106,6 +124,7 @@ final class SecretBoxCipher
 
     /**
      * @return array{string, string}
+     * @throws DecryptionException
      */
     private function splitPayload(string $ciphertext): array
     {

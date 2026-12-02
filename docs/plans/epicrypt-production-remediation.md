@@ -202,4 +202,10 @@ Completed run [46843896283](https://github.com/infocyph/Epicrypt/actions/runs/46
 
 | B08q | Resolve OAuth artifact claim shape, URL component presence, token-status state shape and redundant constructor storage diagnostics; maintain existing fail-closed validation | Submitted; CI pending |
 
+Verified [46845073509](https://github.com/infocyph/Epicrypt/actions/runs/46845073509) at 1058f2f: 31 successful, 6 skipped, 3 analyzer failures; PHPStan passes, Psalm 708 on each PHP version (574 missing throws). Certification remains deferred.
+
+| B08r | Document actual exception propagation in crypto primitives, key derivation, random generation and string hashing (67 previous direct findings across 11 files); include callers and preserve existing runtime checks | Submitted; CI pending |
+
+TYPE-01/COMPAT-04/FLOW-02: distinguish key, nonce, ciphertext, configuration and operational failures; no executable-code changes or analyzer policy changes.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

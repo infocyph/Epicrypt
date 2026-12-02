@@ -8,11 +8,13 @@ use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
 
 final class Ristretto255
 {
+    /** @throws InvalidKeyException */
     public function add(string $left, string $right): string
     {
         return sodium_crypto_core_ristretto255_add($this->point($left), $this->point($right));
     }
 
+    /** @throws InvalidKeyException */
     public function fromHash(string $uniformHash): string
     {
         if (strlen($uniformHash) !== SODIUM_CRYPTO_CORE_RISTRETTO255_HASHBYTES) {
@@ -28,11 +30,13 @@ final class Ristretto255
             && sodium_crypto_core_ristretto255_is_valid_point($point);
     }
 
+    /** @throws InvalidKeyException */
     public function multiply(string $scalar, string $point): string
     {
         return sodium_crypto_scalarmult_ristretto255($this->scalar($scalar), $this->point($point));
     }
 
+    /** @throws InvalidKeyException */
     public function multiplyBase(string $scalar): string
     {
         return sodium_crypto_scalarmult_ristretto255_base($this->scalar($scalar));
@@ -48,6 +52,7 @@ final class Ristretto255
         return sodium_crypto_core_ristretto255_scalar_random();
     }
 
+    /** @throws InvalidKeyException */
     public function reduceScalar(string $nonReducedScalar): string
     {
         if (strlen($nonReducedScalar) !== SODIUM_CRYPTO_CORE_RISTRETTO255_NONREDUCEDSCALARBYTES) {
@@ -57,41 +62,49 @@ final class Ristretto255
         return sodium_crypto_core_ristretto255_scalar_reduce($nonReducedScalar);
     }
 
+    /** @throws InvalidKeyException */
     public function scalarAdd(string $left, string $right): string
     {
         return sodium_crypto_core_ristretto255_scalar_add($this->scalar($left), $this->scalar($right));
     }
 
+    /** @throws InvalidKeyException */
     public function scalarComplement(string $scalar): string
     {
         return sodium_crypto_core_ristretto255_scalar_complement($this->scalar($scalar));
     }
 
+    /** @throws InvalidKeyException */
     public function scalarInvert(string $scalar): string
     {
         return sodium_crypto_core_ristretto255_scalar_invert($this->scalar($scalar));
     }
 
+    /** @throws InvalidKeyException */
     public function scalarMultiply(string $left, string $right): string
     {
         return sodium_crypto_core_ristretto255_scalar_mul($this->scalar($left), $this->scalar($right));
     }
 
+    /** @throws InvalidKeyException */
     public function scalarNegate(string $scalar): string
     {
         return sodium_crypto_core_ristretto255_scalar_negate($this->scalar($scalar));
     }
 
+    /** @throws InvalidKeyException */
     public function scalarSubtract(string $left, string $right): string
     {
         return sodium_crypto_core_ristretto255_scalar_sub($this->scalar($left), $this->scalar($right));
     }
 
+    /** @throws InvalidKeyException */
     public function subtract(string $left, string $right): string
     {
         return sodium_crypto_core_ristretto255_sub($this->point($left), $this->point($right));
     }
 
+    /** @throws InvalidKeyException */
     private function point(string $point): string
     {
         if (!$this->isValidPoint($point)) {
@@ -101,6 +114,7 @@ final class Ristretto255
         return $point;
     }
 
+    /** @throws InvalidKeyException */
     private function scalar(string $scalar): string
     {
         if (strlen($scalar) !== SODIUM_CRYPTO_CORE_RISTRETTO255_SCALARBYTES) {

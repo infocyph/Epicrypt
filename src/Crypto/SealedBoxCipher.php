@@ -14,6 +14,7 @@ use Infocyph\Epicrypt\Internal\VersionedPayload;
 
 final class SealedBoxCipher
 {
+    /** @throws DecryptionException */
     public function decrypt(string $ciphertext, #[\SensitiveParameter] string $keypair): string
     {
         try {
@@ -25,6 +26,10 @@ final class SealedBoxCipher
         }
     }
 
+    /**
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function decryptWithBinaryKey(string $ciphertext, #[\SensitiveParameter] string $keypair): string
     {
         try {
@@ -46,6 +51,7 @@ final class SealedBoxCipher
         return $plaintext;
     }
 
+    /** @throws EncryptionException */
     public function encrypt(#[\SensitiveParameter] string $plaintext, string $publicKey): string
     {
         try {
@@ -57,6 +63,7 @@ final class SealedBoxCipher
         }
     }
 
+    /** @throws EncryptionException */
     public function encryptWithBinaryKey(#[\SensitiveParameter] string $plaintext, string $publicKey): string
     {
         try {

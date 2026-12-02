@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 
 final class BinaryCodec
 {
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function decode(string $value): string
     {
         return Base64Url::decode($value);
