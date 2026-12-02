@@ -26,6 +26,10 @@ final readonly class FileProtector
 
     public function __construct(private ClockInterface $clock = new SystemClock()) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function protect(
         string $inputPath,
         string $outputPath,
@@ -53,6 +57,13 @@ final readonly class FileProtector
      *
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \JsonException
      */
     public function protectStream(
         mixed $input,
@@ -78,6 +89,13 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \JsonException
      */
     public function protectStreamWithBinaryKey(
         mixed $input,
@@ -108,6 +126,13 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \JsonException
      */
     public function protectStreamWithKeyRing(
         mixed $input,
@@ -137,6 +162,10 @@ final readonly class FileProtector
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function protectWithBinaryKey(
         string $inputPath,
         string $outputPath,
@@ -169,6 +198,10 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function protectWithKeyRing(
         string $inputPath,
         string $outputPath,
@@ -201,6 +234,10 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function unprotect(
         string $inputPath,
         string $outputPath,
@@ -228,6 +265,12 @@ final readonly class FileProtector
      *
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function unprotectStream(
         mixed $input,
@@ -253,6 +296,12 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function unprotectStreamWithBinaryKey(
         mixed $input,
@@ -282,6 +331,11 @@ final readonly class FileProtector
      * @param resource $input
      * @param resource $output
      * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function unprotectStreamWithKeyRing(
         mixed $input,
@@ -317,6 +371,10 @@ final readonly class FileProtector
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function unprotectWithBinaryKey(
         string $inputPath,
         string $outputPath,
@@ -349,6 +407,10 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function unprotectWithKeyRing(
         string $inputPath,
         string $outputPath,
@@ -381,6 +443,7 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /** @throws \JsonException */
     private function encodePrefix(ProtectionOptions $options, int $createdAt): string
     {
         return ProtectedPayload::PREFIX . '.' . Base64Url::encode(Json::encode([

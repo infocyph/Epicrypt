@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\EncryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
+use Infocyph\Epicrypt\Exception\FileAccessException;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Internal\StreamIO;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -38,6 +39,11 @@ final readonly class SecretStream
         }
     }
 
+    /**
+     * @throws FileAccessException
+     * @throws ConfigurationException
+     * @throws Throwable
+     */
     public function decrypt(
         string $inputPath,
         string $outputPath,
@@ -69,6 +75,8 @@ final readonly class SecretStream
      * @throws CancelledException
      * @throws LogicException
      * @throws DecryptionException
+     * @throws FileAccessException
+     * @throws ConfigurationException
      */
     public function decryptStream(
         mixed $input,
@@ -91,6 +99,11 @@ final readonly class SecretStream
         }
     }
 
+    /**
+     * @throws FileAccessException
+     * @throws ConfigurationException
+     * @throws Throwable
+     */
     public function encrypt(
         string $inputPath,
         string $outputPath,
@@ -122,6 +135,8 @@ final readonly class SecretStream
      * @throws CancelledException
      * @throws LogicException
      * @throws EncryptionException
+     * @throws FileAccessException
+     * @throws ConfigurationException
      */
     public function encryptStream(
         mixed $input,
@@ -149,6 +164,8 @@ final readonly class SecretStream
     /**
      * @param resource $input
      * @throws RuntimeException
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
      */
     private function assertNoTrailingData(mixed $input): void
     {
@@ -173,6 +190,7 @@ final readonly class SecretStream
     /**
      * @param resource $output
      * @throws RuntimeException
+     * @throws FileAccessException
      */
     private function decryptFrame(
         #[\SensitiveParameter]
@@ -210,6 +228,11 @@ final readonly class SecretStream
     /**
      * @param resource $input
      * @param resource $output
+     * @throws RuntimeException
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
     private function decryptFrames(mixed $input, mixed $output, int $chunkSize, ?RunwireExecutionContext $context): void
     {
@@ -226,6 +249,10 @@ final readonly class SecretStream
      * @param resource $input
      * @param resource $output
      * @throws RuntimeException
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
     private function decryptRemainingFrames(
         mixed $input,
@@ -262,6 +289,11 @@ final readonly class SecretStream
     /**
      * @param resource $input
      * @param resource $output
+     * @throws RuntimeException
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
     private function encryptFrames(mixed $input, mixed $output, int $chunkSize, ?RunwireExecutionContext $context): int
     {
@@ -315,6 +347,8 @@ final readonly class SecretStream
     /**
      * @param resource $input
      * @throws RuntimeException
+     * @throws FileAccessException
+     * @throws \InvalidArgumentException
      */
     private function initializePullFromStream(mixed $input): string
     {

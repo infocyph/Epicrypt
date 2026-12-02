@@ -196,4 +196,8 @@ Intermediate [46843057778](https://github.com/infocyph/Epicrypt/actions/runs/468
 
 Verified PHP 8.5 analyzer job [143331518401](https://github.com/infocyph/Epicrypt/actions/runs/46843896283/job/143331518401) at 4b32b4c: PHPStan 6, Psalm 817 (-126). Three QA jobs passed and remaining QA in progress at inspection; no other failure at that point. Intermediate [143330144010](https://github.com/infocyph/Epicrypt/actions/runs/46843556804/job/143330144010) had an intermittent PKCS12 baseline failure in phpseclib PFX::removePassword at line 303; not a mutation-score regression. Investigate B03 separately; no fallback, exclusion or lowered score applied.
 
+| B08p | Specify native stream, file-protection and integrity hashing failure contracts, 71 prior MissingThrowsDocblock reports; preserve cancellation, framing failures, and atomic publication behavior | Submitted; CI pending |
+
+Completed run [46843896283](https://github.com/infocyph/Epicrypt/actions/runs/46843896283) at 4b32b4c: 31 successful jobs, 6 intentionally skipped, 3 failed analyzers only. All mandatory QA and mutation workers passed on that head. Keep certification deferred until analysis reaches zero.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

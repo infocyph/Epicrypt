@@ -43,6 +43,11 @@ final readonly class FileHasher
      * Hash from the current stream position through EOF. The caller owns the stream lifecycle.
      *
      * @param resource $stream
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
      */
     public function hashStream(mixed $stream, bool $binary = false, ?int $length = null, ?RunwireExecutionContext $context = null): string
     {
@@ -54,6 +59,12 @@ final readonly class FileHasher
             : $this->hashPhp($stream, $binary, $length, $context);
     }
 
+    /**
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     */
     public function verify(
         string $path,
         #[\SensitiveParameter]
@@ -74,6 +85,11 @@ final readonly class FileHasher
      * Verify from the current stream position through EOF. The caller owns the stream lifecycle.
      *
      * @param resource $stream
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
      */
     public function verifyStream(
         mixed $stream,
@@ -108,6 +124,7 @@ final readonly class FileHasher
         return $length;
     }
 
+    /** @throws HashingException */
     private function digestIsWellFormed(string $digest, bool $binary, ?int $length): bool
     {
         $expectedBytes = $this->algorithm === IntegrityAlgorithm::BLAKE2B
@@ -119,7 +136,14 @@ final readonly class FileHasher
             : strlen($digest) === $expectedBytes * 2 && strspn($digest, '0123456789abcdefABCDEF') === strlen($digest);
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
+     */
     private function hashBlake2b(mixed $stream, bool $binary, ?int $length, ?RunwireExecutionContext $context): string
     {
         $outputLength = $this->blake2bLength($length);
@@ -146,6 +170,10 @@ final readonly class FileHasher
     /**
      * @param resource $stream
      * @throws HashingException
+     * @throws FileAccessException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
      */
     private function hashPhp(mixed $stream, bool $binary, ?int $length, ?RunwireExecutionContext $context): string
     {
