@@ -252,5 +252,8 @@ window, and optional issuer. Retired and disabled keys are never eligible.
    $result = $rotation->verifyResult('deployment-manifest-v7', $signature, $ring);
 
 ``$result->matchedKeyId`` identifies the verifier key and
+A fallback key is verification-only when using a ``KeyRing``. Both explicit
+key-id signing and automatic signing require the eligible active key.
+
 ``$result->usedFallbackKey`` tells the application that the signed value should
 be renewed under the active key.

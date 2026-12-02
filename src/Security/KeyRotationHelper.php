@@ -51,15 +51,19 @@ final class KeyRotationHelper
      */
     public function sign(string $payload, string $kid, #[\SensitiveParameter] array|KeyRing $keySet): string
     {
-        $key = $this->resolve($kid, $keySet);
+        if ($keySet instanceof KeyRing) {
+            $entry = $keySet->activeForWrite(KeyPurpose::KEY_ROTATION, SecurityPolicy::DEFAULT_KEY_ROTATION_HMAC_ALGORITHM);
+            if (!hash_equals($entry->id, $kid)) {
+                throw new KeyResolutionException('Requested key is not the active signing key.');
+            }
 
-        return Base64Url::encode(hash_hmac(SecurityPolicy::DEFAULT_KEY_ROTATION_HMAC_ALGORITHM, $payload, $key, true));
+            return $this->signWithKey($payload, $entry->key);
+        }
+
+        return $this->signWithKey($payload, $this->resolve($kid, $keySet));
     }
 
-    /**
-     * @throws KeyResolutionException
-     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
-     */
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function signWithKeyRing(string $payload, #[\SensitiveParameter] KeyRing $keyRing): string
     {
         $entry = $keyRing->activeForWrite(
@@ -67,7 +71,7 @@ final class KeyRotationHelper
             SecurityPolicy::DEFAULT_KEY_ROTATION_HMAC_ALGORITHM,
         );
 
-        return $this->sign($payload, $entry->id, $keyRing);
+        return $this->signWithKey($payload, $entry->key);
     }
 
     /**
@@ -133,5 +137,13 @@ final class KeyRotationHelper
         }
 
         return new KeyVerificationResult(false);
+    }
+
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    private function signWithKey(string $payload, #[\SensitiveParameter] string $key): string
+    {
+        SecurityPolicy::assertHmacSecret($key, 'Key-rotation secret');
+
+        return Base64Url::encode(hash_hmac(SecurityPolicy::DEFAULT_KEY_ROTATION_HMAC_ALGORITHM, $payload, $key, true));
     }
 }
