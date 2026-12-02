@@ -33,7 +33,7 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 - [x] B00 — recursive inventory, targeted source/feedback/CI triage, create branch and tracker. Full semantic audit is NOT complete.
 - [ ] B01 — IN PROGRESS (historical job verified; contract selected, new controlled reproduction pending) — EPC-001: inspect current transport APIs and all RemoteJwks call sites; reproduce peer-boundary failure and establish secure contract.
 - [ ] B02 — IN PROGRESS (approved-peer contract and mock regressions submitted; real socket adapter and independent regression pending) — EPC-001: implement approved-peer enforcement, cache/cancellation/redirect policy, integration and independent network regression; document any intentional compatibility change.
-- [ ] B03 — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
+- [ ] B03 — IN PROGRESS (native return semantics and staging lifecycle fixes submitted) — EPC-002: isolate PKI fixture vs wrapper, fix verified defects and staging cleanup, test native errors and file lifecycle.
 - [ ] B04 — EPC-003/004: isolate detached fixture, consent scope and PAT ownership; run consumer and protocol contract regressions.
 - [ ] B05 — IN PROGRESS (dependency refresh moved ahead of B01 at maintainer request) — EPC-006: upgrade verified dependency constraints, runtime adapter and tests, keep production graph minimal; update integration examples.
 - [ ] B06 — EPC-005: establish actionable analyzer inventory by file/rule, fix Pest binding and test namespaces/overrides where supported; distinguish tool defects; do not introduce global exclusions.
@@ -84,5 +84,9 @@ One logical batch = one commit; for analyzer queues target 50–100 actionable f
 | B02a | Explicit approved-peer transport interface, generic PSR-18 rejection, v3 cache identity, stale policy denial, adapted test/benchmark fixtures and docs | Changes submitted; real transport adapter and independent network evidence still pending; CI pending |
 
 | B11a | Add workflow-level concurrency cancellation for superseded PR/branch runs; keep schedules and release tags isolated, do not interrupt release publication | Changes submitted; CI pending |
+
+| B03a | Correct OpenSSL false/0 denial vs -1 operational error using PHP 8.4/8.5 native source and PHP manual; cleanup on intermediate creation failure, exact staging write length, negative missing-intermediate/wrong-root/wrong-purpose regressions | Changes submitted; original consumer fixture and injected staging-failure regression pending |
+
+Initial PR-only CI [run 46831832853](https://github.com/infocyph/Epicrypt/actions/runs/46831832853) completed: 42 success, 5 failure, 2 skipped. Failing jobs: PHPStan/Psalm on 8.4, 8.5, 8.6; release candidate acceptance (processor changes); matched Alpine FPM candidate/unbound/c1. Documentation passed on B05a, B05b, B01a and B02a. New-head security runs are pending; do not infer analyzer or performance improvements yet.
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

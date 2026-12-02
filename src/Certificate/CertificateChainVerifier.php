@@ -20,6 +20,7 @@ final class CertificateChainVerifier
     /**
      * @param list<string> $trustedCaCertificatesPem
      * @param list<string> $intermediateCertificatesPem
+     * @throws ConfigurationException If inputs, staging or native verification are invalid.
      */
     public function verify(
         string $certificatePem,
@@ -39,24 +40,29 @@ final class CertificateChainVerifier
         $trustBundle = $this->bundle($trustedCaCertificatesPem, 'trust anchor', $seen);
         $intermediateBundle = $this->bundle($intermediateCertificatesPem, 'intermediate certificate', $seen);
         $trustPath = $this->writeBundle($trustBundle, 'epicrypt-ca-');
-        $intermediatePath = $intermediateBundle === '' ? null : $this->writeBundle($intermediateBundle, 'epicrypt-chain-');
+        $intermediatePath = null;
 
         try {
+            $intermediatePath = $intermediateBundle === '' ? null : $this->writeBundle($intermediateBundle, 'epicrypt-chain-');
             $result = openssl_x509_checkpurpose(
                 $certificatePem,
                 $purpose->value,
                 [$trustPath],
                 $intermediatePath,
             );
-            if ($result === false) {
-                throw new ConfigurationException('Certificate chain verification failed to execute.');
-            }
-
-            return $result === true || $result === 1;
+            // Native OpenSSL verification denial is false/0; execution failure is -1.
+            return match ($result) {
+                true, 1 => true,
+                false, 0 => false,
+                default => throw new ConfigurationException('Certificate chain verification failed to execute.'),
+            };
         } finally {
-            $this->removeTempFile($trustPath);
-            if ($intermediatePath !== null) {
-                $this->removeTempFile($intermediatePath);
+            try {
+                $this->removeTempFile($trustPath);
+            } finally {
+                if ($intermediatePath !== null) {
+                    $this->removeTempFile($intermediatePath);
+                }
             }
         }
     }
@@ -108,12 +114,16 @@ final class CertificateChainVerifier
         if ($path === false) {
             throw new ConfigurationException('Unable to allocate certificate chain staging file.');
         }
-        if (!chmod($path, 0600) || file_put_contents($path, $bundle, LOCK_EX) === false) {
+        try {
+            if (!chmod($path, 0600) || file_put_contents($path, $bundle, LOCK_EX) !== strlen($bundle)) {
+                throw new ConfigurationException('Unable to write certificate chain staging file.');
+            }
+
+            return $path;
+        } catch (Throwable $exception) {
             $this->removeTempFile($path);
 
-            throw new ConfigurationException('Unable to write certificate chain staging file.');
+            throw $exception;
         }
-
-        return $path;
     }
 }

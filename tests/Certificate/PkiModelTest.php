@@ -87,12 +87,17 @@ it('verifies an explicit root intermediate leaf chain without hidden trust state
         $leafOptions,
     );
 
-    expect(new CertificateChainVerifier()->verify(
-        $leaf,
-        [$root],
-        CertificatePurpose::SSL_SERVER,
-        [$intermediate],
-    ))->toBeTrue();
+    $verifier = new CertificateChainVerifier();
+    $wrongRoot = new CertificateBuilder()->selfSign(
+        ['commonName' => 'Epicrypt Root'],
+        $leafKey['private'],
+        options: $rootOptions,
+    );
+
+    expect($verifier->verify($leaf, [$root], CertificatePurpose::SSL_SERVER, [$intermediate]))->toBeTrue()
+        ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_SERVER))->toBeFalse()
+        ->and($verifier->verify($leaf, [$wrongRoot], CertificatePurpose::SSL_SERVER, [$intermediate]))->toBeFalse()
+        ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_CLIENT, [$intermediate]))->toBeFalse();
 });
 
 it('rejects malformed oversized and duplicate PKI inputs before verification', function () {
