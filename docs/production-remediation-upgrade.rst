@@ -1,0 +1,71 @@
+Production remediation upgrade guide
+====================================
+
+This guide describes the unreleased production-remediation candidate.
+The next release version and final certification have not been assigned.
+Historical release notes remain unchanged.
+
+Runtime requirements
+--------------------
+
+* PHP 8.4 or later within the Composer constraint. CI exercises PHP 8.4,
+  8.5 and 8.6.
+* The production phpseclib minimum is 4.0.4. PSR-18 requires 1.0.3 or later
+  and PSR-17 requires 1.1 or later.
+* Runwire 4.0.1 or later within the 4.x constraint is optional. Pathwise
+  4.3 is a development interoperability dependency, not a core requirement.
+* The concrete remote JOSE transport requires ext-curl and libcurl 7.85
+  or later. Neither curl nor Runwire is required for core cryptography.
+
+Remote key retrieval
+--------------------
+
+Replace generic PSR-18 clients used for remote discovery and JWKS with
+an approved-peer transport. See :doc:`remote-jose-security` for the
+complete interface contract, URI preservation, network peer admission,
+TLS verification, cancellation, and stale-cache behavior. Existing host
+adapters must accept the exact policy-approved URI alongside the numeric
+peer set; wrapping an unrestricted HTTP client is not sufficient.
+The cache namespace changes to v3; old remote key sets are not migrated.
+
+Security boundary changes
+-------------------------
+
+* JWTs with a present null subject or JWT ID are rejected. OpenID ID
+  tokens must contain a valid subject. A present null authorized-party
+  claim is rejected.
+* General JWS thresholds count distinct verification-key identities.
+  Duplicate verifier objects and alternate key IDs or algorithms using
+  the same key cannot satisfy a multi-key threshold.
+* Flattened and general JSON JWS reject ambiguous embedded-plus-detached
+  payloads. Supply either the serialized payload or the detached payload.
+* JWE JSON rejects unsupported external AAD and mixed serialization
+  fields. Flattened JWE uses protected headers; unsupported compression
+  and critical extensions are rejected in general JWE headers.
+* OAuth authorization codes cannot outlive their associated authorization.
+  Storage delay or retries cannot extend explicitly bounded credential
+  expiry. Client and authorization store results must match the requested
+  identity.
+* Bcrypt client-secret verification rejects inputs over 72 bytes.
+* Personal access token listing enforces the existing bounded store
+  contract before dispatch.
+* KeyRing-backed signing requires the eligible active key. Fallback keys
+  remain available for verification only. Raw-array signing remains
+  unchanged.
+* PKI chain verification distinguishes native denial from operational
+  failure. Provide exactly one certificate per trust or intermediate
+  list entry. Staging writes must be complete; extension configuration
+  preserves literal name and email values.
+
+No persisted encryption or token format migration is required for the
+supported valid formats. Previously accepted malformed or ambiguous inputs
+may now fail closed. Reissue such credentials using the documented profiles.
+
+Deployment verification
+-----------------------
+
+Run the full quality and compatibility matrix, independent network and
+protocol acceptance, production-only install and archive checks, and
+matched-host performance certification before approving release. After
+publication, retest the actual package in the Infbyte experiment
+environment on PHP 8.5. The candidate is not certified by this guide.

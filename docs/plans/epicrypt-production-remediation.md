@@ -559,4 +559,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Run 46890608001 PHP 8.5 analysis: PHPStan zero, Psalm three findings (two pre-existing transport findings and PossiblyUndefinedArrayOffset for dynamic explode limit). Use a null-safe first-segment comparison instead of relying on the analyzer to infer non-empty output from dynamic arithmetic. No parser acceptance change for valid input. The smoke namespace errors are cleared. Stable QA on all three PHP versions and independent HTTPS passed before concurrency cancellation; cumulative verification remains pending.
 
+| B12c | Consolidate candidate compatibility notes and enforce archive manifest in hosted acceptance | Submitted; hosted verification pending |
+
+- Reviewed composer.json, .gitattributes, root tree, README, historical 3.3 release note, current migration and both workflow files. Keep the historical release record unchanged and add an unversioned upgrade guide because the new release version is undecided. Add archive verification to the existing release-candidate job before analyzer enforcement: exact tracked runtime file manifest, required root files, excluded dev artifacts, archive hash and tested revision. Existing production-only PHP 8.4/8.5/8.6 install and smoke matrix remains mandatory. This verifies the tested Git archive, not a published Packagist distribution; published-consumer verification and final documentation review remain open.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

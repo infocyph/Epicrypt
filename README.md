@@ -51,7 +51,9 @@ clients are no longer accepted for remote JOSE. See the
 [remote JOSE security and migration guide](https://docs.infocyph.com/projects/Epicrypt/remote-jose-security.html).
 
 See the [3.3.0 release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.3.0.html)
-for Runwire 3 support, dependency minimums and resolver cancellation hardening.
+for historical Runwire 3 support, dependency minimums and resolver cancellation hardening.
+For the current candidate's compatibility changes, see the
+[production remediation upgrade guide](https://docs.infocyph.com/projects/Epicrypt/production-remediation-upgrade.html).
 
 ## Usage Examples
 

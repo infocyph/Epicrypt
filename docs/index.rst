@@ -8,8 +8,8 @@ OAuth 2.1/OpenID Connect/personal-token core for PHP 8.4 and later.
 Upgrading from Epicrypt 2.x? Start with :doc:`migration-3.0` for dependency,
 API, persisted-format and deployment changes. See :doc:`release-notes-3.3.0`
 for historical Runwire 3 support and resolver cancellation hardening. For the
-current approved-peer transport and Runwire 4 migration, see
-:doc:`remote-jose-security`.
+current production-remediation upgrade, see
+:doc:`production-remediation-upgrade` and :doc:`remote-jose-security`.
 
 Complete-path examples
 ----------------------
@@ -53,6 +53,7 @@ integration example.
 
    getting-started
    migration-3.0
+   production-remediation-upgrade
    release-notes-3.3.0
    release-notes-3.2.0
    architecture
