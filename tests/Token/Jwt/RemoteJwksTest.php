@@ -782,3 +782,26 @@ it('does not return stale JWKS after destination policy rejection', function () 
     expect(fn () => $denied->load())->toThrow(RemoteJosePolicyException::class)
         ->and($client->getRequests())->toHaveCount(1);
 });
+
+it('never returns stale keys when the transport or resolver has a programming error', function (bool $resolverFailure) {
+    $factory = new Psr17Factory();
+    $cache = remoteJwksCache();
+    $clock = remoteJwksClock(1000);
+    $configuration = new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks', minimumTtl: 1, maximumTtl: 1, staleTtl: 30);
+    $client = new Client($factory);
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}'));
+    expect(new RemoteJwks($client, $factory, $configuration, $cache, $clock, remoteJwksResolver())->load())->toBe(['keys' => []]);
+    $clock->timestamp = 1002;
+
+    $failure = new \TypeError('Host adapter failed its programming contract.');
+    $transport = $this->createMock(RemoteJoseTransportInterface::class);
+    $transport->expects($resolverFailure ? $this->never() : $this->once())->method('sendRequestToApprovedPeers')->willThrowException($failure);
+    $resolver = remoteJwksResolver();
+    if ($resolverFailure) {
+        $resolver = $this->createMock(RemoteJoseHostResolverInterface::class);
+        $resolver->expects($this->once())->method('resolve')->willThrowException($failure);
+    }
+    $remote = new RemoteJwks($transport, $factory, $configuration, $cache, $clock, $resolver);
+
+    expect(fn () => $remote->load())->toThrow(\TypeError::class, 'Host adapter failed its programming contract.');
+})->with([false, true]);

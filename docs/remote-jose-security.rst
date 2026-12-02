@@ -99,7 +99,8 @@ oversized cached values are ignored and refreshed.
 A bounded stale value may be used only after an ordinary refresh failure while
 its configured stale window is still active after the failed fetch completes.
 Cancellation from the HTTP client, cache or caller-supplied clock and
-explicit destination-policy rejection propagate instead of returning stale keys. An explicit/forced refresh never
+explicit destination-policy rejection and PHP programming errors propagate
+instead of returning stale keys. An explicit/forced refresh never
 falls back to stale data. Unknown ``kid`` resolution performs at most one forced
 refresh.
 

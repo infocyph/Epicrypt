@@ -85,10 +85,10 @@ try {
 } catch (RemoteJosePolicyException) {
 }
 
-foreach (['https://127.1:19443/jwks', 'https://0x7f000001:19443/jwks'] as $ambiguous) {
+foreach (['https://127.1:19443/jwks', 'https://0x7f000001:19443/jwks', 'ftp://issuer.example/jwks', 'file:///dev/null'] as $ambiguous) {
     try {
         $transport->sendRequestToApprovedPeers($factory->createRequest('GET', $ambiguous), $ambiguous, ['8.8.8.8']);
-        throw new RuntimeException('Ambiguous numeric destination was accepted.');
+        throw new RuntimeException('Ambiguous or non-HTTP destination was accepted.');
     } catch (RemoteJosePolicyException) {
     }
 }

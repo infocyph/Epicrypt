@@ -13,7 +13,7 @@ use Infocyph\Runwire\Exception\CancelledException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamInterface;
-use Throwable;
+use Exception;
 
 /** @internal Bounded approved-peer JSON resource boundary. */
 final readonly class RemoteJoseResource
@@ -98,7 +98,7 @@ final readonly class RemoteJoseResource
                 : $this->hostResolver->resolve($host);
         } catch (CancelledException $exception) {
             throw $exception;
-        } catch (Throwable $exception) {
+        } catch (Exception $exception) {
             throw new KeyResolutionException('Remote JOSE host resolution failed.', 0, $exception);
         }
 

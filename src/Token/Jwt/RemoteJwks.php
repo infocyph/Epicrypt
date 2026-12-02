@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use Error;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\KeyResolutionException;
 use Infocyph\Epicrypt\Exception\Token\RemoteJosePolicyException;
@@ -69,6 +70,7 @@ final readonly class RemoteJwks
      * @throws KeyResolutionException
      * @throws RemoteJosePolicyException
      * @throws CancelledException
+     * @throws Error
      */
     public function load(bool $forceRefresh = false, ?RunwireExecutionContext $context = null): array
     {
@@ -110,6 +112,7 @@ final readonly class RemoteJwks
     /**
      * @throws KeyResolutionException
      * @throws CancelledException
+     * @throws Error
      */
     public function resolve(string $kid, AsymmetricJwtAlgorithm $algorithm, ?RunwireExecutionContext $context = null): string
     {
@@ -124,10 +127,10 @@ final readonly class RemoteJwks
         }
     }
 
-    /** @throws CancelledException|RemoteJosePolicyException */
+    /** @throws CancelledException|RemoteJosePolicyException|Error */
     private function assertRefreshFailureMayUseStale(Throwable $exception): void
     {
-        if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException) {
+        if ($exception instanceof CancelledException || $exception instanceof RemoteJosePolicyException || $exception instanceof Error) {
             throw $exception;
         }
     }
