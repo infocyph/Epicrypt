@@ -87,6 +87,22 @@ Security boundary changes
   list entry. Staging writes must be complete; extension configuration
   preserves literal name and email values.
 
+Stream and file operation changes
+---------------------------------
+
+* Caller-owned stream operations require distinct input and output resources.
+  Invalid encryption keys and chunk sizes are rejected before writing the
+  protected-file prefix. Separate handles referring to overlapping storage
+  remain the caller's responsibility.
+* Local output staging must remain in the canonical destination directory;
+  the application remains responsible for directory trust and path policy.
+* Borrowed execution observes cancellation between bounded native stream
+  operations, including partial writes. Blocking native system calls cannot
+  be interrupted by cooperative checkpoints. See :doc:`runwire-integration`.
+* Dedicated token issuance and named rotation verification use coherent
+  operation timestamps. Signed URL parsing rejects ambiguous query components
+  without materializing a delimiter-sized array.
+
 No persisted encryption or token format migration is required for the
 supported valid formats. Previously accepted malformed or ambiguous inputs
 may now fail closed. Reissue such credentials using the documented profiles.

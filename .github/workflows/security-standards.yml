@@ -96,15 +96,13 @@ jobs:
           git archive --format=tar HEAD > "$work/package.tar"
           mkdir "$work/package"
           tar -xf "$work/package.tar" -C "$work/package"
-          git ls-files src | LC_ALL=C sort > "$work/expected"
-          (cd "$work/package"; find src -type f | LC_ALL=C sort) > "$work/actual"
+          {
+            git ls-files src
+            printf '%s\n' composer.json LICENSE README.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md
+          } | LC_ALL=C sort > "$work/expected"
+          (cd "$work/package"; find . -type f -printf '%P\n' | LC_ALL=C sort) > "$work/actual"
           diff -u "$work/expected" "$work/actual"
-          for path in composer.json LICENSE README.md; do
-            test -f "$work/package/$path"
-          done
-          for path in .github docs benchmarks tests vendor composer.lock package.json package-lock.json; do
-            test ! -e "$work/package/$path"
-          done
+          test -z "$(find "$work/package" -type l -print -quit)"
           printf 'Archive revision: '
           git rev-parse HEAD
           sha256sum "$work/package.tar"
