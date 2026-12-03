@@ -1,5 +1,5 @@
 Upgrading to Epicrypt 3.4.0
-==========================
+=============================
 
 Epicrypt 3.4.0 is a security-hardening minor release with explicitly documented
 backward-incompatible security and integration requirements. It is an exception
