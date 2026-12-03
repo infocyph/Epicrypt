@@ -38,6 +38,10 @@ final class JosePolicy
 
     public const int MAX_RSA_ENCODED_BYTES = 1366;
 
+    public const int MAX_SYMMETRIC_JWK_KEY_BYTES = 1024;
+
+    public const int MAX_SYMMETRIC_JWK_ENCODED_BYTES = 1366;
+
     /** @throws ConfigurationException */
     public static function assertConfiguredKeyId(?string $keyId, string $label): void
     {

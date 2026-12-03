@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Enum\SymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Support\JosePolicy;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkCertificateBinding;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkOkpCodec;
@@ -165,9 +166,7 @@ final class Jwks
         string $use = 'sig',
     ): array {
         $this->assertKeyId($kid);
-        if (strlen($key) < 32 || !in_array($use, ['sig', 'enc'], true)) {
-            throw new KeyResolutionException('Symmetric JWK requires at least 32 bytes and a compatible use.');
-        }
+        $this->assertSymmetricKeySize(strlen($key), $algorithm, $use);
 
         return [
             'kty' => 'oct',
@@ -245,8 +244,8 @@ final class Jwks
             throw new KeyResolutionException('Symmetric JWK metadata is incompatible with the requested operation.');
         }
         $encoded = $jwk['k'] ?? null;
-        if (!is_string($encoded)) {
-            throw new KeyResolutionException('Symmetric JWK must contain k.');
+        if (!is_string($encoded) || strlen($encoded) > JosePolicy::MAX_SYMMETRIC_JWK_ENCODED_BYTES) {
+            throw new KeyResolutionException('Symmetric JWK k has an invalid encoded size.');
         }
 
         try {
@@ -254,9 +253,7 @@ final class Jwks
         } catch (\Throwable $exception) {
             throw new KeyResolutionException('Symmetric JWK k is not valid Base64URL.', 0, $exception);
         }
-        if (strlen($key) < 32) {
-            throw new KeyResolutionException('Symmetric JWK key material must contain at least 32 bytes.');
-        }
+        $this->assertSymmetricKeySize(strlen($key), $algorithm, $use);
 
         return $key;
     }
@@ -345,6 +342,23 @@ final class Jwks
     {
         if (preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $kid) !== 1) {
             throw new KeyResolutionException('JWK kid must be a Base64URL-safe identifier.');
+        }
+    }
+
+    /** @throws KeyResolutionException */
+    private function assertSymmetricKeySize(int $bytes, string $algorithm, string $use): void
+    {
+        if ($use === 'sig') {
+            $hmac = SymmetricJwtAlgorithm::tryFrom($algorithm);
+            if ($hmac === null || $bytes < $hmac->minimumKeyBytes() || $bytes > JosePolicy::MAX_SYMMETRIC_JWK_KEY_BYTES) {
+                throw new KeyResolutionException('Symmetric signing JWK requires a supported HMAC algorithm and compatible key size.');
+            }
+
+            return;
+        }
+
+        if ($use !== 'enc' || !in_array($algorithm, ['dir', 'A256GCM', 'A256KW', 'A256GCMKW'], true) || $bytes !== 32) {
+            throw new KeyResolutionException('Symmetric encryption JWK requires a supported 256-bit encryption algorithm and a 32-byte key.');
         }
     }
 

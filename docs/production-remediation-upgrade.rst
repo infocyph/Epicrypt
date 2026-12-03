@@ -84,7 +84,11 @@ Security boundary changes
   key components are bounded before decoding or key loading. EC public
   and private JWK coordinates and scalars must use the canonical curve
   widths. Private imports pass only the validated key parameters to the
-  native key loader.
+  native key loader. Symmetric JWK signing requires HS256, HS384 or HS512
+  with at least 32, 48 or 64 bytes respectively (maximum 1024 bytes).
+  Symmetric encryption supports dir, A256GCM, A256KW and A256GCMKW with
+  exactly 32 bytes. Unsupported algorithms and incompatible key use are
+  rejected on both export and import.
 * KeyRing-backed signing requires the eligible active key. Fallback keys
   remain available for verification only. Raw-array signing remains
   unchanged.

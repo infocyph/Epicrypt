@@ -308,3 +308,43 @@ it('bounds RSA and private JWK parameters before key loading', function () {
     }
     expect(fn () => $jwks->importPrivateKeyFromJwk(array_replace($ecPrivate, ['crv' => 'P-384']), AsymmetricJwtAlgorithm::ES256))->toThrow(KeyResolutionException::class);
 });
+
+it('enforces symmetric JWK algorithm purpose and key size on import and export', function () {
+    $jwks = new Jwks();
+    foreach ([
+        ['HS256', 32],
+        ['HS384', 48],
+        ['HS512', 64],
+    ] as [$algorithm, $width]) {
+        $key = random_bytes($width);
+        $jwk = $jwks->exportSymmetricSecretJwk($key, 'hmac', $algorithm);
+        $short = random_bytes($width - 1);
+        $shortEncoded = sodium_bin2base64($short, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        expect($jwks->importSymmetricKey($jwk, $algorithm))->toBe($key)
+            ->and(fn () => $jwks->exportSymmetricSecretJwk($short, 'hmac', $algorithm))->toThrow(KeyResolutionException::class)
+            ->and(fn () => $jwks->importSymmetricKey(array_replace($jwk, ['k' => $shortEncoded]), $algorithm))->toThrow(KeyResolutionException::class);
+    }
+
+    foreach (['dir', 'A256GCM', 'A256KW', 'A256GCMKW'] as $algorithm) {
+        $key = random_bytes(32);
+        $jwk = $jwks->exportSymmetricSecretJwk($key, 'aes', $algorithm, 'enc');
+        $long = random_bytes(33);
+        $longEncoded = sodium_bin2base64($long, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        expect($jwks->importSymmetricKey($jwk, $algorithm, 'enc'))->toBe($key)
+            ->and(fn () => $jwks->exportSymmetricSecretJwk($long, 'aes', $algorithm, 'enc'))->toThrow(KeyResolutionException::class)
+            ->and(fn () => $jwks->importSymmetricKey(array_replace($jwk, ['k' => $longEncoded]), $algorithm, 'enc'))->toThrow(KeyResolutionException::class)
+            ->and(fn () => $jwks->exportSymmetricSecretJwk($key, 'aes', $algorithm))->toThrow(KeyResolutionException::class);
+    }
+
+    $maximum = random_bytes(1024);
+    $maximumJwk = $jwks->exportSymmetricSecretJwk($maximum, 'max', 'HS512');
+    $oversized = random_bytes(1025);
+    $oversizedEncoded = sodium_bin2base64($oversized, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    expect($jwks->importSymmetricKey($maximumJwk, 'HS512'))->toBe($maximum)
+        ->and(fn () => $jwks->exportSymmetricSecretJwk($oversized, 'max', 'HS512'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importSymmetricKey(array_replace($maximumJwk, ['k' => $oversizedEncoded]), 'HS512'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->exportSymmetricSecretJwk($maximum, 'max', 'unknown'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importSymmetricKey(array_replace($maximumJwk, ['alg' => 'unknown']), 'unknown'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->exportSymmetricSecretJwk($maximum, 'max', 'HS512', 'enc'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importSymmetricKey(array_replace($maximumJwk, ['use' => 'other', 'key_ops' => ['decrypt']]), 'HS512', 'other'))->toThrow(KeyResolutionException::class);
+});
