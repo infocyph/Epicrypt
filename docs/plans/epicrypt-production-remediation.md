@@ -867,4 +867,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - SEC-01/OBS (secret-bearing traces): redaction now spans general JWK arrays and sets at import, resolution, thumbprint and certificate binding boundaries, DPoP public input, OAuth client key admission, remote JWKS normalization and Base64URL/PEM conversion. A public-key-labelled input can still carry private data before rejection. Do not infer public data from the variable name. Expand the existing reflection guard to JWK array parameters and explicitly test shared encoding boundary attributes. STRUCT-01: no new abstraction or production path; no token format, key policy, worker, dependency or detector configuration change. FLOW-02/EXEC-03: verify exact head; previous EC run 47049266596 had 40 success and four skips before its one remaining job was cancelled by superseding work, not a completed pass. RSA and symmetric batches require cumulative hosted acceptance.
 
+| B09i4y | Resolve exact Pint constant ordering failure | Submitted; hosted verification pending |
+
+- At 4375859, Security & Standards 47049997052 reported the same Pint ordered_class_elements finding in QA job 144059322859 and release acceptance 144059245320. The release processor output places MAX_SYMMETRIC_JWK_ENCODED_BYTES before MAX_SYMMETRIC_JWK_KEY_BYTES. Apply exactly that ordering; no logic, threshold, assertion, or detector change. Other jobs were unfinished or superseded at inspection. Require cumulative exact-head CI for B09i4u–y.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
