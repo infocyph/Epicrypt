@@ -283,3 +283,28 @@ it('bounds encoded EC public coordinates for every supported JOSE curve', functi
             ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['x' => str_repeat('A', $width - 1)]), $algorithm))->toThrow(KeyResolutionException::class);
     }
 });
+
+it('bounds RSA and private JWK parameters before key loading', function () {
+    $jwks = new Jwks();
+    $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
+    $public = $jwks->exportPublicKeyToJwk($pair['public'], 'rsa', AsymmetricJwtAlgorithm::RS256);
+    $private = $jwks->exportPrivateKeyToJwk($pair['private'], 'rsa', AsymmetricJwtAlgorithm::RS256);
+    $oversized = str_repeat('A', 1367);
+
+    expect($jwks->importPublicKeyFromJwk($public, AsymmetricJwtAlgorithm::RS256))->toContain('BEGIN PUBLIC KEY')
+        ->and($jwks->importPrivateKeyFromJwk($private, AsymmetricJwtAlgorithm::RS256))->toContain('PRIVATE KEY');
+    foreach (['n', 'e'] as $name) {
+        expect(fn () => $jwks->importPublicKeyFromJwk(array_replace($public, [$name => $oversized]), AsymmetricJwtAlgorithm::RS256))->toThrow(KeyResolutionException::class);
+    }
+    foreach (['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'] as $name) {
+        expect(fn () => $jwks->importPrivateKeyFromJwk(array_replace($private, [$name => $oversized]), AsymmetricJwtAlgorithm::RS256))->toThrow(KeyResolutionException::class);
+    }
+
+    $ec = KeyPairGenerator::ec(OpenSslCurveName::PRIME256V1)->generate();
+    $ecPrivate = $jwks->exportPrivateKeyToJwk($ec['private'], 'ec', AsymmetricJwtAlgorithm::ES256);
+    expect($jwks->importPrivateKeyFromJwk($ecPrivate, AsymmetricJwtAlgorithm::ES256))->toContain('PRIVATE KEY');
+    foreach (['x', 'y', 'd'] as $name) {
+        expect(fn () => $jwks->importPrivateKeyFromJwk(array_replace($ecPrivate, [$name => $oversized]), AsymmetricJwtAlgorithm::ES256))->toThrow(KeyResolutionException::class);
+    }
+    expect(fn () => $jwks->importPrivateKeyFromJwk(array_replace($ecPrivate, ['crv' => 'P-384']), AsymmetricJwtAlgorithm::ES256))->toThrow(KeyResolutionException::class);
+});

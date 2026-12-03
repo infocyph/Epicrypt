@@ -34,6 +34,10 @@ final class JosePolicy
 
     public const int MAX_PARTICIPANTS = 32;
 
+    public const int MAX_RSA_BITS = 8192;
+
+    public const int MAX_RSA_ENCODED_BYTES = 1366;
+
     /** @throws ConfigurationException */
     public static function assertConfiguredKeyId(?string $keyId, string $label): void
     {

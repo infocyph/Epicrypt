@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Support\JosePolicy;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkCertificateBinding;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkOkpCodec;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkPrivateKeyCodec;
@@ -415,8 +416,8 @@ final class Jwks
         }
 
         if ((!str_starts_with($algorithm->value, 'RS') && !str_starts_with($algorithm->value, 'PS'))
-            || !is_int($details['bits'] ?? null) || $details['bits'] < 2048) {
-            throw new KeyResolutionException('RSA JWK export requires a matching RSA algorithm and at least 2048 bits.');
+            || !is_int($details['bits'] ?? null) || $details['bits'] < 2048 || $details['bits'] > JosePolicy::MAX_RSA_BITS) {
+            throw new KeyResolutionException('RSA JWK export requires a matching RSA algorithm and 2048 to 8192 bits.');
         }
 
         return [

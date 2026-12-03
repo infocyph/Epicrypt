@@ -52,10 +52,10 @@ final class JwkPrivateKeyCodec
         array $jwk,
         AsymmetricJwtAlgorithm $algorithm,
     ): string {
-        $this->validateShape($jwk, $algorithm);
+        $parameters = $this->validateShape($jwk, $algorithm);
 
         try {
-            $pem = PublicKeyLoader::loadPrivateKey(Json::encode($jwk))->toString('PKCS8');
+            $pem = PublicKeyLoader::loadPrivateKey(Json::encode($parameters))->toString('PKCS8');
         } catch (\Throwable $exception) {
             throw new KeyResolutionException('JWK private parameters are invalid or inconsistent.', 0, $exception);
         }
@@ -66,6 +66,31 @@ final class JwkPrivateKeyCodec
         }
 
         return $pem;
+    }
+
+    /**
+     * @param array<string, mixed> $jwk
+     * @param list<string> $names
+     * @return array<string, string>
+     * @throws KeyResolutionException
+     */
+    private function boundedParameters(
+        #[\SensitiveParameter]
+        array $jwk,
+        array $names,
+        int $width,
+        bool $exact,
+    ): array {
+        $parameters = [];
+        foreach ($names as $name) {
+            $value = $jwk[$name] ?? null;
+            if (!is_string($value) || $value === '' || strlen($value) > $width || ($exact && strlen($value) !== $width)) {
+                throw new KeyResolutionException(sprintf('Private JWK parameter %s has an invalid size.', $name));
+            }
+            $parameters[$name] = $value;
+        }
+
+        return $parameters;
     }
 
     /**
@@ -125,7 +150,8 @@ final class JwkPrivateKeyCodec
     {
         if (str_starts_with($algorithm->value, 'RS') || str_starts_with($algorithm->value, 'PS')) {
             return ($details['type'] ?? null) === OPENSSL_KEYTYPE_RSA
-                && is_int($details['bits'] ?? null) && $details['bits'] >= 2048;
+                && is_int($details['bits'] ?? null) && $details['bits'] >= 2048
+                && $details['bits'] <= JosePolicy::MAX_RSA_BITS;
         }
         $ec = $details['ec'] ?? null;
         $curve = is_array($ec) ? ($ec['curve_name'] ?? null) : null;
@@ -140,32 +166,53 @@ final class JwkPrivateKeyCodec
 
     /**
      * @param array<string, mixed> $jwk
+     * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    private function validateRequiredMembers(#[\SensitiveParameter] array $jwk, bool $isRsa): void
-    {
-        $required = $isRsa ? ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'] : ['crv', 'x', 'y', 'd'];
-        foreach ($required as $name) {
-            if (!is_string($jwk[$name] ?? null) || $jwk[$name] === '') {
-                throw new KeyResolutionException(sprintf('Private JWK requires non-empty %s.', $name));
+    private function validateRequiredMembers(
+        #[\SensitiveParameter]
+        array $jwk,
+        AsymmetricJwtAlgorithm $algorithm,
+    ): array {
+        if ($algorithm->isRsa()) {
+            if (array_key_exists('oth', $jwk)) {
+                throw new KeyResolutionException('Multi-prime RSA JWKs are not supported.');
             }
+
+            return ['kty' => 'RSA'] + $this->boundedParameters(
+                $jwk,
+                ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'],
+                JosePolicy::MAX_RSA_ENCODED_BYTES,
+                false,
+            );
         }
-        if ($isRsa && array_key_exists('oth', $jwk)) {
-            throw new KeyResolutionException('Multi-prime RSA JWKs are not supported.');
+
+        [$curve, $width] = match ($algorithm) {
+            AsymmetricJwtAlgorithm::ES256 => ['P-256', 43],
+            AsymmetricJwtAlgorithm::ES384 => ['P-384', 64],
+            AsymmetricJwtAlgorithm::ES512 => ['P-521', 88],
+            default => throw new KeyResolutionException('Private EC key requires a matching EC algorithm.'),
+        };
+        if (($jwk['crv'] ?? null) !== $curve) {
+            throw new KeyResolutionException('Private EC JWK requires a matching curve.');
         }
+
+        return ['kty' => 'EC', 'crv' => $curve] + $this->boundedParameters($jwk, ['x', 'y', 'd'], $width, true);
     }
 
     /**
      * @param array<string, mixed> $jwk
+     * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    private function validateShape(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): void
+    private function validateShape(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): array
     {
-        $isRsa = str_starts_with($algorithm->value, 'RS') || str_starts_with($algorithm->value, 'PS');
+        $isRsa = $algorithm->isRsa();
         if (($jwk['kty'] ?? null) !== ($isRsa ? 'RSA' : 'EC') || ($jwk['alg'] ?? null) !== $algorithm->value
             || (array_key_exists('use', $jwk) && $jwk['use'] !== 'sig') || ($jwk['key_ops'] ?? null) !== ['sign']) {
             throw new KeyResolutionException('Private JWK metadata does not match the signing operation.');
         }
-        $this->validateRequiredMembers($jwk, $isRsa);
+
+        return $this->validateRequiredMembers($jwk, $algorithm);
     }
 }

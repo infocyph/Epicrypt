@@ -80,6 +80,11 @@ Security boundary changes
   entry. Binding is not a replacement for certificate-chain validation.
   RSA and EC private JWK export reads PEM through native OpenSSL; expanded
   Ed25519 secret keys must match the public key derived from their seed.
+  RSA JWK import and export support 2048 to 8192-bit moduli; encoded RSA
+  key components are bounded before decoding or key loading. EC public
+  and private JWK coordinates and scalars must use the canonical curve
+  widths. Private imports pass only the validated key parameters to the
+  native key loader.
 * KeyRing-backed signing requires the eligible active key. Fallback keys
   remain available for verification only. Raw-array signing remains
   unchanged.

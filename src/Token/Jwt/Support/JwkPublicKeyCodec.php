@@ -73,6 +73,10 @@ final class JwkPublicKeyCodec
             throw new KeyResolutionException('RSA JWK must contain non-empty "n" and "e" values.');
         }
 
+        if (strlen($n) > JosePolicy::MAX_RSA_ENCODED_BYTES || strlen($e) > JosePolicy::MAX_RSA_ENCODED_BYTES) {
+            throw new KeyResolutionException('RSA JWK parameters exceed the supported size bound.');
+        }
+
         try {
             $modulus = Base64Url::decode($n);
             $exponent = Base64Url::decode($e);
