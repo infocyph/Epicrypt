@@ -248,3 +248,19 @@ it('rejects inconsistent Ed25519 private key seed and public suffix in JWK conve
         ->and(fn () => $jwks->exportOkpPrivateKey($invalid, 'private-ed'))->toThrow(KeyResolutionException::class)
         ->and(fn () => $jwks->importOkpPrivateKey($malformed, 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class);
 });
+
+it('bounds encoded OKP key fields before decoding and preserves valid seed imports', function () {
+    $jwks = new Jwks();
+    $ed = KeyPairGenerator::sodiumSign()->generate();
+    $edJwk = $jwks->exportOkpPrivateKey($ed['private'], 'ed');
+    $x = KeyPairGenerator::sodium()->generate();
+    $xJwk = $jwks->exportOkpPrivateKey($x['private'], 'x', 'ECDH-ES', 'X25519');
+    $public = $jwks->exportOkpPublicKey($ed['public'], 'ed');
+    $oversized = str_repeat('A', 1_048_576);
+
+    expect($jwks->importOkpPrivateKey($edJwk, 'EdDSA', 'Ed25519'))->toBe($ed['private'])
+        ->and($jwks->importOkpPrivateKey($xJwk, 'ECDH-ES', 'X25519'))->toBe($x['private'])
+        ->and(fn () => $jwks->importOkpPublicKey(array_replace($public, ['x' => $oversized]), 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importOkpPrivateKey(array_replace($edJwk, ['d' => $oversized]), 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importOkpPrivateKey(array_replace($xJwk, ['d' => str_repeat('A', 86)]), 'ECDH-ES', 'X25519'))->toThrow(KeyResolutionException::class);
+});

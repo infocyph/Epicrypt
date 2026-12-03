@@ -75,6 +75,7 @@ final class JwkOkpCodec
             throw new KeyResolutionException('Private OKP JWK requires the exact private operation and d parameter.');
         }
         $publicJwk = $jwk;
+        unset($publicJwk['d']);
         if ($curve === 'Ed25519') {
             $publicJwk['key_ops'] = ['verify'];
         } else {
@@ -89,7 +90,7 @@ final class JwkOkpCodec
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public function importPublic(array $jwk, string $algorithm, string $curve): string
+    public function importPublic(#[\SensitiveParameter] array $jwk, string $algorithm, string $curve): string
     {
         if (($jwk['kty'] ?? null) !== 'OKP' || ($jwk['crv'] ?? null) !== $curve
             || (array_key_exists('alg', $jwk) && $jwk['alg'] !== $algorithm)) {
@@ -99,7 +100,7 @@ final class JwkOkpCodec
         $validKeyOperations = $curve === 'Ed25519' ? [['verify']] : [[]];
         if ((array_key_exists('use', $jwk) && $jwk['use'] !== $use)
             || (array_key_exists('key_ops', $jwk) && !in_array($jwk['key_ops'], $validKeyOperations, true))
-            || !is_string($jwk['x'] ?? null)) {
+            || !is_string($jwk['x'] ?? null) || strlen($jwk['x']) !== 43) {
             throw new KeyResolutionException('OKP JWK metadata is incompatible with the requested operation.');
         }
 
@@ -126,6 +127,11 @@ final class JwkOkpCodec
     /** @throws KeyResolutionException */
     private function decodeMatchingPrivate(#[\SensitiveParameter] string $encodedPrivate, string $curve, string $public): string
     {
+        $encodedLength = strlen($encodedPrivate);
+        if ($encodedLength !== 43 && ($curve !== 'Ed25519' || $encodedLength !== 86)) {
+            throw new KeyResolutionException('OKP JWK d has an invalid encoded size.');
+        }
+
         try {
             $private = Base64Url::decode($encodedPrivate);
         } catch (\Throwable $exception) {

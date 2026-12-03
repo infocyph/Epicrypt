@@ -142,7 +142,7 @@ final class JwkPrivateKeyCodec
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function validateRequiredMembers(array $jwk, bool $isRsa): void
+    private function validateRequiredMembers(#[\SensitiveParameter] array $jwk, bool $isRsa): void
     {
         $required = $isRsa ? ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'] : ['crv', 'x', 'y', 'd'];
         foreach ($required as $name) {
@@ -159,7 +159,7 @@ final class JwkPrivateKeyCodec
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function validateShape(array $jwk, AsymmetricJwtAlgorithm $algorithm): void
+    private function validateShape(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): void
     {
         $isRsa = str_starts_with($algorithm->value, 'RS') || str_starts_with($algorithm->value, 'PS');
         if (($jwk['kty'] ?? null) !== ($isRsa ? 'RSA' : 'EC') || ($jwk['alg'] ?? null) !== $algorithm->value

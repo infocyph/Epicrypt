@@ -195,7 +195,7 @@ final class Jwks
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public function importOkpPublicKey(array $jwk, string $algorithm, string $curve): string
+    public function importOkpPublicKey(#[\SensitiveParameter] array $jwk, string $algorithm, string $curve): string
     {
         return new JwkOkpCodec()->importPublic($jwk, $algorithm, $curve);
     }
