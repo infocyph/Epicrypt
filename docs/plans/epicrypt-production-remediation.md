@@ -666,4 +666,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 93e799c run 46918696028: 35 passed, seven failed, three conditional skips; Documentation 46918695188 passed. All three analysis jobs now pass; six QA jobs fail only Pint and the release processor fails only no-diff. Release job 143593776292 shows exactly two changes: move removeTempFile before requireNormalizedPem and use single quotes for the certificate end marker. Apply both verbatim, no runtime changes or suppressions. Do not start another implementation batch until this cumulative head passes required non-deferred checks.
 
+| B09g5 | Bound fixed-width encoded cryptographic input before decoding | Submitted; hosted verification pending |
+
+- B09g4 baseline e4f25eb: Security & Standards 46919552854 completed 42 success, zero failures, three conditional skips. Documentation 46919552136 passed. All mandatory non-deferred gates verified.
+- BinaryKey fixedLength now checks the decoded-size implication of the encoded input length before allocation, while retaining canonical Base64URL decoding and exact binary length validation. MAC tags, Ed25519 encoded keys and signatures reuse this boundary; malformed tags still return false and invalid keys retain typed exceptions. SecretBox rejects ciphertext shorter than the native authenticator before native dispatch. Added 16/32/64-byte round trips, invalid padding, oversized key/tag/signature denial controls. No arbitrary payload limit or wire-format change. MEM / SEC / CORE-01: bounded fixed-width parsing and shared checks. Exact-head hosted verification required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

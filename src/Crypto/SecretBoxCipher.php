@@ -40,8 +40,8 @@ final class SecretBoxCipher
         } catch (\Throwable $exception) {
             throw new DecryptionException('Invalid secret-box payload encoding.', 0, $exception);
         }
-        if (strlen($nonce) !== SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
-            throw new DecryptionException('Invalid secret-box payload nonce length.');
+        if (strlen($nonce) !== SODIUM_CRYPTO_SECRETBOX_NONCEBYTES || strlen($encrypted) < SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
+            throw new DecryptionException('Invalid secret-box payload lengths.');
         }
 
         $plaintext = sodium_crypto_secretbox_open(

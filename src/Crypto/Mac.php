@@ -74,12 +74,11 @@ final class Mac
     private function verifyAuthenticator(string $message, string $mac, #[\SensitiveParameter] string $key): bool
     {
         try {
-            $decoded = Base64Url::decode($mac);
+            $decoded = BinaryKey::fixedLength($mac, false, SODIUM_CRYPTO_AUTH_BYTES, 'MAC tag');
         } catch (\Throwable) {
             return false;
         }
 
-        return strlen($decoded) === SODIUM_CRYPTO_AUTH_BYTES
-            && sodium_crypto_auth_verify($decoded, $message, $key);
+        return sodium_crypto_auth_verify($decoded, $message, $key);
     }
 }

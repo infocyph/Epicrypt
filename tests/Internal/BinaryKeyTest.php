@@ -21,3 +21,13 @@ it('rejects invalid key lengths through typed helpers', function () {
     expect(fn () => BinaryKey::fixedLength('short', true, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, 'AEAD key'))
         ->toThrow(InvalidKeyException::class);
 });
+
+it('rejects oversized and noncanonical encoded fixed-length keys', function () {
+    foreach ([16, 32, 64] as $length) {
+        $key = random_bytes($length);
+        $encoded = Base64Url::encode($key);
+        expect(BinaryKey::fixedLength($encoded, false, $length))->toBe($key)
+            ->and(fn () => BinaryKey::fixedLength($encoded . '=', false, $length))->toThrow(InvalidKeyException::class)
+            ->and(fn () => BinaryKey::fixedLength(str_repeat('A', 1_048_576), false, $length))->toThrow(InvalidKeyException::class);
+    }
+});

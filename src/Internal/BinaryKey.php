@@ -37,6 +37,11 @@ final class BinaryKey
             throw new InvalidKeyException(sprintf('%s expected length must be greater than zero.', $name));
         }
 
+        $length = strlen($value);
+        if (!$isBinary && intdiv($length, 4) * 3 + intdiv(($length % 4) * 3, 4) !== $expectedLength) {
+            throw new InvalidKeyException(sprintf('%s must be %d bytes.', $name, $expectedLength));
+        }
+
         $decoded = self::decodeBase64UrlOrBinary($value, $isBinary, $name);
         if (strlen($decoded) !== $expectedLength) {
             throw new InvalidKeyException(sprintf('%s must be %d bytes.', $name, $expectedLength));

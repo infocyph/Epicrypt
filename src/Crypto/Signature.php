@@ -15,7 +15,7 @@ final class Signature
     public function sign(string $message, #[\SensitiveParameter] string $key): string
     {
         try {
-            return $this->signWithBinaryKey($message, Base64Url::decode($key));
+            return $this->signWithBinaryKey($message, BinaryKey::fixedLength($key, false, SODIUM_CRYPTO_SIGN_SECRETKEYBYTES, 'Private key'));
         } catch (SignatureException $exception) {
             throw $exception;
         } catch (\Throwable $exception) {
@@ -41,7 +41,7 @@ final class Signature
     public function verify(string $message, string $signature, string $key): bool
     {
         try {
-            $publicKey = Base64Url::decode($key);
+            $publicKey = BinaryKey::fixedLength($key, false, SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES, 'Public key');
         } catch (\Throwable $exception) {
             throw new SignatureException('Public key must be a valid signing public key.', 0, $exception);
         }
@@ -59,13 +59,12 @@ final class Signature
         }
 
         try {
-            $decodedSignature = Base64Url::decode($signature);
+            $decodedSignature = BinaryKey::fixedLength($signature, false, SODIUM_CRYPTO_SIGN_BYTES, 'Signature');
         } catch (\Throwable) {
             return false;
         }
 
-        return strlen($decodedSignature) === SODIUM_CRYPTO_SIGN_BYTES
-            && sodium_crypto_sign_verify_detached($decodedSignature, $message, $this->requireNonEmptyKey($publicKey, 'Public key'));
+        return sodium_crypto_sign_verify_detached($decodedSignature, $message, $this->requireNonEmptyKey($publicKey, 'Public key'));
     }
 
     /**

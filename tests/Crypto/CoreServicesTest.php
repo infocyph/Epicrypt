@@ -125,3 +125,16 @@ it('rejects excess primitive payload segments without unbounded delimiter alloca
         ->and(fn () => $cipher->decryptWithBinaryKey($valid . '.extra', $key))->toThrow(DecryptionException::class)
         ->and(fn () => $cipher->decryptWithBinaryKey($valid . str_repeat('.', 100_000), $key))->toThrow(DecryptionException::class);
 });
+
+it('rejects oversized encoded authentication tags and signing keys', function () {
+    $mac = new Mac();
+    $key = $mac->generateKey();
+    $oversized = str_repeat('A', 1_048_576);
+    $signature = new Signature();
+    $pair = sodium_crypto_sign_keypair();
+    $public = sodium_crypto_sign_publickey($pair);
+
+    expect($mac->verify('message', $oversized, $key))->toBeFalse()
+        ->and($signature->verifyWithBinaryKey('message', $oversized, $public))->toBeFalse()
+        ->and(fn () => $signature->sign('message', $oversized))->toThrow(SignatureException::class);
+});
