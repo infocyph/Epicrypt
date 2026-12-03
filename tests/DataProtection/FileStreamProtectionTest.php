@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Infocyph\Epicrypt\Crypto\SecretStream;
 use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
+use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
 use Infocyph\Epicrypt\Exception\FileAccessException;
 
 const EPICRYPT_V2_FILE_FIXTURE_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
@@ -122,5 +124,30 @@ it('rejects aliased input and output streams before modifying content or positio
             ->and(stream_get_contents($stream))->toBe($plaintext);
     } finally {
         fclose($stream);
+    }
+});
+
+it('validates file encryption configuration before writing its stream prefix', function () {
+    $source = fopen('php://temp', 'w+b');
+    $output = fopen('php://temp', 'w+b');
+    if ($source === false || $output === false) {
+        throw new RuntimeException('Unable to allocate file protection configuration fixtures.');
+    }
+    fwrite($source, 'source-content');
+    rewind($source);
+    fwrite($output, 'existing-output');
+    rewind($output);
+    $protector = new FileProtector();
+    $options = new ProtectionOptions('configuration-boundary');
+
+    try {
+        expect(fn () => $protector->protectStreamWithBinaryKey($source, $output, str_repeat('k', 31), $options))->toThrow(InvalidKeyException::class)
+            ->and(fn () => $protector->protectStreamWithBinaryKey($source, $output, str_repeat('k', 32), $options, 0))->toThrow(ConfigurationException::class)
+            ->and(ftell($source))->toBe(0)
+            ->and(ftell($output))->toBe(0)
+            ->and(stream_get_contents($output))->toBe('existing-output');
+    } finally {
+        fclose($source);
+        fclose($output);
     }
 });

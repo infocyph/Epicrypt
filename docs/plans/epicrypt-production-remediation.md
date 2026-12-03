@@ -718,4 +718,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Replace unbounded raw-query explode in SignedUrl with offset-local scanning. Malformed empty components and duplicate names now terminate without allocating an array for all delimiters; valid query semantics, percent decoding, canonical ordering and array policy remain unchanged. No strtok/global parser state, arbitrary size cap or new class. Regression covers encoded ampersands, empty values, leading/trailing/adjacent delimiters and delimiter floods at generation and verification boundaries. Memory remains proportional to valid unique parameters; deployment request-size policy remains the caller's responsibility. MEM / SEC / ASYNC. Exact-head hosted verification required.
 
+| B09i4c | Validate file-stream encryption configuration before output mutation | Submitted; hosted verification pending |
+
+- At 90ec326 Security & Standards 47029526792 completed 42 success, zero failures, three conditional skips; Documentation 47029526556 passed. Cumulative B09i2-i4b verified, including the previously reported PHPStan finding.
+- FileProtector previously wrote the metadata prefix before SecretStream validated the key and chunk size. Pass the existing prefix as SecretStream framingPrefix (with the newline), retaining precisely the original AAD and byte layout. This removes one write operation and ensures invalid key/chunk configuration fails before the caller-owned output changes. Regression checks both input/output cursor and preserved destination bytes; existing frozen-format fixture and round trips retained. No new class or public API. DATA / CORE-01 / TYPE. Exact-head CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

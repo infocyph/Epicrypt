@@ -115,8 +115,7 @@ final readonly class FileProtector
 
         $createdAt = $this->clock->now()->getTimestamp();
         $prefix = $this->encodePrefix($options, $createdAt);
-        StreamIO::writeAll($output, $prefix . "\n", $context);
-        new SecretStream($key, $prefix)->encryptStream($input, $output, $chunkSize, $context);
+        new SecretStream($key, $prefix, $prefix . "\n")->encryptStream($input, $output, $chunkSize, $context);
 
         return new ProtectionMetadata(
             self::DOMAIN,
