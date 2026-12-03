@@ -72,8 +72,11 @@ it('rejects cancelled and completed request lifecycles without owning their term
     expect(fn () => $context->checkpoint())->toThrow(CancelledException::class);
 
     $completed = RequestContext::create($runtime);
+    $completedContext = new RunwireExecutionContext($runtime, $completed);
+    $completedContext->checkpoint();
     $completed->complete();
-    expect(fn () => new RunwireExecutionContext($runtime, $completed))->toThrow(LogicException::class);
+    expect(fn () => new RunwireExecutionContext($runtime, $completed))->toThrow(LogicException::class)
+        ->and(fn () => $completedContext->checkpoint())->toThrow(LogicException::class);
 });
 
 it('forwards one borrowed context through direct and intermediary stream operations without owning resources', function () {
@@ -768,3 +771,21 @@ it('reads bounded protected headers without consuming the next frame', function 
         fclose($stream);
     }
 })->with([false, true]);
+
+it('revalidates borrowed request cancellation after yielding to a host task', function () {
+    $runtime = RuntimeContext::fromCapabilities(
+        new RuntimeCapabilities(RuntimeDriver::NATIVE, supportsRunwireCoroutines: true),
+        'epicrypt-post-yield',
+    );
+    $request = RequestContext::create($runtime);
+
+    (new CoroutineRuntime())->run(function (CoroutineScope $scope) use ($runtime, $request): void {
+        $context = new RunwireExecutionContext($runtime, $request, $scope, checkpointEvery: 1);
+        $task = $scope->spawn(static function () use ($request): void {
+            $request->cancel(CancellationReason::HOST_CANCELLED);
+        });
+        expect(fn () => $context->checkpoint())->toThrow(CancelledException::class);
+        $task->await();
+    });
+    expect($request->completed())->toBeFalse();
+});
