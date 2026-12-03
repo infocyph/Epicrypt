@@ -86,7 +86,15 @@ final class Pkcs12
         $this->assertPassword($password);
 
         try {
+            // The phpseclib parser decrypts bags without verifying the container MAC.
+            $verified = [];
+            if (!openssl_pkcs12_read($pkcs12, $verified, $password)) {
+                throw new ConfigurationException('PKCS#12 integrity verification failed.');
+            }
             $pfx = PFX::load($pkcs12, $password);
+            if (!isset($pfx->pfx['macData'])) {
+                throw new ConfigurationException('PKCS#12 requires password integrity protection.');
+            }
             $pfx->removePassword();
             $certificates = $this->certificates($pfx->getCertificates());
             $privateKey = $this->singlePrivateKey($pfx->getPrivateKeys());

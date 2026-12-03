@@ -28,6 +28,9 @@ Security and correctness
   entries are invalidated, and policy denial never permits stale fallback.
 * PKI distinguishes native verification denial from operational failure;
   certificate input, DER and staging checks are bounded and stricter.
+  PKCS#12 import requires native password integrity verification before
+  extracting entries, rejecting missing MACs, tampered MAC values and
+  parameters, and modified authenticated attributes.
 * JOSE rejects ambiguous JSON, unsupported headers, noncanonical key material,
   invalid claim types and duplicate verification identities. JWK and
   certificate binding have explicit size and member limits.

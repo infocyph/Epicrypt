@@ -112,6 +112,11 @@ Security boundary changes
   failure. Provide exactly one certificate per trust or intermediate
   list entry. Staging writes must be complete; extension configuration
   preserves literal name and email values.
+* PKCS#12 import now requires a valid password-integrity MAC and algorithms
+  supported by the linked native OpenSSL providers. Containers with absent
+  or invalid MACs are rejected. Re-export unsigned containers with integrity
+  protection from a trusted source; empty passwords with valid MACs remain
+  supported.
 
 Stream and file operation changes
 ---------------------------------
