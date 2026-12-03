@@ -173,6 +173,26 @@ final class AuthProtocolPolicy
         return $normalized;
     }
 
+    public static function validHttpsUri(string $uri, bool $allowQuery = true): bool
+    {
+        if (strlen($uri) > self::MAX_ISSUER_BYTES
+            || preg_match('/[\x00-\x20\x7F]/', $uri) !== 0
+            || str_contains($uri, '\\')) {
+            return false;
+        }
+        $parts = parse_url($uri);
+
+        return is_array($parts)
+            && strtolower($parts['scheme'] ?? '') === 'https'
+            && isset($parts['host'])
+            && $parts['host'] !== ''
+            && !isset($parts['user'])
+            && !isset($parts['pass'])
+            && !isset($parts['fragment'])
+            && ($parts['port'] ?? 443) > 0
+            && ($allowQuery || !isset($parts['query']));
+    }
+
     public static function validParameterName(string $name): bool
     {
         return self::validText($name, self::MAX_PARAMETER_NAME_BYTES);

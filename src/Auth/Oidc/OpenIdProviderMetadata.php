@@ -45,7 +45,7 @@ final readonly class OpenIdProviderMetadata
             || $this->oauth->jwksUri === null) {
             throw new ConfigurationException('OpenID discovery requires authorization, token, and JWKS endpoints.');
         }
-        if (!self::validHttpsUri($this->userInfoEndpoint)) {
+        if (!AuthProtocolPolicy::validHttpsUri($this->userInfoEndpoint)) {
             throw new ConfigurationException('OpenID UserInfo endpoint must be an absolute HTTPS URI.');
         }
 
@@ -122,18 +122,5 @@ final readonly class OpenIdProviderMetadata
 
         /** @var non-empty-list<OpenIdSubjectType> $normalized */
         return $normalized;
-    }
-
-    private static function validHttpsUri(string $uri): bool
-    {
-        $parts = parse_url($uri);
-
-        return is_array($parts)
-            && strtolower($parts['scheme'] ?? '') === 'https'
-            && isset($parts['host'])
-            && $parts['host'] !== ''
-            && !isset($parts['user'])
-            && !isset($parts['pass'])
-            && !isset($parts['fragment']);
     }
 }

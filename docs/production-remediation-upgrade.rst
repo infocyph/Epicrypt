@@ -48,6 +48,9 @@ Security boundary changes
 * JWE JSON rejects unsupported external AAD and mixed serialization
   fields. Flattened JWE uses protected headers; unsupported compression
   and critical extensions are rejected in general JWE headers.
+* OAuth and OpenID metadata require bounded, unambiguous HTTPS endpoint URIs.
+  Raw whitespace, control characters, backslashes, and zero ports are rejected;
+  percent-encoded URI components remain supported.
 * OAuth authorization codes cannot outlive their associated authorization.
   Storage delay or retries cannot extend explicitly bounded credential
   expiry. Client and authorization store results must match the requested

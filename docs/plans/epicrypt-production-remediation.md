@@ -782,4 +782,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Documentation 47040164726 failed one warning at docs/crypto.rst:258 (Sphinx job 144026214439): title underline too short. Match heading width without changing Sphinx strictness. Security run 47040165320 was queued at inspection; no inferred result.
 
+| B09i4j | Consolidate OAuth/OIDC metadata URI admission | Submitted; hosted verification pending |
+
+- Reviewed AuthorizationCodeRecord, OAuthAccessTokenInspector/StatusRecord/StatusStoreInterface, OAuthAuthorizationApproval/Interaction, OAuthAuthorizationServerMetadata, OAuthClientKeySet, OAuthEndpointCapabilityCatalog, OAuthTokenResponse, OAuthProtocolError, OAuthIntrospectionResponse, OpenIdProviderMetadata, PersonalAccessTokenRecord/Policy/Abilities and AuthProtocolPolicy.
+- OAuth and OIDC metadata duplicated HTTPS URI validation and permitted raw whitespace/controls, backslashes and port zero. Consolidate in the existing internal AuthProtocolPolicy, apply the existing 2048-byte URI ceiling, reject ambiguous raw input before parse_url, preserve endpoint query support and issuer query denial. Both consumers use the same contract; remove two private copies, no new class. Regression covers OAuth and OIDC rejection and positive endpoint query. SEC / TYPE / CORE-01. Document migration behavior. Exact-head CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -256,3 +256,30 @@ it('rejects ID-token issuance with a non-OIDC signing-key purpose', function () 
         clock: $clock,
     ))->toThrow(ConfigurationException::class);
 });
+
+it('rejects ambiguous OAuth and OpenID metadata endpoint URIs before publication', function () {
+    $capabilities = new OAuthEndpointCapabilityCatalog(
+        endpoints: [OAuthEndpointCapability::AUTHORIZATION, OAuthEndpointCapability::TOKEN, OAuthEndpointCapability::JWKS],
+        grantTypes: [OAuthGrantType::AUTHORIZATION_CODE],
+        clientAuthenticationMethods: [OAuthClientAuthenticationMethod::NONE],
+    );
+    $issuer = 'https://issuer.example.test';
+    $keys = oidcProviderSigningKeys();
+    $metadata = new OAuthAuthorizationServerMetadata($issuer, $capabilities, $issuer . '/authorize', $issuer . '/token?version=1', jwksUri: $issuer . '/jwks');
+    expect($metadata->toArray()['token_endpoint'])->toBe($issuer . '/token?version=1');
+
+    foreach ([
+        $issuer . "/bad\npath",
+        $issuer . '/bad path',
+        $issuer . '/bad\\path',
+        $issuer . ':0/path',
+        $issuer . '/' . str_repeat('a', 2_048),
+    ] as $uri) {
+        expect(fn () => new OAuthAuthorizationServerMetadata($issuer, $capabilities, $issuer . '/authorize', $uri, jwksUri: $issuer . '/jwks'))
+            ->toThrow(ConfigurationException::class)
+            ->and(fn () => new OpenIdProviderMetadata($metadata, $keys, $uri))
+            ->toThrow(ConfigurationException::class);
+    }
+    expect(fn () => new OAuthAuthorizationServerMetadata($issuer . '?v=1', $capabilities, $issuer . '/authorize', $issuer . '/token', jwksUri: $issuer . '/jwks'))
+        ->toThrow(ConfigurationException::class);
+});

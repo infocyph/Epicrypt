@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Auth\OAuth;
 
+use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 
@@ -128,7 +129,7 @@ final readonly class OAuthAuthorizationServerMetadata
     /** @throws ConfigurationException */
     private static function assertIssuer(string $issuer): void
     {
-        if (!self::validHttpsUri($issuer, allowQuery: false)) {
+        if (!AuthProtocolPolicy::validHttpsUri($issuer, allowQuery: false)) {
             throw new ConfigurationException('OAuth authorization-server issuer must be an absolute HTTPS URI without query or fragment.');
         }
     }
@@ -156,25 +157,11 @@ final readonly class OAuthAuthorizationServerMetadata
         return $normalized;
     }
 
-    private static function validHttpsUri(string $uri, bool $allowQuery = true): bool
-    {
-        $parts = parse_url($uri);
-
-        return is_array($parts)
-            && strtolower($parts['scheme'] ?? '') === 'https'
-            && isset($parts['host'])
-            && $parts['host'] !== ''
-            && !isset($parts['user'])
-            && !isset($parts['pass'])
-            && !isset($parts['fragment'])
-            && ($allowQuery || !isset($parts['query']));
-    }
-
     /** @throws ConfigurationException */
     private function assertEndpoint(OAuthEndpointCapability $capability, ?string $uri, string $label): void
     {
         if ($this->capabilities->supportsEndpoint($capability)) {
-            if ($uri === null || !self::validHttpsUri($uri)) {
+            if ($uri === null || !AuthProtocolPolicy::validHttpsUri($uri)) {
                 throw new ConfigurationException(sprintf('OAuth %s must be an absolute HTTPS URI.', $label));
             }
 
