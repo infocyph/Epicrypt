@@ -196,7 +196,7 @@ it('rejects a directory publication target before invoking the writer', function
     try {
         expect(fn () => StreamIO::withAtomicLocalOutput(
             $directory,
-            static function ($stream): never {
+            static function (): never {
                 throw new RuntimeException('Writer must not be called for a directory target.');
             },
         ))->toThrow(FileAccessException::class)

@@ -18,8 +18,8 @@ final class Base64Url
         // Unpadded Base64URL must have zero unused bits in its final sextet.
         $canonical = match (strlen($data) % 4) {
             0 => true,
-            2 => str_contains('AQgw', $data[-1]),
-            3 => str_contains('AEIMQUYcgkosw048', $data[-1]),
+            2 => strspn($data[-1], 'AQgw') === 1,
+            3 => strspn($data[-1], 'AEIMQUYcgkosw048') === 1,
             default => false,
         };
         if (!$canonical) {
