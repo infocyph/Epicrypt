@@ -1,7 +1,7 @@
-Epicrypt 3 PKI hardening
-========================
+PKI hardening
+=============
 
-Epicrypt 3 deliberately uses two certificate backends for different jobs rather
+Epicrypt deliberately uses two certificate backends for different jobs rather
 than hiding either behind a lowest-common-denominator abstraction.
 
 * phpseclib 4 is the portable parser/model boundary for X.509, CSR and PFX
@@ -12,7 +12,7 @@ than hiding either behind a lowest-common-denominator abstraction.
 * Public Epicrypt APIs return strings, arrays, enums and Epicrypt exceptions;
   phpseclib/OpenSSL implementation objects are not part of the public contract.
 
-This split keeps ``ext-openssl`` mandatory in Epicrypt 3. Removing the extension
+This split keeps ``ext-openssl`` mandatory. Removing the extension
 would currently remove certificate issuance, native key generation, the
 explicit purpose-aware chain verifier and the PKCS#12 export backend, so making
 it optional would be false modularity rather than a useful capability split.
@@ -137,7 +137,7 @@ phpseclib 4 has first-class CMS support, but Epicrypt currently has no concrete
 consumer requiring a CMS sign/verify/encrypt/decrypt surface. Shipping one in
 3.0 would materially expand parser, interoperability and misuse surface without
 helping Foundation's current integration goal. CMS is therefore intentionally
-not exposed in Epicrypt 3.0. It can be reconsidered when a concrete consumer can
+not exposed by this provider. It can be reconsidered when a concrete consumer can
 supply independent fixtures and a bounded profile.
 
 Performance and backend choice

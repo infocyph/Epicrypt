@@ -16,7 +16,7 @@ Complete-path examples
 
 - :doc:`certificate`: create a CA, issue a service certificate, and validate it
   before deployment.
-- :doc:`pki-hardening`: understand the Epicrypt 3 X.509, CSR, chain, PFX, CRL
+- :doc:`pki-hardening`: understand the X.509, CSR, chain, PFX, CRL
   and CMS ownership/security decisions.
 - :doc:`crypto`: sign, encrypt, decrypt, and authenticate a service message.
 - :doc:`data-protection`: protect a database value and renew it through key
@@ -36,7 +36,7 @@ Complete-path examples
   authorize exact abilities, track usage, list metadata, and revoke one or all
   subject tokens.
 - :doc:`authentication-standards`: review the exact OAuth 2.1, OIDC Core and
-  Discovery standards profile, supported behavior and explicit 3.0 exclusions.
+  Discovery standards profile, supported behavior and explicit exclusions.
 - :doc:`runwire-integration`: borrow host-owned Runwire 4 request/scopes for optional stream cancellation.
 - :doc:`remote-jose-security`: deploy Remote JWKS/OpenID discovery with explicit
   DNS, redirect, timeout, cache, and SSRF boundaries.

@@ -111,6 +111,35 @@ No persisted encryption or token format migration is required for the
 supported valid formats. Previously accepted malformed or ambiguous inputs
 may now fail closed. Reissue such credentials using the documented profiles.
 
+Additional compatibility notes
+------------------------------
+
+* Fixed-width SHA digest verification rejects an explicit output length with
+  ``HashingException`` even when the supplied digest is malformed.
+* Encoded fixed-width KDF root keys and password salts are length-checked
+  before canonical decoding. Existing valid derivation outputs are unchanged.
+* Ristretto255 multiplication and scalar inversion map native rejection to
+  ``InvalidKeyException``; secret scalars are redacted in exception traces.
+
+Candidate release notes and verification
+----------------------------------------
+
+The remediation preserves valid encrypted and signed wire formats while
+strengthening admission, resource bounds and authoritative state checks.
+The new public remote JOSE transport and resolver contracts require explicit
+integration migration, as described above. The default cryptographic algorithms
+and existing public persistence ownership are unchanged.
+
+The source candidate at ``340d4b7`` passed the active quality matrix in
+`Security & Standards <https://github.com/infocyph/Epicrypt/actions/runs/47039038725>`_
+and `Documentation <https://github.com/infocyph/Epicrypt/actions/runs/47039038434>`_.
+The 41 successful jobs included all three PHP analysis and ordinary benchmark
+versions, six dependency-profile QA configurations, independent interoperability,
+mutation tests, production-only installations and exact archive acceptance.
+Four conditional skips included the temporarily deferred Windows publication
+and matched-host performance gates; neither is a passed release check.
+This historical candidate evidence does not certify later revisions.
+
 Deployment verification
 -----------------------
 

@@ -1,8 +1,8 @@
 Authentication standards profile
 ================================
 
-This page records the standards profile implemented by Epicrypt 3.0. It is a
-release contract, not a claim that Epicrypt is an HTTP server or a complete
+This page records the standards profile introduced in Epicrypt 3.0 and
+retained by the production-remediation candidate. It is a release contract, not a claim that Epicrypt is an HTTP server or a complete
 identity product. Epicrypt owns protocol/security mechanics and typed results;
 the host application owns transport, login/consent UI, persistence adapters,
 rate limiting, audit and application authorization policy.
@@ -26,8 +26,9 @@ The release review on 2026-09-10 uses these normative baselines:
 - OpenID Connect Core 1.0 incorporating Errata Set 2.
 - OpenID Connect Discovery 1.0 incorporating Errata Set 2.
 
-A newer OAuth 2.1 draft or RFC published before the 3.0 tag requires a delta
-review before release.
+These are the historical normative baselines, not an assertion that the
+cited OAuth draft is the latest. A newer draft or RFC requires a separate
+standards delta review before claiming conformance to it.
 
 OAuth 2.1 profile
 -----------------
@@ -37,7 +38,7 @@ OAuth 2.1 profile
    :widths: 28 16 56
 
    * - Requirement / feature
-     - 3.0 status
+     - Profile status
      - Epicrypt behavior
    * - Authorization Code grant
      - Supported
@@ -98,7 +99,7 @@ OAuth 2.1 profile
 OpenID Connect Core profile
 ---------------------------
 
-Epicrypt 3.0 supports the OpenID Connect Authorization Code profile. ``openid``
+Epicrypt supports the OpenID Connect Authorization Code profile. ``openid``
 is the exact activation scope; without it, the request remains ordinary OAuth.
 
 .. list-table::
@@ -106,7 +107,7 @@ is the exact activation scope; without it, the request remains ordinary OAuth.
    :widths: 30 16 54
 
    * - Core requirement / feature
-     - 3.0 status
+     - Profile status
      - Epicrypt behavior
    * - Authorization Code flow
      - Supported
@@ -160,9 +161,9 @@ is the exact activation scope; without it, the request remains ordinary OAuth.
      - ``OpenIdSubjectType`` exposes both; the host provider owns the actual
        stable/pairwise identifier derivation policy.
    * - ID-token encryption
-     - Excluded from required 3.0 provider scope
+     - Excluded from provider scope
      - General JWE remains available, but the OIDC provider API does not claim
-       encrypted-ID-token interoperability in 3.0.
+       encrypted-ID-token interoperability.
    * - Implicit / Hybrid OIDC flows
      - Excluded
      - No provider API advertises or issues those response types.
@@ -171,10 +172,10 @@ is the exact activation scope; without it, the request remains ordinary OAuth.
      - Client administration is host/application policy.
    * - Session management / front-channel / back-channel logout
      - Excluded
-     - Session ownership and logout transport are outside the 3.0 provider core.
+     - Session ownership and logout transport are outside the provider core.
    * - Request Objects, PAR, JAR and JARM
      - Excluded
-     - These profiles are not advertised by Epicrypt 3.0.
+     - These profiles are not advertised by Epicrypt.
 
 OpenID Connect Discovery profile
 --------------------------------
@@ -188,7 +189,7 @@ OIDC signing keys.
    :widths: 34 16 50
 
    * - Discovery metadata
-     - 3.0 status
+     - Profile status
      - Behavior
    * - ``issuer``
      - Required
@@ -236,8 +237,8 @@ rate limiting, audit/telemetry and durable transaction/locking implementations.
 Release evidence
 ----------------
 
-Epicrypt 3.0 is release-ready only when the exact release commit passes the
-ordinary PHP 8.4/8.5 QA/analyzer matrix, dependency/security audit, independent
+A candidate is release-ready only when the exact release commit passes the
+ordinary PHP 8.4/8.5/8.6 QA/analyzer matrix, dependency/security audit, independent
 JOSE interoperability, positive AEGIS runtime gate, all security-critical
 mutation shards (including OAuth/OIDC/PAT), parser/negative vectors,
 performance/persistent-runtime evidence and the final public-API freeze. No

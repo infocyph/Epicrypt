@@ -1,7 +1,7 @@
 Personal and API access tokens
 ==============================
 
-Epicrypt 3.0 provides a stateful personal/API-token profile for credentials that
+Epicrypt provides a stateful personal/API-token profile for credentials that
 users, service accounts, or automation can create and later revoke. The raw
 credential is a purpose-isolated ``pat+jwt`` value, while authoritative token
 metadata and revocation state live in the host application's durable

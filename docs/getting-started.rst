@@ -1,7 +1,10 @@
 Getting started
 ===============
 
-Epicrypt 3.2 requires PHP 8.4 or later with Filter, Hash, JSON, OpenSSL, and Sodium. The optional approved-peer remote JOSE transport also requires cURL with libcurl 7.85 or later.
+Epicrypt requires PHP within the Composer ``^8.4`` constraint with Filter,
+Hash, JSON, OpenSSL, and Sodium. CI exercises PHP 8.4, 8.5 and 8.6. The optional
+approved-peer remote JOSE transport also requires cURL with libcurl 7.85 or later.
+For changes to existing integrations, read :doc:`production-remediation-upgrade`.
 Install it with Composer and generate cryptographic key material with Epicrypt's
 CSPRNG-backed generators; never derive production keys from memorable secrets.
 

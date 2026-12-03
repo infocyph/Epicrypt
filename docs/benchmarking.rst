@@ -74,7 +74,7 @@ Representative host RPM acceptance
 ----------------------------------
 
 The CI PHPBench jobs are *component evidence*, not production-equivalent
-throughput certification. For 3.2, use a matched PHP-FPM (or an explicitly
+throughput certification. Use a matched PHP-FPM (or an explicitly
 supported persistent-host) deployment of baseline and candidate on the same
 class of hardware with the same concurrency, routes, service topology,
 Composer dependency versions, PHP version, OPcache configuration and warm-up.
@@ -160,10 +160,14 @@ and does not certify disk or external storage throughput.
 
 Each response validates a 64 KiB-class atomic file-protection round trip,
 integrity, JWT verification, and a JWKS cache miss and hit through an in-memory
-PSR-18 fixture. Borrowed calls also verify cancellation and request ownership.
+HTTP fixture. The harness uses an approved-peer adapter on the candidate and
+the legacy PSR-18 path on historical references that lack the contract. This
+fixture is not a real-network peer-admission test; independent HTTPS CI
+covers that boundary. Borrowed calls also verify cancellation and request ownership.
 This measures Epicrypt's remote boundary overhead, not external network latency.
-Both unbound and borrowed calls compare against the preceding published
-release, tag 3.2, for the Epicrypt 3.3 candidate. ``HOST_BASELINE_REF`` selects
+Both unbound and borrowed calls currently default to historical tag 3.2.
+Select and record the intended release baseline before final candidate
+certification; a historical default alone is not a release-version decision. ``HOST_BASELINE_REF`` selects
 the unbound reference; ``HOST_BORROWED_BASELINE_REF`` defaults to that same
 reference. Values are locally available Git revision strings (tags, branches
 or commit IDs); unset or empty values use those defaults. Both are validated

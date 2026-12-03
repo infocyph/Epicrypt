@@ -34,7 +34,7 @@ composer require infocyph/epicrypt
 
 ## Requirements
 
-- PHP `>=8.4`
+- PHP `^8.4` (CI: 8.4, 8.5 and 8.6)
 - `ext-sodium`, `ext-openssl`, `ext-json`, `ext-hash`, `ext-filter`
 - Development and documentation snippet checks also require `ext-tokenizer`.
 
@@ -52,7 +52,7 @@ clients are no longer accepted for remote JOSE. See the
 
 See the [3.3.0 release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.3.0.html)
 for historical Runwire 3 support, dependency minimums and resolver cancellation hardening.
-For the current candidate's compatibility changes, see the
+For the unreleased production-remediation candidate (proposed 4.0.0), see the
 [production remediation upgrade guide](https://docs.infocyph.com/projects/Epicrypt/production-remediation-upgrade.html).
 
 ## Usage Examples

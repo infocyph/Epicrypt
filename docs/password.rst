@@ -2,7 +2,7 @@ Password security
 =================
 
 ``PasswordHasher`` writes Argon2id by default and treats it as the modern
-password-hashing profile for Epicrypt 3. Argon2i is verification-only legacy
+password-hashing profile. Argon2i is verification-only legacy
 material: an existing Argon2i hash can still be verified by PHP and
 ``verifyAndRehash()`` migrates it to the configured Argon2id policy after a
 successful login. Bcrypt remains an explicit compatibility write profile and
