@@ -16,7 +16,7 @@ final class JwkPublicKeyCodec
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public static function importEc(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    public static function importEc(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $x = $jwk['x'] ?? null;
         $y = $jwk['y'] ?? null;
@@ -65,7 +65,7 @@ final class JwkPublicKeyCodec
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public static function importRsa(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    public static function importRsa(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $n = $jwk['n'] ?? null;
         $e = $jwk['e'] ?? null;

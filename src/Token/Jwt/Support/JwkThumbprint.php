@@ -16,7 +16,7 @@ final class JwkThumbprint
      * @throws KeyResolutionException
      * @throws \JsonException
      */
-    public function calculate(array $jwk): string
+    public function calculate(#[\SensitiveParameter] array $jwk): string
     {
         $members = match ($jwk['kty'] ?? null) {
             'EC' => $this->requiredMembers($jwk, ['crv', 'kty', 'x', 'y']),
@@ -34,7 +34,7 @@ final class JwkThumbprint
      * @throws KeyResolutionException
      * @throws \JsonException
      */
-    public function uri(array $jwk): string
+    public function uri(#[\SensitiveParameter] array $jwk): string
     {
         return 'urn:ietf:params:oauth:jwk-thumbprint:sha-256:' . $this->calculate($jwk);
     }
@@ -45,7 +45,7 @@ final class JwkThumbprint
      * @return array<string, string>
      * @throws KeyResolutionException
      */
-    private function requiredMembers(array $jwk, array $names): array
+    private function requiredMembers(#[\SensitiveParameter] array $jwk, array $names): array
     {
         $members = [];
         foreach ($names as $name) {

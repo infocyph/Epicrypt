@@ -25,7 +25,7 @@ final class Jwks
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    public function bindCertificateChain(array $jwk, array $certificateChainPem): array
+    public function bindCertificateChain(#[\SensitiveParameter] array $jwk, array $certificateChainPem): array
     {
         $jwk = new JwkCertificateBinding()->bind($jwk, $certificateChainPem);
         $this->validateCertificateBinding($jwk);
@@ -216,7 +216,7 @@ final class Jwks
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public function importPublicKeyFromJwk(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    public function importPublicKeyFromJwk(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $this->validateMetadata($jwk, $algorithm);
         $kty = $jwk['kty'] ?? null;
@@ -263,7 +263,7 @@ final class Jwks
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    public function resolveByKid(array $jwks, string $kid): array
+    public function resolveByKid(#[\SensitiveParameter] array $jwks, string $kid): array
     {
         $keys = $jwks['keys'] ?? null;
         if (!is_array($keys)) {
@@ -297,6 +297,7 @@ final class Jwks
      * @throws KeyResolutionException
      */
     public function resolvePublicKeyByKid(
+        #[\SensitiveParameter]
         array $jwks,
         string $kid,
         AsymmetricJwtAlgorithm $algorithm,
@@ -309,7 +310,7 @@ final class Jwks
      * @throws KeyResolutionException
      * @throws \JsonException
      */
-    public function thumbprint(array $jwk): string
+    public function thumbprint(#[\SensitiveParameter] array $jwk): string
     {
         return new JwkThumbprint()->calculate($jwk);
     }
@@ -319,7 +320,7 @@ final class Jwks
      * @throws KeyResolutionException
      * @throws \JsonException
      */
-    public function thumbprintUri(array $jwk): string
+    public function thumbprintUri(#[\SensitiveParameter] array $jwk): string
     {
         return new JwkThumbprint()->uri($jwk);
     }
@@ -328,7 +329,7 @@ final class Jwks
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public function validateCertificateBinding(array $jwk): void
+    public function validateCertificateBinding(#[\SensitiveParameter] array $jwk): void
     {
         $algorithm = $jwk['alg'] ?? null;
         if (!is_string($algorithm) || ($resolved = AsymmetricJwtAlgorithm::tryFrom($algorithm)) === null || $resolved->isEdDsa()) {
@@ -448,7 +449,7 @@ final class Jwks
      * @param array<mixed, mixed> $input
      * @return array<string, mixed>
      */
-    private function stringKeyArray(array $input): array
+    private function stringKeyArray(#[\SensitiveParameter] array $input): array
     {
         $normalized = [];
         foreach ($input as $key => $value) {
@@ -464,7 +465,7 @@ final class Jwks
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function validateMetadata(array $jwk, AsymmetricJwtAlgorithm $algorithm): void
+    private function validateMetadata(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): void
     {
         if (($jwk['alg'] ?? null) !== $algorithm->value) {
             throw new KeyResolutionException('JWK alg must exactly match the intended JWT algorithm.');

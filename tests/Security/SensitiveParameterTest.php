@@ -88,7 +88,8 @@ it('redacts secret-bearing parameters throughout production call chains', functi
             foreach ($method->getParameters() as $parameter) {
                 $identifier = sprintf('%s::%s::%s', $class, $method->getName(), '$'.$parameter->getName());
                 $isSecretBearing = preg_match($sensitiveName, $parameter->getName()) === 1
-                    || $parameter->getName() === 'key';
+                    || $parameter->getName() === 'key'
+                    || ((string) $parameter->getType() === 'array' && in_array($parameter->getName(), ['jwk', 'jwks', 'publicJwk'], true));
                 if (!$isSecretBearing || isset($nonSecretParameters[$identifier])) {
                     continue;
                 }
@@ -101,4 +102,14 @@ it('redacts secret-bearing parameters throughout production call chains', functi
     }
 
     expect($missing)->toBe([]);
+});
+
+it('redacts encoded key data at shared conversion boundaries', function () {
+    foreach ([
+        ['Infocyph\\Epicrypt\\Internal\\Base64Url', 'decode', 'data'],
+        ['Infocyph\\Epicrypt\\Internal\\Base64Url', 'encode', 'data'],
+        ['Infocyph\\Epicrypt\\Certificate\\Support\\Pem', 'decodeIfEncoded', 'value'],
+    ] as [$class, $method, $parameter]) {
+        expect(new ReflectionParameter([$class, $method], $parameter)->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
+    }
 });

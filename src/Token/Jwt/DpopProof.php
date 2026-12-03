@@ -35,6 +35,7 @@ final readonly class DpopProof
         string $uri,
         #[\SensitiveParameter]
         string $privateKey,
+        #[\SensitiveParameter]
         array $publicJwk,
         AsymmetricJwtAlgorithm $algorithm,
         #[\SensitiveParameter]
@@ -73,7 +74,7 @@ final readonly class DpopProof
      * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      * @throws \JsonException
      */
-    public function validateAccessTokenBinding(array $accessTokenClaims, array $publicJwk): void
+    public function validateAccessTokenBinding(array $accessTokenClaims, #[\SensitiveParameter] array $publicJwk): void
     {
         $cnf = $accessTokenClaims['cnf'] ?? null;
         if (!is_array($cnf) || !is_string($cnf['jkt'] ?? null)
@@ -179,7 +180,7 @@ final readonly class DpopProof
      * @param array<string, mixed> $jwk
      * @throws ConfigurationException
      */
-    private function assertConfiguredPublicJwk(array $jwk): void
+    private function assertConfiguredPublicJwk(#[\SensitiveParameter] array $jwk): void
     {
         try {
             $this->assertPublicJwk($jwk);
@@ -200,7 +201,7 @@ final readonly class DpopProof
      * @param array<string, mixed> $jwk
      * @throws InvalidTokenException
      */
-    private function assertPublicJwk(array $jwk): void
+    private function assertPublicJwk(#[\SensitiveParameter] array $jwk): void
     {
         foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'] as $privateMember) {
             if (array_key_exists($privateMember, $jwk)) {
@@ -298,7 +299,7 @@ final readonly class DpopProof
      * @param array<mixed, mixed> $input
      * @return array<string, mixed>
      */
-    private function stringKeyArray(array $input): array
+    private function stringKeyArray(#[\SensitiveParameter] array $input): array
     {
         $result = [];
         foreach ($input as $name => $value) {

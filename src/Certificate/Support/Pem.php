@@ -14,7 +14,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 final class Pem
 {
     /** @throws ConfigurationException */
-    public static function decodeIfEncoded(string $value, bool $isBase64Url): string
+    public static function decodeIfEncoded(#[\SensitiveParameter] string $value, bool $isBase64Url): string
     {
         return $isBase64Url ? Base64Url::decode($value) : $value;
     }

@@ -22,7 +22,7 @@ final readonly class OAuthClientKeySet
      * @param array{keys?: mixed} $jwks
      * @throws ConfigurationException
      */
-    public function __construct(array $jwks)
+    public function __construct(#[\SensitiveParameter] array $jwks)
     {
         $keys = $jwks['keys'] ?? null;
         if (!is_array($keys)
@@ -106,7 +106,7 @@ final readonly class OAuthClientKeySet
      * @param array<string, mixed> $jwk
      * @throws ConfigurationException
      */
-    private static function assertPublicSigningKey(array $jwk): void
+    private static function assertPublicSigningKey(#[\SensitiveParameter] array $jwk): void
     {
         foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'] as $privateMember) {
             if (array_key_exists($privateMember, $jwk)) {
@@ -122,7 +122,7 @@ final readonly class OAuthClientKeySet
     }
 
     /** @param array<string, mixed> $jwk */
-    private static function importPublicKey(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    private static function importPublicKey(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $jwks = new Jwks();
 
@@ -136,7 +136,7 @@ final readonly class OAuthClientKeySet
      * @return array<string, mixed>
      * @throws ConfigurationException
      */
-    private static function stringKeyArray(array $input): array
+    private static function stringKeyArray(#[\SensitiveParameter] array $input): array
     {
         $result = [];
         foreach ($input as $name => $value) {

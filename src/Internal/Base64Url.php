@@ -9,7 +9,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 final class Base64Url
 {
     /** @throws ConfigurationException */
-    public static function decode(string $data): string
+    public static function decode(#[\SensitiveParameter] string $data): string
     {
         if ($data === '' || preg_match('/\A[A-Za-z0-9_-]+\z/D', $data) !== 1) {
             throw new ConfigurationException('Invalid base64url data.');
@@ -29,7 +29,7 @@ final class Base64Url
         return $decoded;
     }
 
-    public static function encode(string $data): string
+    public static function encode(#[\SensitiveParameter] string $data): string
     {
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }

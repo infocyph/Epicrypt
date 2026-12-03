@@ -195,7 +195,7 @@ final readonly class RemoteJwks
     }
 
     /** @return list<array<string, mixed>>|null */
-    private function normalizeKeys(mixed $keys): ?array
+    private function normalizeKeys(#[\SensitiveParameter] mixed $keys): ?array
     {
         if (!is_array($keys) || !array_is_list($keys) || count($keys) > $this->configuration->maximumKeys) {
             return null;
@@ -232,7 +232,7 @@ final readonly class RemoteJwks
      * @throws KeyResolutionException
      * @throws CancelledException
      */
-    private function storeFetched(array $jwks, array $cachePolicy, int $now, ?RunwireExecutionContext $context): array
+    private function storeFetched(#[\SensitiveParameter] array $jwks, array $cachePolicy, int $now, ?RunwireExecutionContext $context): array
     {
         try {
             if ($cachePolicy['noStore']) {

@@ -17,7 +17,7 @@ final class JwkCertificateBinding
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    public function bind(array $jwk, array $certificateChainPem): array
+    public function bind(#[\SensitiveParameter] array $jwk, array $certificateChainPem): array
     {
         if ($certificateChainPem === []) {
             throw new KeyResolutionException('A certificate chain must not be empty.');
@@ -41,7 +41,7 @@ final class JwkCertificateBinding
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    public function validate(array $jwk, string $jwkPublicKey): void
+    public function validate(#[\SensitiveParameter] array $jwk, string $jwkPublicKey): void
     {
         $leaf = $this->leafCertificate($jwk);
         $this->validateThumbprint($jwk, 'x5t', 'sha1', $leaf);
@@ -95,7 +95,7 @@ final class JwkCertificateBinding
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function leafCertificate(array $jwk): OpenSSLCertificate
+    private function leafCertificate(#[\SensitiveParameter] array $jwk): OpenSSLCertificate
     {
         $chain = $jwk['x5c'] ?? null;
         if (!is_array($chain) || $chain === [] || !array_is_list($chain) || !is_string($chain[0])) {
@@ -139,7 +139,7 @@ final class JwkCertificateBinding
      * @param array<string, mixed> $jwk
      * @throws KeyResolutionException
      */
-    private function validateThumbprint(array $jwk, string $name, string $hash, OpenSSLCertificate $leaf): void
+    private function validateThumbprint(#[\SensitiveParameter] array $jwk, string $name, string $hash, OpenSSLCertificate $leaf): void
     {
         if (!array_key_exists($name, $jwk)) {
             return;
