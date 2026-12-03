@@ -463,10 +463,10 @@ it('rejects cancellation during a terminal stream read', function (IntegrityAlgo
 
     try {
         $operation = $verify
-            ? fn () => $hasher->verifyStream($stream, $digest, context: $context)
-            : fn () => $hasher->hashStream($stream, context: $context);
+            ? fn (): bool => $hasher->verifyStream($stream, $digest, context: $context)
+            : fn (): string => $hasher->hashStream($stream, context: $context);
         if ($line !== null) {
-            $operation = fn () => StreamIO::readLine($stream, 256, $context);
+            $operation = fn (): string => StreamIO::readLine($stream, 256, $context);
         }
         expect($operation)->toThrow(CancelledException::class);
         expect(get_resource_type($stream))->toBe('stream');
