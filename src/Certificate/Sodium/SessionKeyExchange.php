@@ -17,6 +17,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         string $serverPublicKey,
     ): DirectionalSessionKeys {
         $this->validateKxInputs($clientKeyPair, $serverPublicKey);
+
         try {
             [$receive, $transmit] = sodium_crypto_kx_client_session_keys($clientKeyPair, $serverPublicKey);
         } catch (\SodiumException $exception) {
@@ -58,6 +59,7 @@ final class SessionKeyExchange implements KeyExchangeInterface
         string $clientPublicKey,
     ): DirectionalSessionKeys {
         $this->validateKxInputs($serverKeyPair, $clientPublicKey);
+
         try {
             [$receive, $transmit] = sodium_crypto_kx_server_session_keys($serverKeyPair, $clientPublicKey);
         } catch (\SodiumException $exception) {

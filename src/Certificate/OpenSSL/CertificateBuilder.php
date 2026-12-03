@@ -43,7 +43,8 @@ final readonly class CertificateBuilder
         $signConfig['x509_extensions'] = 'v3_req';
 
         try {
-            $csr = openssl_csr_new($distinguishedName, $privateResource, $csrConfig);
+            $csrKey = $privateResource;
+            $csr = openssl_csr_new($distinguishedName, $csrKey, $csrConfig);
             if (!$csr instanceof \OpenSSLCertificateSigningRequest) {
                 throw new ConfigurationException('CSR generation failed for certificate signing.');
             }
