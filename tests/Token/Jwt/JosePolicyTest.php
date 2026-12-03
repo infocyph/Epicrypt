@@ -99,3 +99,26 @@ it('bounds structural JSON before decoding and preserves escaped string content'
         ->and(JwtToken::decodeJsonObject($valid, 'valid independent objects', maximumMembers: 5))
         ->toBe(['a' => [['x' => '[{},]'], ['x' => 2]]]);
 });
+
+it('preserves structural JSON admission while skipping ordinary byte runs', function () {
+    $payload = [
+        'long' => str_repeat('abc', 2048),
+        'escaped' => "quote \" slash \\ newline \n brackets {[}],",
+        'nested' => [['x' => 'one'], ['x' => 'two']],
+        'number' => -123.5,
+    ];
+    $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+    expect(JwtToken::decodeJsonObject($json, 'span fixture'))->toBe($payload);
+
+    foreach ([
+        '{"a":1,"\u0061":2}',
+        '{"a":[{"b":1,"b":2}]}',
+        '{"a":[{"1":1,"\u0031":2}]}',
+        '{"a":"unterminated',
+        '{"a":"trailing escape\\',
+        '{"a":"invalid \q"}',
+        '{"a":1}unexpected',
+    ] as $invalid) {
+        expect(fn () => JwtToken::decodeJsonObject($invalid, 'invalid span fixture'))->toThrow(InvalidTokenException::class);
+    }
+});

@@ -165,6 +165,11 @@ the legacy PSR-18 path on historical references that lack the contract. This
 fixture is not a real-network peer-admission test; independent HTTPS CI
 covers that boundary. Borrowed calls also verify cancellation and request ownership.
 This measures Epicrypt's remote boundary overhead, not external network latency.
+Borrowed concurrency-1 jobs also retain short, separate 10-second diagnostics
+for the stream, JOSE and cancellation scenarios on both source variants.
+These validate response accounting and retain raw logs and successful RPM,
+but are not qualification measurements. The full mixed warmup and three
+60-second paired trials, resource, soak and replacement gates still apply.
 Both unbound and borrowed calls default to the preceding published tag 3.3
 (commit ``65cf0e619d22ece5a2e52cfaa3988120cf170ff6``). The shared Runwire
 4.0.1-compatible dependency set isolates Epicrypt source changes rather than

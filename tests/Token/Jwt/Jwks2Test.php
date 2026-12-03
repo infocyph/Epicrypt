@@ -281,7 +281,7 @@ it('bounds encoded EC public coordinates for every supported JOSE curve', functi
         $jwk = $jwks->exportPublicKeyToJwk($pair['public'], 'ec', $algorithm);
         expect($jwk['x'])->toHaveLength($width)
             ->and($jwk['y'])->toHaveLength($width)
-            ->and($jwks->importPublicKeyFromJwk($jwk, $algorithm))->toContain('BEGIN PUBLIC KEY')
+            ->and($jwks->importPublicKeyFromJwk($jwk, $algorithm))->toBe($pair['public'])
             ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['x' => $oversized]), $algorithm))->toThrow(KeyResolutionException::class)
             ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['y' => $oversized]), $algorithm))->toThrow(KeyResolutionException::class)
             ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['x' => str_repeat('A', $width - 1)]), $algorithm))->toThrow(KeyResolutionException::class);
@@ -295,7 +295,7 @@ it('bounds RSA and private JWK parameters before key loading', function () {
     $private = $jwks->exportPrivateKeyToJwk($pair['private'], 'rsa', AsymmetricJwtAlgorithm::RS256);
     $oversized = str_repeat('A', 1367);
 
-    expect($jwks->importPublicKeyFromJwk($public, AsymmetricJwtAlgorithm::RS256))->toContain('BEGIN PUBLIC KEY')
+    expect($jwks->importPublicKeyFromJwk($public, AsymmetricJwtAlgorithm::RS256))->toBe($pair['public'])
         ->and($jwks->importPrivateKeyFromJwk($private, AsymmetricJwtAlgorithm::RS256))->toContain('PRIVATE KEY');
     foreach (['n', 'e'] as $name) {
         expect(fn () => $jwks->importPublicKeyFromJwk(array_replace($public, [$name => $oversized]), AsymmetricJwtAlgorithm::RS256))->toThrow(KeyResolutionException::class);

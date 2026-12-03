@@ -26,9 +26,9 @@ final class JwkPublicKeyCodec
         }
 
         $expected = match ($algorithm) {
-            AsymmetricJwtAlgorithm::ES256 => ['P-256', 32],
-            AsymmetricJwtAlgorithm::ES384 => ['P-384', 48],
-            AsymmetricJwtAlgorithm::ES512 => ['P-521', 66],
+            AsymmetricJwtAlgorithm::ES256 => ['P-256', 32, "\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07"],
+            AsymmetricJwtAlgorithm::ES384 => ['P-384', 48, "\x06\x05\x2b\x81\x04\x00\x22"],
+            AsymmetricJwtAlgorithm::ES512 => ['P-521', 66, "\x06\x05\x2b\x81\x04\x00\x23"],
             default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
         };
         $encodedWidth = intdiv(($expected[1] * 4) + 2, 3);
@@ -48,10 +48,9 @@ final class JwkPublicKeyCodec
         }
 
         $point = "\x04" . $xBin . $yBin;
-        $curveOid = self::curveOid($algorithm);
-
+        // DER id-ecPublicKey (1.2.840.10045.2.1) and the named curve OID.
         $algorithmIdentifier = self::derSequence(
-            self::derOid('1.2.840.10045.2.1') . $curveOid,
+            "\x06\x07\x2a\x86\x48\xce\x3d\x02\x01" . $expected[2],
         );
 
         $spki = self::derSequence(
@@ -99,7 +98,7 @@ final class JwkPublicKeyCodec
         );
 
         $algorithmIdentifier = self::derSequence(
-            self::derOid('1.2.840.113549.1.1.1') . "\x05\x00",
+            "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00",
         );
 
         $spki = self::derSequence(
@@ -127,17 +126,6 @@ final class JwkPublicKeyCodec
         }
 
         return chr($value);
-    }
-
-    /** @throws KeyResolutionException */
-    private static function curveOid(AsymmetricJwtAlgorithm $algorithm): string
-    {
-        return match ($algorithm) {
-            AsymmetricJwtAlgorithm::ES256 => self::derOid('1.2.840.10045.3.1.7'),
-            AsymmetricJwtAlgorithm::ES384 => self::derOid('1.3.132.0.34'),
-            AsymmetricJwtAlgorithm::ES512 => self::derOid('1.3.132.0.35'),
-            default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
-        };
     }
 
     /** @throws KeyResolutionException */
@@ -175,38 +163,6 @@ final class JwkPublicKeyCodec
         }
 
         return self::byte(0x80 | strlen($result)) . $result;
-    }
-
-    /** @throws KeyResolutionException */
-    private static function derOid(string $oid): string
-    {
-        $parts = explode('.', $oid);
-        if (count($parts) < 2) {
-            throw new KeyResolutionException(sprintf('Invalid OID "%s".', $oid));
-        }
-
-        $first = (int) $parts[0];
-        $second = (int) $parts[1];
-        $encoded = self::byte(($first * 40) + $second);
-
-        for ($i = 2; $i < count($parts); $i++) {
-            $value = (int) $parts[$i];
-            if ($value < 0) {
-                throw new KeyResolutionException(sprintf('Invalid OID "%s".', $oid));
-            }
-
-            $segment = self::byte($value & 0x7F);
-            $value >>= 7;
-
-            while ($value > 0) {
-                $segment = self::byte(($value & 0x7F) | 0x80) . $segment;
-                $value >>= 7;
-            }
-
-            $encoded .= $segment;
-        }
-
-        return "\x06" . self::derLength(strlen($encoded)) . $encoded;
     }
 
     /** @throws KeyResolutionException */

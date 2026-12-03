@@ -125,15 +125,15 @@ final class JwtToken
     private static function findStringEnd(#[\SensitiveParameter] string $json, int $offset): int
     {
         $length = strlen($json);
-        for (; $offset < $length; $offset++) {
-            if ($json[$offset] === '\\') {
-                $offset++;
-
-                continue;
+        for (; $offset < $length; $offset += 2) {
+            $offset += strcspn($json, '"\\', $offset);
+            if ($offset === $length) {
+                break;
             }
             if ($json[$offset] === '"') {
                 return $offset;
             }
+            // The remaining delimiter is a backslash; skip its escaped byte.
         }
 
         throw new JsonException('Unterminated JSON string.');
@@ -178,6 +178,10 @@ final class JwtToken
         $keys = 0;
         $commas = 0;
         for ($offset = 0; $offset < $length; $offset++) {
+            $offset += strcspn($json, '{}[],"', $offset);
+            if ($offset === $length) {
+                break;
+            }
             $character = $json[$offset];
             if (in_array($character, ['{', '}', '[', ']'], true)) {
                 self::trackContainer($containers, $character);
@@ -187,7 +191,7 @@ final class JwtToken
             if ($character === ',' && ++$commas > $maximumMembers) {
                 throw new JsonException('JOSE JSON exceeds the member bound.');
             }
-            if ($character !== '"') {
+            if ($character === ',') {
                 continue;
             }
 
