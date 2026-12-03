@@ -405,7 +405,7 @@ it('does not expose child-created bindings to the parent or an earlier sibling',
     expect($events)->toContain('child-active', 'sibling-rejected');
 });
 
-it('rejects cancellation during the final EOF read for hashing and verification', function (IntegrityAlgorithm $algorithm, bool $verify) {
+it('rejects cancellation during a terminal stream read', function (IntegrityAlgorithm $algorithm, bool $verify, ?string $line = null) {
     $runtime = RuntimeContext::standalone();
     $request = RequestContext::create($runtime);
     $context = new RunwireExecutionContext($runtime, $request);
@@ -438,8 +438,9 @@ it('rejects cancellation during the final EOF read for hashing and verification'
             }
             $request->cancel(CancellationReason::HOST_CANCELLED);
             $this->ended = true;
+            $result = $wrapperOptions['line'] ?? '';
 
-            return '';
+            return is_string($result) ? $result : '';
         }
 
         public function stream_eof(): bool
@@ -449,7 +450,7 @@ it('rejects cancellation during the final EOF read for hashing and verification'
     };
     stream_wrapper_register('epicryptcanceleof', $wrapper::class);
     $stream = fopen('epicryptcanceleof://input', 'rb', false, stream_context_create([
-        'epicryptcanceleof' => ['request' => $request],
+        'epicryptcanceleof' => ['request' => $request, 'line' => $line],
     ]));
     if ($stream === false) {
         stream_wrapper_unregister('epicryptcanceleof');
@@ -461,9 +462,13 @@ it('rejects cancellation during the final EOF read for hashing and verification'
         : hash($algorithm->value, '');
 
     try {
-        expect(fn () => $verify
-            ? $hasher->verifyStream($stream, $digest, context: $context)
-            : $hasher->hashStream($stream, context: $context))->toThrow(CancelledException::class);
+        $operation = $verify
+            ? fn () => $hasher->verifyStream($stream, $digest, context: $context)
+            : fn () => $hasher->hashStream($stream, context: $context);
+        if ($line !== null) {
+            $operation = fn () => StreamIO::readLine($stream, 256, $context);
+        }
+        expect($operation)->toThrow(CancelledException::class);
         expect(get_resource_type($stream))->toBe('stream');
     } finally {
         fclose($stream);
@@ -474,6 +479,8 @@ it('rejects cancellation during the final EOF read for hashing and verification'
     'SHA256 verify' => [IntegrityAlgorithm::SHA256, true],
     'BLAKE2b hash' => [IntegrityAlgorithm::BLAKE2B, false],
     'BLAKE2b verify' => [IntegrityAlgorithm::BLAKE2B, true],
+    'line EOF' => [IntegrityAlgorithm::SHA256, false, ''],
+    'line terminator' => [IntegrityAlgorithm::SHA256, false, "header\n"],
 ]);
 
 it('preserves borrowed cancellation from every JWKS cache operation', function (string $operation, bool $cancelParent) {
@@ -725,3 +732,39 @@ it('observes borrowed cancellation before continuing a large stream write', func
         stream_wrapper_unregister('epicryptcancelwrite');
     }
 });
+
+it('reads bounded protected headers without consuming the next frame', function (bool $borrowed) {
+    $context = $borrowed ? new RunwireExecutionContext(RuntimeContext::standalone()) : null;
+    $stream = fopen('php://temp', 'w+b');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to open header fixture stream.');
+    }
+
+    try {
+        foreach ([0, 1, 255, 256, 257, 512] as $width) {
+            $header = str_repeat('a', $width);
+            rewind($stream);
+            ftruncate($stream, 0);
+            fwrite($stream, $header . "\n" . "frame\0data");
+            rewind($stream);
+            expect(StreamIO::readLine($stream, max(1, $width), $context))->toBe($header)
+                ->and(stream_get_contents($stream))->toBe("frame\0data");
+        }
+        foreach (["abc\r\n", "abc\0def\n"] as $header) {
+            rewind($stream);
+            ftruncate($stream, 0);
+            fwrite($stream, $header);
+            rewind($stream);
+            expect(StreamIO::readLine($stream, 16, $context))->toBe(substr($header, 0, -1));
+        }
+        foreach ([str_repeat('a', 257) . "\n", str_repeat('a', 256), 'short'] as $invalid) {
+            rewind($stream);
+            ftruncate($stream, 0);
+            fwrite($stream, $invalid);
+            rewind($stream);
+            expect(fn () => StreamIO::readLine($stream, 256, $context))->toThrow(\Infocyph\Epicrypt\Exception\FileAccessException::class);
+        }
+    } finally {
+        fclose($stream);
+    }
+})->with([false, true]);

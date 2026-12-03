@@ -112,20 +112,22 @@ final class StreamIO
 
         $line = '';
         while (strlen($line) <= $maximumBytes) {
-            $byte = self::readNative($stream, 1, $context);
-            if ($byte === '') {
+            // fgets includes the terminator and leaves the following frame unread.
+            // Admit at most 256 bytes, including one sentinel beyond the limit.
+            $length = min(255, max(0, $maximumBytes - strlen($line))) + 2;
+            $chunk = fgets($stream, $length);
+            $context?->assertActive();
+            if ($chunk === false) {
                 self::requireReadEof($stream);
 
                 throw new FileAccessException('Input stream ended before the required line terminator.');
             }
 
-            if ($byte === "\n") {
-                return $line;
+            if (str_ends_with($chunk, "\n")) {
+                return $line . substr($chunk, 0, -1);
             }
-            $line .= $byte;
-            if (strlen($line) % 256 === 0) {
-                $context?->checkpoint();
-            }
+            $line .= $chunk;
+            $context?->checkpoint();
         }
 
         $context?->assertActive();
