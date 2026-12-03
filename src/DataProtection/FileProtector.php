@@ -26,6 +26,16 @@ final readonly class FileProtector
 
     private const int MAX_PREFIX_SIZE = 32 * 1024;
 
+    private const array METADATA_FIELDS = [
+        'aad' => true,
+        'alg' => true,
+        'created_at' => true,
+        'domain' => true,
+        'kid' => true,
+        'purpose' => true,
+        'v' => true,
+    ];
+
     public function __construct(private ClockInterface $clock = new SystemClock()) {}
 
     /**
@@ -506,14 +516,14 @@ final readonly class FileProtector
             throw new DecryptionException('Invalid protected-file metadata.', 0, $exception);
         }
 
-        $keys = array_keys($metadata);
-        sort($keys);
-        if ($keys !== ['aad', 'alg', 'created_at', 'domain', 'kid', 'purpose', 'v']
+        $aad = Base64Url::encode($options->additionalAuthenticatedData);
+        if (count($metadata) !== count(self::METADATA_FIELDS)
+            || array_diff_key(self::METADATA_FIELDS, $metadata) !== []
             || $metadata['v'] !== 2
             || $metadata['domain'] !== self::DOMAIN
             || $metadata['alg'] !== self::ALGORITHM
             || $metadata['purpose'] !== $options->purpose
-            || $metadata['aad'] !== Base64Url::encode($options->additionalAuthenticatedData)
+            || $metadata['aad'] !== $aad
             || !is_int($metadata['created_at'])
             || ($metadata['kid'] !== null
                 && (!is_string($metadata['kid'])
@@ -529,7 +539,7 @@ final readonly class FileProtector
             'kid' => $metadata['kid'],
             'purpose' => $options->purpose,
             'created_at' => $metadata['created_at'],
-            'aad' => Base64Url::encode($options->additionalAuthenticatedData),
+            'aad' => $aad,
         ]];
     }
 }

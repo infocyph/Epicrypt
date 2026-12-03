@@ -219,3 +219,54 @@ it('rejects data after the final SecretStream frame for every framing boundary',
     [65_536, false], [65_536, true],
     [65_537, false], [65_537, true],
 ]);
+
+it('validates the exact protected-file metadata member set independent of order', function (string $variant) {
+    $key = random_bytes(32);
+    $options = new ProtectionOptions('metadata-order', "binary\0aad");
+    $metadata = [
+        'purpose' => $options->purpose,
+        'kid' => null,
+        'aad' => sodium_bin2base64($options->additionalAuthenticatedData, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING),
+        'created_at' => 1000,
+        'alg' => 'xchacha20-poly1305-secretstream',
+        'domain' => 'file',
+        'v' => 2,
+    ];
+    if ($variant === 'missing') {
+        unset($metadata['kid']);
+    } elseif ($variant === 'extra') {
+        $metadata['extra'] = true;
+    } elseif ($variant === 'replaced') {
+        unset($metadata['kid']);
+        $metadata['extra'] = true;
+    }
+    $prefix = 'ep2.' . sodium_bin2base64(json_encode($metadata, JSON_THROW_ON_ERROR), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+    $input = fopen('php://temp', 'w+b');
+    $encrypted = fopen('php://temp', 'w+b');
+    $output = fopen('php://temp', 'w+b');
+    if ($input === false || $encrypted === false || $output === false) {
+        throw new RuntimeException('Unable to allocate metadata fixtures.');
+    }
+    try {
+        fwrite($input, 'metadata payload');
+        rewind($input);
+        new SecretStream($key, $prefix, $prefix . "\n")->encryptStream($input, $encrypted);
+        rewind($encrypted);
+        $protector = new FileProtector();
+        if ($variant === 'valid') {
+            $result = $protector->unprotectStreamWithBinaryKey($encrypted, $output, $key, $options);
+            rewind($output);
+            expect(stream_get_contents($output))->toBe('metadata payload')
+                ->and($result->keyId)->toBeNull()
+                ->and($result->createdAt)->toBe(1000);
+        } else {
+            expect(fn () => $protector->unprotectStreamWithBinaryKey($encrypted, $output, $key, $options))
+                ->toThrow(\Infocyph\Epicrypt\Exception\Crypto\DecryptionException::class)
+                ->and(ftell($output))->toBe(0);
+        }
+    } finally {
+        fclose($input);
+        fclose($encrypted);
+        fclose($output);
+    }
+})->with(['valid', 'missing', 'extra', 'replaced']);
