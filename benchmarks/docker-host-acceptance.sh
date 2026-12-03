@@ -9,7 +9,7 @@ scratch=$(mktemp -d)
 prefix="epicrypt-release-$$"
 php_image=${HOST_PHP_IMAGE:-php:8.4.26-fpm-alpine3.24}
 tools_image=${HOST_TOOLS_IMAGE:-"$prefix-tools"}
-baseline_ref=${HOST_BASELINE_REF:-3.2}
+baseline_ref=${HOST_BASELINE_REF:-3.3}
 borrowed_ref=${HOST_BORROWED_BASELINE_REF:-$baseline_ref}
 sampler=''
 cleanup() {
@@ -129,6 +129,7 @@ for mode in ${HOST_MODES:-unbound borrowed}; do
   for concurrency in ${HOST_CONCURRENCIES:-1 4 8}; do
     # Readiness and warmup precede each measured comparison, including the borrowed path.
     for variant in "$base" candidate; do
+      docker exec "$prefix-client" curl -fsS --max-time 10 "http://$prefix-proxy:8080/?variant=$variant&scenario=mixed&bound=$bound" | grep -Fxq release-health-ok
       docker exec -e HOST_EXPECTED_BODY=release-health-ok "$prefix-client" wrk -t1 -c"$concurrency" -d"${HOST_WARMUP_DURATION:-60s}" \
         -s /benchmarks/host-rpm-validate.lua "http://$prefix-proxy:8080/?variant=$variant&scenario=mixed&bound=$bound" > "$report/warm-$mode-c$concurrency-$variant.log"
     done

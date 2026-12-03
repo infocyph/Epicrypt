@@ -165,9 +165,13 @@ the legacy PSR-18 path on historical references that lack the contract. This
 fixture is not a real-network peer-admission test; independent HTTPS CI
 covers that boundary. Borrowed calls also verify cancellation and request ownership.
 This measures Epicrypt's remote boundary overhead, not external network latency.
-Both unbound and borrowed calls currently default to historical tag 3.2.
-Select and record the intended release baseline before final candidate
-certification; a historical default alone is not a release-version decision. ``HOST_BASELINE_REF`` selects
+Both unbound and borrowed calls default to the preceding published tag 3.3
+(commit ``65cf0e619d22ece5a2e52cfaa3988120cf170ff6``). The shared Runwire
+4.0.1-compatible dependency set isolates Epicrypt source changes rather than
+measuring differences between historical dependency graphs. Candidate borrowed
+calls use the context-aware deterministic resolver; older variants retain the
+legacy fixture contract. Each measured mode checks the full workload before
+warmup. These comparisons do not replace published-package compatibility tests. ``HOST_BASELINE_REF`` selects
 the unbound reference; ``HOST_BORROWED_BASELINE_REF`` defaults to that same
 reference. Values are locally available Git revision strings (tags, branches
 or commit IDs); unset or empty values use those defaults. Both are validated

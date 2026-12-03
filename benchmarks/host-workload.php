@@ -6,6 +6,7 @@ use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Epicrypt\Integrity\FileHasher;
+use Infocyph\Epicrypt\Token\Jwt\ContextAwareRemoteJoseHostResolverInterface;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
@@ -173,6 +174,20 @@ try {
                 return ['8.8.8.8'];
             }
         };
+        // Historical comparison variants predate context-aware DNS admission.
+        if (interface_exists(ContextAwareRemoteJoseHostResolverInterface::class)) {
+            $resolver = new class implements ContextAwareRemoteJoseHostResolverInterface {
+                /** @return list<string> */
+                #[\Override]
+                public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array
+                {
+                    unset($hostname);
+                    $context?->assertActive();
+
+                    return ['8.8.8.8'];
+                }
+            };
+        }
         // Historical comparison variants predate the approved-peer contract.
         $transport = $client;
         if (interface_exists(RemoteJoseTransportInterface::class)) {

@@ -167,7 +167,7 @@ jobs:
         run: composer ic:release:guard
 
   docker-host-acceptance:
-    if: github.event_name == 'pull_request' && (github.head_ref != 'feature/epicrypt-production-remediation' || contains(github.event.pull_request.labels.*.name, 'performance-certification'))
+    if: github.event_name == 'pull_request'
     name: "Matched Alpine FPM acceptance (${{ matrix.profile }}, ${{ matrix.mode }}, c${{ matrix.concurrency }})"
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 80
@@ -211,8 +211,8 @@ jobs:
         env:
           HOST_SOAK_CPUS: "2"
           HOST_DURATION: "60s"
-          HOST_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.2' }}
-          HOST_BORROWED_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.2' }}
+          HOST_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.3' }}
+          HOST_BORROWED_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.3' }}
           HOST_MODES: ${{ matrix.mode }}
           HOST_CONCURRENCIES: ${{ matrix.concurrency }}
         run: taskset -c 0,1 bash benchmarks/docker-host-acceptance.sh
