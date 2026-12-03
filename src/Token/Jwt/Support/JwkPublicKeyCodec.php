@@ -25,6 +25,17 @@ final class JwkPublicKeyCodec
             throw new KeyResolutionException('EC JWK must contain non-empty "crv", "x", and "y" values.');
         }
 
+        $expected = match ($algorithm) {
+            AsymmetricJwtAlgorithm::ES256 => ['P-256', 32],
+            AsymmetricJwtAlgorithm::ES384 => ['P-384', 48],
+            AsymmetricJwtAlgorithm::ES512 => ['P-521', 66],
+            default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
+        };
+        $encodedWidth = intdiv(($expected[1] * 4) + 2, 3);
+        if ($crv !== $expected[0] || strlen($x) !== $encodedWidth || strlen($y) !== $encodedWidth) {
+            throw new KeyResolutionException('EC JWK curve or coordinate size does not match the intended algorithm.');
+        }
+
         try {
             $xBin = Base64Url::decode($x);
             $yBin = Base64Url::decode($y);
@@ -32,13 +43,7 @@ final class JwkPublicKeyCodec
             throw new KeyResolutionException('Invalid EC JWK coordinate encoding.', 0, $e);
         }
 
-        $expected = match ($algorithm) {
-            AsymmetricJwtAlgorithm::ES256 => ['P-256', 32],
-            AsymmetricJwtAlgorithm::ES384 => ['P-384', 48],
-            AsymmetricJwtAlgorithm::ES512 => ['P-521', 66],
-            default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
-        };
-        if ($crv !== $expected[0] || strlen($xBin) !== $expected[1] || strlen($yBin) !== $expected[1]) {
+        if (strlen($xBin) !== $expected[1] || strlen($yBin) !== $expected[1]) {
             throw new KeyResolutionException('EC JWK curve or coordinate size does not match the intended algorithm.');
         }
 

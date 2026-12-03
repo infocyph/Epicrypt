@@ -264,3 +264,22 @@ it('bounds encoded OKP key fields before decoding and preserves valid seed impor
         ->and(fn () => $jwks->importOkpPrivateKey(array_replace($edJwk, ['d' => $oversized]), 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class)
         ->and(fn () => $jwks->importOkpPrivateKey(array_replace($xJwk, ['d' => str_repeat('A', 86)]), 'ECDH-ES', 'X25519'))->toThrow(KeyResolutionException::class);
 });
+
+it('bounds encoded EC public coordinates for every supported JOSE curve', function () {
+    $jwks = new Jwks();
+    $oversized = str_repeat('A', 1_048_576);
+    foreach ([
+        [OpenSslCurveName::PRIME256V1, AsymmetricJwtAlgorithm::ES256, 43],
+        [OpenSslCurveName::SECP384R1, AsymmetricJwtAlgorithm::ES384, 64],
+        [OpenSslCurveName::SECP521R1, AsymmetricJwtAlgorithm::ES512, 88],
+    ] as [$curve, $algorithm, $width]) {
+        $pair = KeyPairGenerator::ec($curve)->generate();
+        $jwk = $jwks->exportPublicKeyToJwk($pair['public'], 'ec', $algorithm);
+        expect($jwk['x'])->toHaveLength($width)
+            ->and($jwk['y'])->toHaveLength($width)
+            ->and($jwks->importPublicKeyFromJwk($jwk, $algorithm))->toContain('BEGIN PUBLIC KEY')
+            ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['x' => $oversized]), $algorithm))->toThrow(KeyResolutionException::class)
+            ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['y' => $oversized]), $algorithm))->toThrow(KeyResolutionException::class)
+            ->and(fn () => $jwks->importPublicKeyFromJwk(array_replace($jwk, ['x' => str_repeat('A', $width - 1)]), $algorithm))->toThrow(KeyResolutionException::class);
+    }
+});
