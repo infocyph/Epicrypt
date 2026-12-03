@@ -681,6 +681,11 @@ it('observes borrowed cancellation before continuing a large stream write', func
             return true;
         }
 
+        public function stream_eof(): bool
+        {
+            return false;
+        }
+
         /** @throws RuntimeException */
         public function stream_write(string $data): int
         {

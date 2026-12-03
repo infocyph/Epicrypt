@@ -214,3 +214,19 @@ it('binds a JWK to the matching leaf certificate', function () {
         ->and(fn () => $jwks->bindCertificateChain($jwk, [$certificate, 'not-a-certificate']))
         ->toThrow(KeyResolutionException::class);
 });
+
+it('exports native RSA and EC private keys with matching public parameters', function () {
+    $jwks = new Jwks();
+    foreach ([
+        [KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048), AsymmetricJwtAlgorithm::PS256],
+        [KeyPairGenerator::ec(OpenSslCurveName::PRIME256V1), AsymmetricJwtAlgorithm::ES256],
+    ] as [$generator, $algorithm]) {
+        $pair = $generator->generate('fixture-passphrase');
+        $private = $jwks->exportPrivateKeyToJwk($pair['private'], 'private', $algorithm, 'fixture-passphrase');
+        $public = $jwks->exportPublicKeyToJwk($pair['public'], 'public', $algorithm);
+
+        expect($jwks->thumbprint($private))->toBe($jwks->thumbprint($public))
+            ->and($private)->toHaveKey('d')
+            ->and(fn () => $jwks->exportPrivateKeyToJwk($pair['private'], 'private', $algorithm, 'incorrect'))->toThrow(KeyResolutionException::class);
+    }
+});
