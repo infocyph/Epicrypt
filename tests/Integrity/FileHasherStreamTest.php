@@ -66,7 +66,11 @@ it('rejects invalid fixed digest length configuration before digest admission or
 });
 
 it('rejects write-only streams before hashing or verification', function () {
-    $stream = fopen('php://memory', 'wb');
+    $path = tempnam(sys_get_temp_dir(), 'epicrypt-hash-');
+    if ($path === false) {
+        throw new RuntimeException('Unable to allocate write-only hash fixture file.');
+    }
+    $stream = fopen($path, 'wb');
     if ($stream === false) {
         throw new RuntimeException('Unable to allocate write-only hash fixture.');
     }
@@ -78,5 +82,6 @@ it('rejects write-only streams before hashing or verification', function () {
             ->and(ftell($stream))->toBe(0);
     } finally {
         fclose($stream);
+        unlink($path);
     }
 });

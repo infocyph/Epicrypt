@@ -154,8 +154,12 @@ it('validates file encryption configuration before writing its stream prefix', f
 
 it('admits stream modes before any SecretStream or file protection I/O', function () {
     $key = random_bytes(SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES);
-    $readOnly = fopen('php://memory', 'rb');
-    $writeOnly = fopen('php://memory', 'wb');
+    $path = tempnam(sys_get_temp_dir(), 'epicrypt-mode-');
+    if ($path === false) {
+        throw new RuntimeException('Unable to allocate stream mode fixture file.');
+    }
+    $readOnly = fopen($path, 'rb');
+    $writeOnly = fopen($path, 'wb');
     $valid = fopen('php://memory', 'w+b');
     if ($readOnly === false || $writeOnly === false || $valid === false) {
         throw new RuntimeException('Unable to allocate stream mode fixtures.');
@@ -176,5 +180,42 @@ it('admits stream modes before any SecretStream or file protection I/O', functio
         fclose($readOnly);
         fclose($writeOnly);
         fclose($valid);
+        unlink($path);
     }
 });
+
+it('rejects data after the final SecretStream frame for every framing boundary', function (int $width, bool $trailing) {
+    $input = fopen('php://temp', 'w+b');
+    $encrypted = fopen('php://temp', 'w+b');
+    $output = fopen('php://temp', 'w+b');
+    if ($input === false || $encrypted === false || $output === false) {
+        throw new RuntimeException('Unable to allocate final-frame fixtures.');
+    }
+    $plaintext = str_repeat('x', $width);
+    $secret = new SecretStream(random_bytes(32), 'boundary-aad');
+    try {
+        fwrite($input, $plaintext);
+        rewind($input);
+        $secret->encryptStream($input, $encrypted, 65_536);
+        if ($trailing) {
+            fwrite($encrypted, 'extra');
+        }
+        rewind($encrypted);
+        if ($trailing) {
+            expect(fn () => $secret->decryptStream($encrypted, $output, 65_536))
+                ->toThrow(\Infocyph\Epicrypt\Exception\Crypto\DecryptionException::class);
+        } else {
+            $secret->decryptStream($encrypted, $output, 65_536);
+            rewind($output);
+            expect(stream_get_contents($output))->toBe($plaintext);
+        }
+    } finally {
+        fclose($input);
+        fclose($encrypted);
+        fclose($output);
+    }
+})->with([
+    [0, false], [0, true],
+    [65_536, false], [65_536, true],
+    [65_537, false], [65_537, true],
+]);

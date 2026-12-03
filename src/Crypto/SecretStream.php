@@ -203,13 +203,8 @@ final readonly class SecretStream
         string &$state,
         string $frame,
         mixed $output,
-        bool $finalSeen,
         ?RunwireExecutionContext $context,
     ): bool {
-        if ($finalSeen) {
-            throw new RuntimeException('Trailing data or a duplicate final frame was found.');
-        }
-
         if (strlen($frame) < SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES) {
             throw new RuntimeException('Truncated SecretStream frame.');
         }
@@ -270,22 +265,16 @@ final readonly class SecretStream
         ?RunwireExecutionContext $context,
     ): void {
         $frameSize = $chunkSize + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
-        $finalSeen = false;
 
         while (($frame = StreamIO::readChunk($input, $frameSize, $context)) !== null) {
             $context?->checkpoint();
-            $shortFrame = strlen($frame) < $frameSize;
-            $finalSeen = $this->decryptFrame($state, $frame, $output, $finalSeen, $context);
-            $context?->assertActive();
-
-            if ($finalSeen) {
+            if ($this->decryptFrame($state, $frame, $output, $context)) {
                 $this->assertNoTrailingData($input, $context);
-                $context?->assertActive();
 
                 return;
             }
 
-            if ($shortFrame) {
+            if (strlen($frame) < $frameSize) {
                 break;
             }
         }
@@ -308,7 +297,6 @@ final readonly class SecretStream
         $written = 0;
 
         try {
-            $context?->assertActive();
             $written += StreamIO::writeAll($output, $this->framingPrefix . $header, $context);
             $buffer = StreamIO::readChunk($input, $chunkSize, $context);
 
@@ -320,10 +308,7 @@ final readonly class SecretStream
                     SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL,
                 );
 
-                $written += StreamIO::writeAll($output, $finalFrame, $context);
-                $context?->assertActive();
-
-                return $written;
+                return $written + StreamIO::writeAll($output, $finalFrame, $context);
             }
 
             while (true) {
@@ -339,7 +324,6 @@ final readonly class SecretStream
                         : SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE,
                 );
                 $written += StreamIO::writeAll($output, $frame, $context);
-                $context?->assertActive();
 
                 if ($final) {
                     return $written;
