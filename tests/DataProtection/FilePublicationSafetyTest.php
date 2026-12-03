@@ -163,7 +163,11 @@ it('stages output in the canonical destination directory and cleans up after cal
             $target,
             static function ($stream) use ($directory): never {
                 $metadata = stream_get_meta_data($stream);
-                expect(realpath(dirname($metadata['uri'])))->toBe(realpath($directory));
+                $uri = $metadata['uri'] ?? null;
+                if ($uri === null) {
+                    throw new RuntimeException('Staging stream does not expose its path.');
+                }
+                expect(realpath(dirname($uri)))->toBe(realpath($directory));
                 fwrite($stream, 'unpublished');
 
                 throw new RuntimeException('Abort publication.');
