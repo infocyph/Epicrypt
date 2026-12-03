@@ -127,6 +127,9 @@ final readonly class FileHasher
     /** @throws HashingException */
     private function digestIsWellFormed(string $digest, bool $binary, ?int $length): bool
     {
+        if ($length !== null && $this->algorithm !== IntegrityAlgorithm::BLAKE2B) {
+            throw new HashingException('Digest length is configurable only for BLAKE2b.');
+        }
         $expectedBytes = $this->algorithm === IntegrityAlgorithm::BLAKE2B
             ? $this->blake2bLength($length)
             : strlen(hash($this->algorithm->value, '', true));

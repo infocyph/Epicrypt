@@ -30,6 +30,9 @@ final readonly class StringHasher
     /** @throws HashingException */
     public function verify(string $data, string $digest, bool $binary = false, ?int $length = null): bool
     {
+        if ($length !== null && $this->algorithm !== IntegrityAlgorithm::BLAKE2B) {
+            throw new HashingException('Digest length is configurable only for BLAKE2b.');
+        }
         $expectedBytes = $this->algorithm === IntegrityAlgorithm::BLAKE2B
             ? $this->blake2bLength($length)
             : strlen(hash($this->algorithm->value, '', true));
