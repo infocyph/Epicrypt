@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Epicrypt\Tests\Support;
 
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenInspectionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRotationStatus;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenStoreInterface;
@@ -53,11 +54,19 @@ abstract class RefreshTokenStoreConformance
     {
         $store = $this->newStore();
         $current = $this->record('atomic-current', 'family-c');
+        Assert::assertSame(RefreshTokenInspectionStatus::INVALID, $store->inspect($current, 1_700_000_100));
         Assert::assertTrue($store->create($current));
+        $mismatch = new RefreshTokenRecord($current->tokenId, $current->familyId, $current->grant, $current->issuedAt, $current->idleExpiresAt - 1);
+        Assert::assertSame(RefreshTokenInspectionStatus::INVALID, $store->inspect($mismatch, 1_700_000_100));
+        Assert::assertSame(RefreshTokenInspectionStatus::ACTIVE, $store->inspect($current, 1_700_000_100));
         $successor = $this->replacement($current, 'atomic-successor', 1_700_000_100, ['read']);
         Assert::assertSame(RefreshTokenRotationStatus::ROTATED, $store->rotate($current, $successor, 'client', str_repeat('A', 43), 1_700_000_100));
+        Assert::assertSame(RefreshTokenInspectionStatus::CONSUMED, $store->inspect($current, 1_700_000_101));
+        Assert::assertSame(RefreshTokenInspectionStatus::ACTIVE, $store->inspect($successor, 1_700_000_101));
         $losing = $this->replacement($current, 'losing-successor', 1_700_000_101);
         Assert::assertSame(RefreshTokenRotationStatus::REUSED, $store->rotate($current, $losing, 'client', str_repeat('A', 43), 1_700_000_101));
+        Assert::assertSame(RefreshTokenInspectionStatus::REVOKED, $store->inspect($current, 1_700_000_102));
+        Assert::assertSame(RefreshTokenInspectionStatus::REVOKED, $store->inspect($successor, 1_700_000_102));
         $afterReuse = $this->replacement($successor, 'after-reuse', 1_700_000_102);
         Assert::assertSame(RefreshTokenRotationStatus::REVOKED, $store->rotate($successor, $afterReuse, 'client', str_repeat('A', 43), 1_700_000_102));
     }
@@ -93,6 +102,8 @@ abstract class RefreshTokenStoreConformance
         $idleStore = $this->newStore();
         $idle = $this->record('idle', 'family-e', idleExpiresAt: 1_700_000_100);
         Assert::assertTrue($idleStore->create($idle));
+        Assert::assertSame(RefreshTokenInspectionStatus::ACTIVE, $idleStore->inspect($idle, 1_700_000_099));
+        Assert::assertSame(RefreshTokenInspectionStatus::EXPIRED, $idleStore->inspect($idle, 1_700_000_100));
         Assert::assertSame(RefreshTokenRotationStatus::EXPIRED, $idleStore->rotate($idle, $this->replacement($idle, 'idle-next', 1_700_000_100), 'client', str_repeat('A', 43), 1_700_000_100));
 
         $familyStore = $this->newStore();
