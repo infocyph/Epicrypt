@@ -15,6 +15,7 @@ final readonly class OAuthDpopContext
      */
     public function __construct(
         public string $keyThumbprint,
+        #[\SensitiveParameter]
         public array $publicJwk,
     ) {
         if (!AuthProtocolPolicy::validSha256Base64Url($this->keyThumbprint) || $this->publicJwk === []) {

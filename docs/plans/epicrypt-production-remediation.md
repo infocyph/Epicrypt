@@ -871,4 +871,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 4375859, Security & Standards 47049997052 reported the same Pint ordered_class_elements finding in QA job 144059322859 and release acceptance 144059245320. The release processor output places MAX_SYMMETRIC_JWK_ENCODED_BYTES before MAX_SYMMETRIC_JWK_KEY_BYTES. Apply exactly that ordering; no logic, threshold, assertion, or detector change. Other jobs were unfinished or superseded at inspection. Require cumulative exact-head CI for B09i4u–y.
 
+| B09i4y2 | Correct DPoP context redaction regression | Submitted; hosted verification pending |
+
+- At e622149, run 47050290253 multiple mutation jobs failed the same baseline reflection test, identifying OAuthDpopContext::__construct::$publicJwk (job 144060358624, 465 tests passed). Apply the missing SensitiveParameter attribute at the promoted constructor parameter; retain the expanded detector and all assertions. SEC-01, FLOW-02. No runtime policy change; verify cumulative head.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
