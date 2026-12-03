@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Tests\Token\Jwt;
 
 use InvalidArgumentException;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
 use Infocyph\Epicrypt\Token\Jwt\AsymmetricJwt;
 use Infocyph\Epicrypt\Token\Jwt\DpopProof;
@@ -243,4 +244,22 @@ it('does not consume DPoP state for rejected bindings and blocks future-skew dup
     $clock->timestamp = 1006;
     expect(fn () => $dpop->verify(...$args, accessToken: 'bound-token', nonce: 'expected-nonce'))
         ->toThrow(InvalidTokenException::class);
+});
+
+it('rejects ambiguous DPoP URIs, private JWK members and delimiter floods', function () {
+    $clock = replayBoundaryClock(1000);
+    $pair = KeyPairGenerator::sodiumSign()->generate();
+    $jwk = new Jwks()->exportOkpPublicKey($pair['public'], 'key-1');
+    $dpop = new DpopProof($clock);
+    $algorithm = AsymmetricJwtAlgorithm::EDDSA;
+    $store = expiringReplayStore($clock);
+    $uri = 'https://api.example/endpoint';
+    $proof = $dpop->issue('GET', $uri . '?v=1', $pair['private'], $jwk, $algorithm);
+    foreach ([$uri . "\n", $uri . ' ', $uri . '\\path', 'https://api.example:0/endpoint'] as $invalid) {
+        expect(fn () => $dpop->issue('GET', $invalid, $pair['private'], $jwk, $algorithm))->toThrow(ConfigurationException::class)
+            ->and(fn () => $dpop->verify($proof, 'GET', $invalid, $algorithm, $store))->toThrow(ConfigurationException::class);
+    }
+    expect(fn () => $dpop->issue('GET', $uri, $pair['private'], $jwk + ['oth' => []], $algorithm))->toThrow(ConfigurationException::class)
+        ->and(fn () => $dpop->verify($proof . str_repeat('.', 65_536), 'GET', $uri, $algorithm, $store))->toThrow(InvalidTokenException::class)
+        ->and($dpop->verify($proof, 'GET', $uri . '?v=2', $algorithm, $store)['htm'])->toBe('GET');
 });

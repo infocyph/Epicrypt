@@ -50,7 +50,9 @@ Security boundary changes
   and critical extensions are rejected in general JWE headers.
 * OAuth and OpenID metadata require bounded, unambiguous HTTPS endpoint URIs.
   Raw whitespace, control characters, backslashes, and zero ports are rejected;
-  percent-encoded URI components remain supported.
+  percent-encoded URI components remain supported. DPoP likewise rejects raw
+  ambiguous URI characters, zero ports, and private JWK members; query
+  exclusion from the DPoP request binding is unchanged.
 * OAuth authorization codes cannot outlive their associated authorization.
   Storage delay or retries cannot extend explicitly bounded credential
   expiry. Client and authorization store results must match the requested
@@ -121,6 +123,8 @@ Additional compatibility notes
   ``HashingException`` even when the supplied digest is malformed.
 * Encoded fixed-width KDF root keys and password salts are length-checked
   before canonical decoding. Existing valid derivation outputs are unchanged.
+* Sodium key exchange rejects low-order peer public keys with
+  ``InvalidKeyException``.
 * Ristretto255 multiplication and scalar inversion map native rejection to
   ``InvalidKeyException``; secret scalars are redacted in exception traces.
 

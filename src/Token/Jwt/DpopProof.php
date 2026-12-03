@@ -202,7 +202,7 @@ final readonly class DpopProof
      */
     private function assertPublicJwk(array $jwk): void
     {
-        foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'] as $privateMember) {
+        foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'] as $privateMember) {
             if (array_key_exists($privateMember, $jwk)) {
                 throw new InvalidTokenException('DPoP header must contain only a public asymmetric JWK.');
             }
@@ -250,11 +250,14 @@ final readonly class DpopProof
     /** @throws ConfigurationException */
     private function normalizeUri(string $uri): string
     {
+        if (preg_match('/[\x00-\x20\x7F]/', $uri) !== 0 || str_contains($uri, '\\')) {
+            throw new ConfigurationException('DPoP htu contains ambiguous URI characters.');
+        }
         $parts = parse_url($uri);
         $scheme = $parts['scheme'] ?? null;
         $host = $parts['host'] ?? null;
-        if (!is_array($parts) || !is_string($scheme) || !is_string($host)
-            || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
+        if (!is_array($parts) || !is_string($scheme) || !is_string($host) || $host === ''
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) || ($parts['port'] ?? 80) === 0) {
             throw new ConfigurationException('DPoP htu must be an absolute HTTP URI without credentials or fragment.');
         }
         $scheme = strtolower($scheme);
@@ -280,7 +283,7 @@ final readonly class DpopProof
      */
     private function parse(#[\SensitiveParameter] string $proof): array
     {
-        $parts = explode('.', $proof);
+        $parts = explode('.', $proof, 4);
         if (count($parts) !== 3 || $parts[0] === '' || $parts[1] === '' || $parts[2] === '') {
             throw new InvalidTokenException('DPoP proof must be a compact JWS.');
         }
