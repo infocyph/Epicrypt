@@ -344,6 +344,14 @@ supported only for the JOSE ``x5t`` compatibility member, never as a selectable
 signature, MAC, password, or general integrity algorithm. Symmetric export is
 deliberately named ``exportSymmetricSecretJwk()`` and must never be published.
 
+JWK import and export accept RSA moduli from 2048 to 8192 bits. EC
+coordinates and private scalars require the canonical width of their selected
+curve. HMAC JWKs require at least 32, 48 or 64 raw bytes for HS256, HS384
+or HS512 respectively, with a maximum of 1024 bytes. Symmetric encryption
+JWKs support ``dir``, ``A256GCM``, ``A256KW`` and ``A256GCMKW`` with exactly
+32 bytes. Certificate binding accepts at most 16 certificates, with a 1 MiB
+limit on each encoded input and its reconstructed PEM representation.
+
 Resolve remote JWKS with safe rollover
 --------------------------------------
 

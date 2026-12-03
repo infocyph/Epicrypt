@@ -104,12 +104,15 @@ Caching and failure behavior
 ``Cache-Control: no-store`` prevents persistence. ``no-cache`` forces network
 revalidation. ``max-age`` is clamped to the configured minimum/maximum TTL.
 Cached JWKS values are structurally revalidated before use; malformed or
-oversized cached values are ignored and refreshed.
+oversized cached values are ignored and refreshed. Remote documents that
+contain symmetric key types or private key members (even null-valued
+members) are policy violations and are not cached or returned. Existing
+contaminated cache entries are invalidated before retrieval.
 
 A bounded stale value may be used only after an ordinary refresh failure while
 its configured stale window is still active after the failed fetch completes.
 Cancellation from the HTTP client, cache or caller-supplied clock and
-explicit destination-policy rejection and PHP programming errors propagate
+explicit destination-policy or private-key-admission rejection and PHP programming errors propagate
 instead of returning stale keys. An explicit/forced refresh never
 falls back to stale data. Unknown ``kid`` resolution performs at most one forced
 refresh.
