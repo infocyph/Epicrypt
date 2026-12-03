@@ -322,7 +322,7 @@ it('enforces symmetric JWK algorithm purpose and key size on import and export',
     ] as [$algorithm, $width]) {
         $key = random_bytes($width);
         $jwk = $jwks->exportSymmetricSecretJwk($key, 'hmac', $algorithm);
-        $short = random_bytes($width - 1);
+        $short = substr($key, 1);
         $shortEncoded = sodium_bin2base64($short, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
         expect($jwks->importSymmetricKey($jwk, $algorithm))->toBe($key)
             ->and(fn () => $jwks->exportSymmetricSecretJwk($short, 'hmac', $algorithm))->toThrow(KeyResolutionException::class)
