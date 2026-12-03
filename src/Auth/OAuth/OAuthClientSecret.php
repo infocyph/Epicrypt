@@ -58,7 +58,7 @@ final readonly class OAuthClientSecret
             return false;
         }
 
-        if (str_starts_with($this->hash, '$2') && strlen($secret) > 72) {
+        if (str_starts_with($this->hash, '$2') && (strlen($secret) > 72 || str_contains($secret, "\0"))) {
             return false;
         }
 

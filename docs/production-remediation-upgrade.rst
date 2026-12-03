@@ -50,7 +50,9 @@ Security boundary changes
   Storage delay or retries cannot extend explicitly bounded credential
   expiry. Client and authorization store results must match the requested
   identity.
-* Bcrypt client-secret verification rejects inputs over 72 bytes.
+* Bcrypt password and client-secret verification rejects inputs over 72 bytes
+  or containing NUL bytes. Bcrypt hashing rejects unsupported inputs with a
+  typed password-hash exception.
 * Personal access token listing enforces the existing bounded store
   contract before dispatch.
 * Dedicated action, password-reset, email-verification, remember and CSRF

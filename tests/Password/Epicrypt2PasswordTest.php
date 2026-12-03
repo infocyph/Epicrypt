@@ -120,3 +120,13 @@ it('rejects malformed wrapped-secret nonce and ciphertext lengths before native 
         ->and($manager->unwrapWithBinaryKey($wrapped, $key))->toBe('value')
         ->and($manager->unwrapWithBinaryKey($manager->wrapWithBinaryKey('', $key), $key))->toBe('');
 });
+
+it('rejects NUL-containing bcrypt passwords during hashing and legacy verification', function () {
+    $bcrypt = new PasswordHasher(new PasswordHashOptions(PasswordHashAlgorithm::BCRYPT, bcryptCost: 4));
+    $hash = $bcrypt->hashPassword('valid-password');
+    $invalid = "valid-password\0suffix";
+    expect($bcrypt->verifyPassword('valid-password', $hash))->toBeTrue()
+        ->and($bcrypt->verifyPassword($invalid, $hash))->toBeFalse()
+        ->and(new PasswordHasher()->verifyPassword($invalid, $hash))->toBeFalse()
+        ->and(fn () => $bcrypt->hashPassword($invalid))->toThrow(PasswordHashException::class);
+});

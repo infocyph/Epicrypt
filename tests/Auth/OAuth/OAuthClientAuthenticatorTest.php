@@ -139,3 +139,9 @@ it('rejects a client store record whose identity differs from the requested clie
     expect($authenticator->authenticateSecret('alias', OAuthClientAuthenticationMethod::CLIENT_SECRET_BASIC, 'secret')->reason)
         ->toBe(OAuthClientAuthenticationFailureReason::INVALID_CLIENT);
 });
+
+it('rejects NUL-containing bcrypt OAuth secrets without changing valid authentication', function () {
+    $secret = OAuthClientSecret::fromHash(password_hash('valid-secret', PASSWORD_BCRYPT, ['cost' => 4]));
+    expect($secret->verify('valid-secret'))->toBeTrue()
+        ->and($secret->verify("valid-secret\0suffix"))->toBeFalse();
+});

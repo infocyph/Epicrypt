@@ -72,7 +72,7 @@ final readonly class PasswordHasher
         #[\SensitiveParameter]
         string $hash,
     ): bool {
-        if (str_starts_with($hash, '$2') && strlen($password) > 72) {
+        if (str_starts_with($hash, '$2') && (strlen($password) > 72 || str_contains($password, "\0"))) {
             return false;
         }
 
@@ -82,8 +82,8 @@ final readonly class PasswordHasher
     /** @throws PasswordHashException */
     private function assertPasswordSupported(#[\SensitiveParameter] string $password): void
     {
-        if ($this->options->algorithm === PasswordHashAlgorithm::BCRYPT && strlen($password) > 72) {
-            throw new PasswordHashException('Bcrypt passwords cannot exceed 72 bytes.');
+        if ($this->options->algorithm === PasswordHashAlgorithm::BCRYPT && (strlen($password) > 72 || str_contains($password, "\0"))) {
+            throw new PasswordHashException('Bcrypt passwords cannot exceed 72 bytes or contain NUL bytes.');
         }
     }
 }

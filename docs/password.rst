@@ -6,7 +6,8 @@ password-hashing profile for Epicrypt 3. Argon2i is verification-only legacy
 material: an existing Argon2i hash can still be verified by PHP and
 ``verifyAndRehash()`` migrates it to the configured Argon2id policy after a
 successful login. Bcrypt remains an explicit compatibility write profile and
-rejects passwords longer than 72 bytes. Never encrypt passwords or use a fast
+rejects passwords longer than 72 bytes or containing NUL bytes, including
+when verifying legacy bcrypt hashes. Never encrypt passwords or use a fast
 general-purpose digest as a password hash.
 
 Complete path: register, authenticate, and upgrade credentials
