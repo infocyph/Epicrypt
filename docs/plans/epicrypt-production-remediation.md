@@ -710,4 +710,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 4774c34, Security & Standards 47024684064 completed 38 success, four failures, three conditional skips; Documentation 47024683404 passed. All six QA jobs, benchmarks and independent security tests passed; Psalm passed. All four failed jobs share one PHPStan nullsafe.neverNull finding in KeyRotationHelper.php:101 (analysis 143974822318). Remove redundant nullsafe operator inside the null-coalescing expression, as PHPStan directs; PHP coalescing preserves the absent-entry fallback. Named KeyRing verification remains single-resolution. No changes to tests, configuration or security policy.
 
+| B09i4a | Align generic purpose-token identity and temporal admission | Submitted; hosted verification pending |
+
+- PurposeToken metadata previously treated a present null subject as omission, although the issuance path never produces that representation. Reject a present malformed subject and explicitly enforce the required issuance/expiry contract at SignedPayloadCodec verification. Preserve subject omission, authenticated temporal failure metadata for well-formed expired/future tokens, and generic SignedPayload compatibility. Positive/negative authenticated fixture tests and migration note added. SEC / TYPE / CORE-01. B09i4 audit closure remains open until cumulative evidence and remaining review are reconciled.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

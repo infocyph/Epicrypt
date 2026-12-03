@@ -58,6 +58,8 @@ Security boundary changes
 * Dedicated action, password-reset, email-verification, remember and CSRF
   tokens require authenticated issuance and expiration claims. Generic
   signed payloads may still omit expiry but cannot be used before issuance.
+  PurposeToken requires issuance and expiry, and rejects a present null
+  subject; omit the subject when it is not needed.
   Multi-key verification preserves authenticated expiration regardless of
   candidate order.
 * Present null JOSE key identifiers, prohibited JWT headers and OAuth

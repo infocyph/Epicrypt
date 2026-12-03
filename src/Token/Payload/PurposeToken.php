@@ -110,7 +110,7 @@ final readonly class PurposeToken
         $codec = new SignedPayloadCodec($key, clock: $this->clock);
 
         try {
-            $payload = $codec->verify($token, $this->context);
+            $payload = $codec->verify($token, $this->context, requireExpiry: true);
         } catch (ExpiredTokenException) {
             return $this->temporalFailure(
                 $token,
@@ -190,7 +190,7 @@ final readonly class PurposeToken
             throw new InvalidTokenException('Purpose token requires a valid token id.');
         }
         $subjectId = $payload['sub'] ?? null;
-        if ($subjectId !== null) {
+        if (array_key_exists('sub', $payload)) {
             if (!is_string($subjectId)) {
                 throw new InvalidTokenException('Purpose token subject must be a string.');
             }
@@ -209,7 +209,7 @@ final readonly class PurposeToken
         }
 
         return [
-            'subject_id' => $subjectId,
+            'subject_id' => is_string($subjectId) ? $subjectId : null,
             'token_id' => $tokenId,
             'issued_at' => $issuedAt,
             'not_before' => $this->integerClaim($payload, 'nbf', false),
