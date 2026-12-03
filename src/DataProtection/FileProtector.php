@@ -14,6 +14,8 @@ use Infocyph\Epicrypt\Internal\StreamIO;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyStatus;
+use Infocyph\Runwire\Exception\CancelledException;
+use LogicException;
 use Psr\Clock\ClockInterface;
 
 final readonly class FileProtector
@@ -113,7 +115,7 @@ final readonly class FileProtector
 
         $createdAt = $this->clock->now()->getTimestamp();
         $prefix = $this->encodePrefix($options, $createdAt);
-        StreamIO::writeAll($output, $prefix . "\n");
+        StreamIO::writeAll($output, $prefix . "\n", $context);
         new SecretStream($key, $prefix)->encryptStream($input, $output, $chunkSize, $context);
 
         return new ProtectionMetadata(
@@ -319,7 +321,7 @@ final readonly class FileProtector
         $output = StreamIO::writable($output);
         StreamIO::assertDistinctStreams($input, $output);
 
-        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options);
+        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options, $context);
         new SecretStream($key, $prefix)->decryptStream($input, $output, $chunkSize, $context);
 
         return new ProtectionMetadata(
@@ -354,7 +356,7 @@ final readonly class FileProtector
         $output = StreamIO::writable($output);
         StreamIO::assertDistinctStreams($input, $output);
 
-        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options);
+        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options, $context);
         if ($metadata['kid'] === null) {
             throw new DecryptionException('Protected-file key id is required for KeyRing decryption.');
         }
@@ -477,11 +479,15 @@ final readonly class FileProtector
      * @param resource $input
      * @return array{string, array{v: int, domain: string, alg: string, kid: ?string, purpose: string, created_at: int, aad: string}}
      * @throws DecryptionException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    private function readAndValidatePrefixFromStream(mixed $input, ProtectionOptions $options): array
+    private function readAndValidatePrefixFromStream(mixed $input, ProtectionOptions $options, ?RunwireExecutionContext $context): array
     {
         try {
-            $prefix = StreamIO::readLine($input, self::MAX_PREFIX_SIZE);
+            $prefix = StreamIO::readLine($input, self::MAX_PREFIX_SIZE, $context);
+        } catch (CancelledException|LogicException $exception) {
+            throw $exception;
         } catch (\Throwable $exception) {
             throw new DecryptionException('Invalid or truncated protected-file header.', 0, $exception);
         }

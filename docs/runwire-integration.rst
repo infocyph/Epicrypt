@@ -89,6 +89,12 @@ output streams may contain partial data: the host owns their publication.
 Remote JWKS cancellation from DNS resolution, HTTP, cache or caller-supplied clock operations is propagated and
 is not converted into a stale cached key result. Stale expiry is checked
 after a failed refresh, including time spent waiting for the transport.
+Stream reads and writes with borrowed execution check cancellation between
+bounded native I/O operations; partial write retries use bounded buffers.
+Header parsing checks cancellation periodically and preserves cancellation
+instead of wrapping it as invalid ciphertext. A blocking native read/write
+or filesystem lock cannot be interrupted by these cooperative checks; hosts
+must supply suitable stream timeout and scheduling policies.
 Regular file and remote JOSE I/O remain synchronous at the Epicrypt boundary;
 caller-owned approved-peer transports must enforce the transport contract and
 bounded timeouts, and propagate borrowed cancellation. Remote DNS names with a

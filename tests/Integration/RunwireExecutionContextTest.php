@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Tests\Integration;
 
 use DateTimeImmutable;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
+use Infocyph\Epicrypt\Internal\StreamIO;
 use Infocyph\Epicrypt\Crypto\SecretStream;
 use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
@@ -664,4 +665,58 @@ it('rejects non-contextual DNS before dispatch and never uses stale data for the
 
     expect(fn () => $remote->load(context: $context))->toThrow(RemoteJosePolicyException::class)
         ->and($request->completed())->toBeFalse();
+});
+
+it('observes borrowed cancellation before continuing a large stream write', function () {
+    $runtime = RuntimeContext::standalone();
+    $request = RequestContext::create($runtime);
+    $context = new RunwireExecutionContext($runtime, $request);
+    $wrapper = new class {
+        public mixed $context = null;
+
+        public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
+        {
+            unset($path, $mode, $options, $openedPath);
+
+            return true;
+        }
+
+        /** @throws RuntimeException */
+        public function stream_write(string $data): int
+        {
+            if (!is_resource($this->context)) {
+                throw new RuntimeException('Missing stream wrapper context.');
+            }
+            $options = stream_context_get_options($this->context);
+            $wrapperOptions = $options['epicryptcancelwrite'] ?? null;
+            $request = is_array($wrapperOptions) ? ($wrapperOptions['request'] ?? null) : null;
+            if (!$request instanceof RequestContext) {
+                throw new RuntimeException('Missing cancellation fixture request.');
+            }
+            if (!$request->cancelled()) {
+                $request->cancel(CancellationReason::HOST_CANCELLED);
+            }
+
+            return strlen($data);
+        }
+    };
+    stream_wrapper_register('epicryptcancelwrite', $wrapper::class);
+    $stream = fopen('epicryptcancelwrite://output', 'wb', false, stream_context_create([
+        'epicryptcancelwrite' => ['request' => $request],
+    ]));
+    if ($stream === false) {
+        stream_wrapper_unregister('epicryptcancelwrite');
+        throw new RuntimeException('Unable to open cancellation fixture stream.');
+    }
+
+    try {
+        expect(fn () => StreamIO::writeAll($stream, str_repeat('x', 1_048_576), $context))->toThrow(CancelledException::class)
+            ->and($request->completed())->toBeFalse()
+            ->and(get_resource_type($stream))->toBe('stream');
+        $position = ftell($stream);
+        expect(is_int($position) && $position > 0 && $position <= 65_536)->toBeTrue();
+    } finally {
+        fclose($stream);
+        stream_wrapper_unregister('epicryptcancelwrite');
+    }
 });

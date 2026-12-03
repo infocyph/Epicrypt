@@ -168,10 +168,12 @@ final readonly class SecretStream
      * @throws RuntimeException
      * @throws FileAccessException
      * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    private function assertNoTrailingData(mixed $input): void
+    private function assertNoTrailingData(mixed $input, ?RunwireExecutionContext $context): void
     {
-        if (StreamIO::readChunk($input, 1) !== null) {
+        if (StreamIO::readChunk($input, 1, $context) !== null) {
             throw new RuntimeException('Trailing data or a duplicate final frame was found.');
         }
     }
@@ -193,6 +195,8 @@ final readonly class SecretStream
      * @param resource $output
      * @throws RuntimeException
      * @throws FileAccessException
+     * @throws CancelledException
+     * @throws LogicException
      */
     private function decryptFrame(
         #[\SensitiveParameter]
@@ -200,6 +204,7 @@ final readonly class SecretStream
         string $frame,
         mixed $output,
         bool $finalSeen,
+        ?RunwireExecutionContext $context,
     ): bool {
         if ($finalSeen) {
             throw new RuntimeException('Trailing data or a duplicate final frame was found.');
@@ -222,7 +227,7 @@ final readonly class SecretStream
         if (!is_string($plaintext) || !is_int($tag)) {
             throw new RuntimeException('Invalid SecretStream decrypted frame values.');
         }
-        StreamIO::writeAll($output, $plaintext);
+        StreamIO::writeAll($output, $plaintext, $context);
 
         return $tag === SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL;
     }
@@ -238,7 +243,7 @@ final readonly class SecretStream
      */
     private function decryptFrames(mixed $input, mixed $output, int $chunkSize, ?RunwireExecutionContext $context): void
     {
-        $state = $this->initializePullFromStream($input);
+        $state = $this->initializePullFromStream($input, $context);
 
         try {
             $this->decryptRemainingFrames($input, $output, $state, $chunkSize, $context);
@@ -267,14 +272,14 @@ final readonly class SecretStream
         $frameSize = $chunkSize + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
         $finalSeen = false;
 
-        while (($frame = StreamIO::readChunk($input, $frameSize)) !== null) {
+        while (($frame = StreamIO::readChunk($input, $frameSize, $context)) !== null) {
             $context?->checkpoint();
             $shortFrame = strlen($frame) < $frameSize;
-            $finalSeen = $this->decryptFrame($state, $frame, $output, $finalSeen);
+            $finalSeen = $this->decryptFrame($state, $frame, $output, $finalSeen, $context);
             $context?->assertActive();
 
             if ($finalSeen) {
-                $this->assertNoTrailingData($input);
+                $this->assertNoTrailingData($input, $context);
                 $context?->assertActive();
 
                 return;
@@ -304,8 +309,8 @@ final readonly class SecretStream
 
         try {
             $context?->assertActive();
-            $written += StreamIO::writeAll($output, $this->framingPrefix . $header);
-            $buffer = StreamIO::readChunk($input, $chunkSize);
+            $written += StreamIO::writeAll($output, $this->framingPrefix . $header, $context);
+            $buffer = StreamIO::readChunk($input, $chunkSize, $context);
 
             if ($buffer === null) {
                 $finalFrame = sodium_crypto_secretstream_xchacha20poly1305_push(
@@ -315,7 +320,7 @@ final readonly class SecretStream
                     SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL,
                 );
 
-                $written += StreamIO::writeAll($output, $finalFrame);
+                $written += StreamIO::writeAll($output, $finalFrame, $context);
                 $context?->assertActive();
 
                 return $written;
@@ -323,7 +328,7 @@ final readonly class SecretStream
 
             while (true) {
                 $context?->checkpoint();
-                $next = StreamIO::readChunk($input, $chunkSize);
+                $next = StreamIO::readChunk($input, $chunkSize, $context);
                 $final = $next === null;
                 $frame = sodium_crypto_secretstream_xchacha20poly1305_push(
                     $state,
@@ -333,7 +338,7 @@ final readonly class SecretStream
                         ? SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL
                         : SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE,
                 );
-                $written += StreamIO::writeAll($output, $frame);
+                $written += StreamIO::writeAll($output, $frame, $context);
                 $context?->assertActive();
 
                 if ($final) {
@@ -351,11 +356,13 @@ final readonly class SecretStream
      * @throws RuntimeException
      * @throws FileAccessException
      * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    private function initializePullFromStream(mixed $input): string
+    private function initializePullFromStream(mixed $input, ?RunwireExecutionContext $context): string
     {
         if ($this->framingPrefix !== '') {
-            $prefix = StreamIO::readChunk($input, strlen($this->framingPrefix));
+            $prefix = StreamIO::readChunk($input, strlen($this->framingPrefix), $context);
             if ($prefix === null
                 || strlen($prefix) !== strlen($this->framingPrefix)
                 || !hash_equals($this->framingPrefix, $prefix)) {
@@ -363,7 +370,7 @@ final readonly class SecretStream
             }
         }
 
-        $header = StreamIO::readChunk($input, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES);
+        $header = StreamIO::readChunk($input, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES, $context);
         if ($header === null || strlen($header) !== SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES) {
             throw new RuntimeException('Invalid or truncated SecretStream header.');
         }

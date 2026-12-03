@@ -151,7 +151,7 @@ final readonly class FileHasher
         $finalized = false;
 
         try {
-            while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE)) !== null) {
+            while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE, $context)) !== null) {
                 $context?->checkpoint();
                 sodium_crypto_generichash_update($state, $chunk);
             }
@@ -182,7 +182,7 @@ final readonly class FileHasher
         }
 
         $hashContext = hash_init($this->algorithm->value);
-        while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE)) !== null) {
+        while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE, $context)) !== null) {
             $context?->checkpoint();
             hash_update($hashContext, $chunk);
         }

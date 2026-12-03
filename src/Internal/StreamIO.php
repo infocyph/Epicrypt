@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Infocyph\Epicrypt\Internal;
 
 use Infocyph\Epicrypt\Exception\FileAccessException;
+use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
+use Infocyph\Runwire\Exception\CancelledException;
+use LogicException;
 
 /** @internal */
 final class StreamIO
 {
+    private const int IO_RETRY_BYTES = 64 * 1024;
+
     /**
      * @throws FileAccessException
      */
@@ -86,9 +91,12 @@ final class StreamIO
      * @param resource $stream
      * @throws FileAccessException
      * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    public static function readChunk(mixed $stream, int $maximumBytes): ?string
+    public static function readChunk(mixed $stream, int $maximumBytes, ?RunwireExecutionContext $context = null): ?string
     {
+        $context?->assertActive();
         $stream = self::readable($stream);
         if ($maximumBytes < 1) {
             throw new \InvalidArgumentException('Maximum read size must be positive.');
@@ -100,8 +108,9 @@ final class StreamIO
 
         $buffer = '';
         while (strlen($buffer) < $maximumBytes && !feof($stream)) {
-            $remaining = max(1, $maximumBytes - strlen($buffer));
-            $chunk = fread($stream, $remaining);
+            $remaining = $maximumBytes - strlen($buffer);
+            $chunk = fread($stream, $context === null ? $remaining : min($remaining, self::IO_RETRY_BYTES));
+            $context?->assertActive();
             if ($chunk === false) {
                 throw new FileAccessException('Unable to read from input stream.');
             }
@@ -112,7 +121,12 @@ final class StreamIO
                 break;
             }
             $buffer .= $chunk;
+            if (strlen($buffer) < $maximumBytes && !feof($stream)) {
+                $context?->checkpoint();
+            }
         }
+
+        $context?->assertActive();
 
         return $buffer === '' && feof($stream) ? null : $buffer;
     }
@@ -121,9 +135,12 @@ final class StreamIO
      * @param resource $stream
      * @throws FileAccessException
      * @throws \InvalidArgumentException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    public static function readLine(mixed $stream, int $maximumBytes): string
+    public static function readLine(mixed $stream, int $maximumBytes, ?RunwireExecutionContext $context = null): string
     {
+        $context?->assertActive();
         $stream = self::readable($stream);
         if ($maximumBytes < 1) {
             throw new \InvalidArgumentException('Maximum line size must be positive.');
@@ -132,6 +149,9 @@ final class StreamIO
         $line = '';
         while (strlen($line) <= $maximumBytes) {
             $byte = fread($stream, 1);
+            if ($byte === false || $byte === '' || $byte === "\n") {
+                $context?->assertActive();
+            }
             if ($byte === false) {
                 throw new FileAccessException('Unable to read from input stream.');
             }
@@ -148,7 +168,12 @@ final class StreamIO
                 return $line;
             }
             $line .= $byte;
+            if (strlen($line) % 256 === 0) {
+                $context?->checkpoint();
+            }
         }
+
+        $context?->assertActive();
 
         throw new FileAccessException('Input stream line exceeds the configured size bound.');
     }
@@ -275,19 +300,27 @@ final class StreamIO
     /**
      * @param resource $stream
      * @throws FileAccessException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    public static function writeAll(mixed $stream, #[\SensitiveParameter] string $data): int
+    public static function writeAll(mixed $stream, #[\SensitiveParameter] string $data, ?RunwireExecutionContext $context = null): int
     {
+        $context?->assertActive();
         $stream = self::writable($stream);
         $length = strlen($data);
         $offset = 0;
 
         while ($offset < $length) {
-            $written = fwrite($stream, substr($data, $offset));
-            if ($written === false || $written < 1) {
+            $chunk = $offset === 0 && $context === null ? $data : substr($data, $offset, self::IO_RETRY_BYTES);
+            $written = fwrite($stream, $chunk);
+            $context?->assertActive();
+            if ($written === false || $written < 1 || $written > strlen($chunk)) {
                 throw new FileAccessException('Unable to write the complete output stream.');
             }
             $offset += $written;
+            if ($offset < $length) {
+                $context?->checkpoint();
+            }
         }
 
         return $length;
