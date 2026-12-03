@@ -161,7 +161,7 @@ final readonly class RemoteJwks
         try {
             $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null);
         } catch (RemoteJosePolicyException) {
-            if ($this->cache?->delete($this->cacheKey) === false) {
+            if ($this->cache->delete($this->cacheKey) === false) {
                 throw new KeyResolutionException('Remote JWKS cache invalidation failed.');
             }
 
@@ -218,6 +218,35 @@ final readonly class RemoteJwks
     }
 
     /**
+     * @return array<string, mixed>|null
+     * @throws RemoteJosePolicyException
+     */
+    private function normalizeKey(#[\SensitiveParameter] mixed $key): ?array
+    {
+        if (!is_array($key)) {
+            return null;
+        }
+        if (($key['kty'] ?? null) === 'oct' || array_intersect_key($key, self::PRIVATE_JWK_MEMBERS) !== []) {
+            throw new RemoteJosePolicyException('Remote JWKS must not contain private or symmetric key material.');
+        }
+
+        try {
+            JosePolicy::assertMemberCount($key, JosePolicy::MAX_JWK_MEMBERS, 'Remote JWK');
+        } catch (Throwable) {
+            return null;
+        }
+        $entry = [];
+        foreach ($key as $name => $value) {
+            if (!is_string($name)) {
+                return null;
+            }
+            $entry[$name] = $value;
+        }
+
+        return $entry;
+    }
+
+    /**
      * @return list<array<string, mixed>>|null
      * @throws RemoteJosePolicyException
      */
@@ -229,25 +258,9 @@ final readonly class RemoteJwks
 
         $normalized = [];
         foreach ($keys as $key) {
-            if (!is_array($key)) {
+            $entry = $this->normalizeKey($key);
+            if ($entry === null) {
                 return null;
-            }
-
-            if (($key['kty'] ?? null) === 'oct' || array_intersect_key($key, self::PRIVATE_JWK_MEMBERS) !== []) {
-                throw new RemoteJosePolicyException('Remote JWKS must not contain private or symmetric key material.');
-            }
-
-            try {
-                JosePolicy::assertMemberCount($key, JosePolicy::MAX_JWK_MEMBERS, 'Remote JWK');
-            } catch (Throwable) {
-                return null;
-            }
-            $entry = [];
-            foreach ($key as $name => $value) {
-                if (!is_string($name)) {
-                    return null;
-                }
-                $entry[$name] = $value;
             }
             $normalized[] = $entry;
         }

@@ -891,4 +891,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 3278b58 run 47050859675, release job 144062262440 and QA job 144062365235 identify the same blank-line-before-try Pint rule in RemoteJwks::cached. Apply the processor's exact whitespace correction. Documentation 47050859320 passed. No runtime or detector change. Recheck cumulative head.
 
+| B09i5c | Reconcile remote admission complexity and certificate boundary typing | Submitted; hosted verification pending |
+
+- Analysis 144062365154 at 3278b58 reports PHPStan nullsafe.neverNull in cached(), complexity.functionLike (15) in normalizeKeys(), and both analyzers flag the list check on a parameter already documented as a list. The cache entry guarantees a non-null cache; use direct delete there. Separate cohesive per-key normalization from bounded collection traversal, preserving every rejection and cache policy. Document the certificate binding internal input as an array of string values before its explicit list admission; do not remove the runtime guard. STRUCT-01/TYPE-01/FLOW-02: source-level corrections only, no suppressions or gate change. Cumulative exact-head verification required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

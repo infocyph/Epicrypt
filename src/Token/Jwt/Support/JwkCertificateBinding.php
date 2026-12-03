@@ -17,7 +17,7 @@ final class JwkCertificateBinding
 
     /**
      * @param array<string, mixed> $jwk
-     * @param list<string> $certificateChainPem
+     * @param array<array-key, string> $certificateChainPem
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
