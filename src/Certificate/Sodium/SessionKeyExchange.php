@@ -17,7 +17,11 @@ final class SessionKeyExchange implements KeyExchangeInterface
         string $serverPublicKey,
     ): DirectionalSessionKeys {
         $this->validateKxInputs($clientKeyPair, $serverPublicKey);
-        [$receive, $transmit] = sodium_crypto_kx_client_session_keys($clientKeyPair, $serverPublicKey);
+        try {
+            [$receive, $transmit] = sodium_crypto_kx_client_session_keys($clientKeyPair, $serverPublicKey);
+        } catch (\SodiumException $exception) {
+            throw new InvalidKeyException('Sodium client session key derivation failed.', 0, $exception);
+        }
 
         return new DirectionalSessionKeys($receive, $transmit);
     }
@@ -54,7 +58,11 @@ final class SessionKeyExchange implements KeyExchangeInterface
         string $clientPublicKey,
     ): DirectionalSessionKeys {
         $this->validateKxInputs($serverKeyPair, $clientPublicKey);
-        [$receive, $transmit] = sodium_crypto_kx_server_session_keys($serverKeyPair, $clientPublicKey);
+        try {
+            [$receive, $transmit] = sodium_crypto_kx_server_session_keys($serverKeyPair, $clientPublicKey);
+        } catch (\SodiumException $exception) {
+            throw new InvalidKeyException('Sodium server session key derivation failed.', 0, $exception);
+        }
 
         return new DirectionalSessionKeys($receive, $transmit);
     }
@@ -73,7 +81,11 @@ final class SessionKeyExchange implements KeyExchangeInterface
             throw new InvalidKeyException('Sodium key exchange requires valid curve25519 private/public keys.', 0, $e);
         }
 
-        return sodium_crypto_scalarmult($private, $public);
+        try {
+            return sodium_crypto_scalarmult($private, $public);
+        } catch (\SodiumException $exception) {
+            throw new InvalidKeyException('Sodium shared-secret derivation failed.', 0, $exception);
+        }
     }
 
     /** @throws InvalidKeyException */

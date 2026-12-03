@@ -344,3 +344,7 @@ it:
 
    $rsa4096 = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_4096)->generate();
    $p384 = KeyPairGenerator::ec(OpenSslCurveName::SECP384R1)->generate();
+
+Native key exchange rejects low-order peer public keys with
+``InvalidKeyException``, including the all-zero public value. Such rejection
+is a cryptographic failure, not a retryable connection failure.

@@ -53,3 +53,16 @@ it('round trips AEGIS when available and otherwise fails without downgrading', f
     expect(fn() => $cipher->encryptWithBinaryKey('message', random_bytes($algorithm->keyLength())))
         ->toThrow(CryptoException::class, $algorithm->value . ' is not available');
 })->with([AeadAlgorithm::AEGIS_128L, AeadAlgorithm::AEGIS_256]);
+
+it('rejects low-order peer keys at every Sodium key exchange boundary', function () {
+    $exchange = new SessionKeyExchange();
+    $pair = $exchange->generateKeyPair();
+    $private = sodium_crypto_kx_secretkey($pair);
+    $public = sodium_crypto_kx_publickey($pair);
+    $invalid = str_repeat("\0", SODIUM_CRYPTO_KX_PUBLICKEYBYTES);
+
+    expect(strlen($exchange->deriveSharedSecretFromBinaryKeys($private, $public)))->toBe(32)
+        ->and(fn () => $exchange->deriveSharedSecretFromBinaryKeys($private, $invalid))->toThrow(InvalidKeyException::class)
+        ->and(fn () => $exchange->clientSessionKeys($pair, $invalid))->toThrow(InvalidKeyException::class)
+        ->and(fn () => $exchange->serverSessionKeys($pair, $invalid))->toThrow(InvalidKeyException::class);
+});
