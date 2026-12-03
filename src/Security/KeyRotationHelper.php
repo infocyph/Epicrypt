@@ -98,7 +98,7 @@ final class KeyRotationHelper
     ): KeyVerificationResult {
         if ($kid !== null) {
             $entry = $keySet instanceof KeyRing ? $this->resolveRingEntry($kid, $keySet) : null;
-            $computed = $this->signWithKey($payload, $entry?->key ?? $this->resolve($kid, $keySet));
+            $computed = $this->signWithKey($payload, $entry->key ?? $this->resolve($kid, $keySet));
 
             return new KeyVerificationResult(
                 SecureCompare::equals($computed, $signature),

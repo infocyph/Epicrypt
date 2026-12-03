@@ -706,4 +706,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Reviewed PurposeToken, SignedPayloadCodec, AbstractPurposeToken and CsrfTokenManager. Dedicated issuance calculated expiration (and PurposeToken not-before admission) from one clock read, then the codec independently sampled issuance; a one-second TTL could fail on the next tick and an admitted not-before could become earlier than signed issuance. Forward the exact operation timestamp through the existing internal codec; generic SignedPayload keeps its existing default clock path. Deterministic advancing-clock regression covers action/CSRF minimum TTL and verified purpose-token not-before equality. Key-ring eligibility remains independently enforced. No wire-format change or public API change. CORE-01 / SEC / TYPE. Cumulative CI required.
 
+| B09i3a | Apply PHPStan null-coalescing property refinement | Submitted; hosted verification pending |
+
+- At 4774c34, Security & Standards 47024684064 completed 38 success, four failures, three conditional skips; Documentation 47024683404 passed. All six QA jobs, benchmarks and independent security tests passed; Psalm passed. All four failed jobs share one PHPStan nullsafe.neverNull finding in KeyRotationHelper.php:101 (analysis 143974822318). Remove redundant nullsafe operator inside the null-coalescing expression, as PHPStan directs; PHP coalescing preserves the absent-entry fallback. Named KeyRing verification remains single-resolution. No changes to tests, configuration or security policy.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
