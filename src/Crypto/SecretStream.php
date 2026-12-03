@@ -86,6 +86,7 @@ final readonly class SecretStream
     ): void {
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
         $this->assertValidChunkSize($chunkSize);
 
         try {
@@ -146,6 +147,7 @@ final readonly class SecretStream
     ): int {
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
         $this->assertValidChunkSize($chunkSize);
 
         try {

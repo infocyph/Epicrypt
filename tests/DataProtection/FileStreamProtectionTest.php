@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Infocyph\Epicrypt\Crypto\SecretStream;
 use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
+use Infocyph\Epicrypt\Exception\FileAccessException;
 
 const EPICRYPT_V2_FILE_FIXTURE_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 const EPICRYPT_V2_FILE_FIXTURE = 'ZXAyLmV5SjJJam95TENKa2IyMWhhVzRpT2lKbWFXeGxJaXdpWVd4bklqb2llR05vWVdOb1lUSXdMWEJ2YkhreE16QTFMWE5sWTNKbGRITjBjbVZoYlNJc0ltdHBaQ0k2SW1acGVIUjFjbVV0YTJWNUlpd2ljSFZ5Y0c5elpTSTZJbkJvWVhObExXRWlMQ0pqY21WaGRHVmtYMkYwSWpveE56QXdNREF3TURBd0xDSmhZV1FpT2lKa1IxWjFXVmMxTUZCWVFtOVpXRTVzVEZkRkluMAq/HXnKRHjCTA4LHHdXH6IrMQOwbm6mhfgvSNSYuXPeBQIWok2KjSBJL0etPhjxf2teu+Q+rmaHprL98mD6CdROpGo4jkzU+8EPb0I+O+24QEsnJYytVTE0K1fLUQCvFK+T5xt8BHg56B9YWW4WN/g=';
@@ -97,4 +98,29 @@ it('decrypts the frozen Epicrypt 2.x protected-file fixture', function () {
     expect(stream_get_contents($output))->toBe("Epicrypt 2.x protected file fixture\n")
         ->and($result->createdAt)->toBe(1_700_000_000)
         ->and($result->keyId)->toBe('fixture-key');
+});
+
+it('rejects aliased input and output streams before modifying content or position', function () {
+    $key = random_bytes(32);
+    $stream = fopen('php://temp', 'w+b');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to allocate stream alias fixture.');
+    }
+    $plaintext = 'preserve-original-content';
+    fwrite($stream, $plaintext);
+    rewind($stream);
+    $secretStream = new SecretStream($key);
+    $protector = new FileProtector();
+    $options = new ProtectionOptions('stream-alias');
+
+    try {
+        expect(fn () => $secretStream->encryptStream($stream, $stream))->toThrow(FileAccessException::class)
+            ->and(fn () => $secretStream->decryptStream($stream, $stream))->toThrow(FileAccessException::class)
+            ->and(fn () => $protector->protectStreamWithBinaryKey($stream, $stream, $key, $options))->toThrow(FileAccessException::class)
+            ->and(fn () => $protector->unprotectStreamWithBinaryKey($stream, $stream, $key, $options))->toThrow(FileAccessException::class)
+            ->and(ftell($stream))->toBe(0)
+            ->and(stream_get_contents($stream))->toBe($plaintext);
+    } finally {
+        fclose($stream);
+    }
 });

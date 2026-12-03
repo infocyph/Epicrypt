@@ -109,6 +109,7 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
 
         $createdAt = $this->clock->now()->getTimestamp();
         $prefix = $this->encodePrefix($options, $createdAt);
@@ -146,6 +147,7 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
         $entry = $keyRing->activeForWrite(KeyPurpose::FILE_PROTECTION, self::ALGORITHM);
 
         return $this->protectStream(
@@ -315,6 +317,7 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
 
         [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options);
         new SecretStream($key, $prefix)->decryptStream($input, $output, $chunkSize, $context);
@@ -349,6 +352,7 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
 
         [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options);
         if ($metadata['kid'] === null) {

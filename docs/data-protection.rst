@@ -192,6 +192,9 @@ local publication layer; application frameworks should not wrap it in a second
 temporary/backup protocol.
 
 The stream APIs intentionally do not stage or publish caller-owned streams.
+Input and output must be distinct resources; using the same resource is
+rejected before reading or writing. Callers must also avoid separate handles
+that refer to overlapping storage.
 They process bounded chunks and leave stream lifetime, rollback, localization
 and remote-storage commit semantics to the caller. Epicrypt has no production
 Pathwise dependency. Local path APIs accept local filesystem paths only; storage

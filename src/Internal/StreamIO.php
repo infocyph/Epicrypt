@@ -37,6 +37,18 @@ final class StreamIO
     }
 
     /**
+     * @param resource $input
+     * @param resource $output
+     * @throws FileAccessException
+     */
+    public static function assertDistinctStreams(mixed $input, mixed $output): void
+    {
+        if ($input === $output) {
+            throw new FileAccessException('Input and output must be distinct stream resources.');
+        }
+    }
+
+    /**
      * @throws FileAccessException
      */
     public static function assertLocalPath(string $path): void

@@ -675,4 +675,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At e6acb41 run 47020781657: 38 passed, four failed, three conditional skips; Documentation 47020781269 passed. All six QA configurations passed, Psalm passed, and the four red jobs share one PHPStan argument.type diagnostic in Signature.php:67 (PHP 8.5 job 143961703049 and release acceptance 143961631413). Restore the previously verified exact native signature width guard so PHPStan can infer non-empty-string at the native call. Early fixed-width decoding remains intact; no changes to successful signature verification, malformed-input denial, analyzer configuration or suppression policy. Recheck exact cumulative HEAD.
 
+| B09h1 | Reject input/output stream aliasing before mutation | Submitted; hosted verification pending |
+
+- At 7bd66fb, run 47021335764 had 38 passing jobs, one failed ordinary PHP 8.4 benchmark, two cancelled matrix peers, one running acceptance and three skips at review. Documentation passed. Keep benchmark thresholds unchanged and investigate performance separately; no full-green claim.
+- SecretStream and all FileProtector stream paths now reject the same input/output resource before any read or write, including key-ring paths. Shared StreamIO guard; regression preserves source content and cursor for encryption and decryption rejection. Separate handles aliasing storage remain the caller's responsibility; no ownership or wire-format change. SEC / DATA / CORE-01. Exact-head CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
