@@ -871,6 +871,6 @@ it('preserves decoded public JWKS metadata and detaches cache member references'
     $loaded = $cached->load();
     $kid = 'second';
     expect($loaded['keys'][0]['kid'])->toBe('first')
-        ->and($cached->load()['keys'][0]['kid'])->toBe('second')
+        ->and($cached->load()['keys'][0]['kid'])->toBe($kid)
         ->and($client->getRequests())->toHaveCount(1);
 });
