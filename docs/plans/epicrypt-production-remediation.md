@@ -883,4 +883,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Analysis job 144060618594 at e622149 reports one Psalm ArgumentTypeCoercion at Jwks2Test.php:321, random_bytes($width - 1). PHPStan passed. Derive the one-byte-short test key from the already generated valid key with substr, retaining exact malformed-width assertion. No production change or suppression. The reflection failure in QA/mutation is separately addressed by B09i4y2. Exact-head verification pending.
 
+| B09i5a | Reject private material at the remote public JWKS cache boundary | Submitted; exact-head hosted verification pending |
+
+- SEC-01/DATA (public key cache ownership): a remote document could previously carry d/p/q/dp/dq/qi/oth/k or oct keys into the public-key cache and load result. Deny on member presence (including null) or symmetric key type, before publication. A policy rejection cannot use stale keys. A contaminated cached entry is evicted before retrieval; failure to invalidate remains fail closed. Existing malformed-structure and ordinary transient failure behavior preserved. No new dependencies, storage adapter, cache namespace or public API; compatibility tightening documented. Positive public retrieval and negative remote/cache/stale regressions added. FLOW-02/EXEC-03 exact-head verification pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

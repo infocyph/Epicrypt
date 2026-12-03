@@ -80,6 +80,9 @@ Security boundary changes
   entry. Binding accepts at most 16 certificates and at most 1 MiB per
   encoded certificate input; reconstructed PEM must also fit that bound.
   Binding is not a replacement for certificate-chain validation.
+  Remote JWKS rejects symmetric key types and any private key member,
+  including present null values, before cache publication or stale fallback.
+  Contaminated cached sets are invalidated before a fresh retrieval.
   RSA and EC private JWK export reads PEM through native OpenSSL; expanded
   Ed25519 secret keys must match the public key derived from their seed.
   RSA JWK import and export support 2048 to 8192-bit moduli; encoded RSA

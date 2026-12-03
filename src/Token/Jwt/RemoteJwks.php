@@ -23,6 +23,17 @@ use Throwable;
 
 final readonly class RemoteJwks
 {
+    private const array PRIVATE_JWK_MEMBERS = [
+        'd' => true,
+        'p' => true,
+        'q' => true,
+        'dp' => true,
+        'dq' => true,
+        'qi' => true,
+        'oth' => true,
+        'k' => true,
+    ];
+
     private string $cacheKey;
 
     private RemoteJoseResource $resource;
@@ -135,7 +146,10 @@ final readonly class RemoteJwks
         }
     }
 
-    /** @return array{jwks: array{keys: list<array<string, mixed>>}, freshUntil: int, staleUntil: int}|null */
+    /**
+     * @return array{jwks: array{keys: list<array<string, mixed>>}, freshUntil: int, staleUntil: int}|null
+     * @throws KeyResolutionException
+     */
     private function cached(): ?array
     {
         $entry = $this->cache?->get($this->cacheKey);
@@ -143,7 +157,15 @@ final readonly class RemoteJwks
             || !is_array($entry['jwks'] ?? null)) {
             return null;
         }
-        $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null);
+        try {
+            $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null);
+        } catch (RemoteJosePolicyException) {
+            if ($this->cache?->delete($this->cacheKey) === false) {
+                throw new KeyResolutionException('Remote JWKS cache invalidation failed.');
+            }
+
+            return null;
+        }
         if ($keys === null || $entry['staleUntil'] < $entry['freshUntil']) {
             return null;
         }
@@ -194,7 +216,10 @@ final readonly class RemoteJwks
         return [['keys' => $keys], $cachePolicy];
     }
 
-    /** @return list<array<string, mixed>>|null */
+    /**
+     * @return list<array<string, mixed>>|null
+     * @throws RemoteJosePolicyException
+     */
     private function normalizeKeys(#[\SensitiveParameter] mixed $keys): ?array
     {
         if (!is_array($keys) || !array_is_list($keys) || count($keys) > $this->configuration->maximumKeys) {
@@ -205,6 +230,10 @@ final readonly class RemoteJwks
         foreach ($keys as $key) {
             if (!is_array($key)) {
                 return null;
+            }
+
+            if (($key['kty'] ?? null) === 'oct' || array_intersect_key($key, self::PRIVATE_JWK_MEMBERS) !== []) {
+                throw new RemoteJosePolicyException('Remote JWKS must not contain private or symmetric key material.');
             }
 
             try {

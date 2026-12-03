@@ -805,3 +805,47 @@ it('never returns stale keys when the transport or resolver has a programming er
 
     expect(fn () => $remote->load())->toThrow(\TypeError::class, 'Host adapter failed its programming contract.');
 })->with([false, true]);
+
+/** @param array<string, mixed> $key */
+it('rejects private and symmetric remote JWKS without caching or stale fallback', function (array $key) {
+    $factory = new Psr17Factory();
+    $cache = remoteJwksCache();
+    $clock = remoteJwksClock(1000);
+    $configuration = new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks', minimumTtl: 1, maximumTtl: 1, staleTtl: 30);
+    $client = new Client($factory);
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], '{"keys":[]}'));
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], json_encode(['keys' => [$key]], JSON_THROW_ON_ERROR)));
+    $remote = new RemoteJwks($client, $factory, $configuration, $cache, $clock, remoteJwksResolver());
+    expect($remote->load())->toBe(['keys' => []]);
+    $cacheKey = remoteJwksCacheKey($configuration);
+    $previous = $cache->get($cacheKey);
+    $clock->timestamp = 1002;
+
+    expect(fn () => $remote->load())->toThrow(RemoteJosePolicyException::class)
+        ->and($cache->get($cacheKey))->toBe($previous)
+        ->and($client->getRequests())->toHaveCount(2);
+})->with([
+    'private scalar' => [['kty' => 'EC', 'd' => 'synthetic']],
+    'explicit null private member' => [['kty' => 'RSA', 'qi' => null]],
+    'symmetric type' => [['kty' => 'oct']],
+    'symmetric material' => [['kty' => 'OKP', 'k' => 'synthetic']],
+]);
+
+it('evicts contaminated cached JWKS before fetching public keys', function () {
+    $factory = new Psr17Factory();
+    $cache = remoteJwksCache();
+    $configuration = new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks');
+    $cacheKey = remoteJwksCacheKey($configuration);
+    $cache->set($cacheKey, [
+        'jwks' => ['keys' => [['kty' => 'RSA', 'd' => 'synthetic']]],
+        'freshUntil' => 1100,
+        'staleUntil' => 1200,
+    ]);
+    $client = new Client($factory);
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json', 'Cache-Control' => 'no-store'], '{"keys":[]}'));
+    $remote = new RemoteJwks($client, $factory, $configuration, $cache, remoteJwksClock(1000), remoteJwksResolver());
+
+    expect($remote->load())->toBe(['keys' => []])
+        ->and($cache->has($cacheKey))->toBeFalse()
+        ->and($client->getRequests())->toHaveCount(1);
+});
