@@ -128,4 +128,6 @@ HKDF supports only ``HkdfAlgorithm::SHA256``, ``SHA384``, and ``SHA512`` and
 defaults to SHA-256; set a unique non-empty ``info`` value for each purpose.
 ``deriveFromPassword()`` uses Argon2id with a Base64URL Sodium pwhash salt,
 while ``deriveBinaryFromPassword()`` is the raw-byte variant. Never substitute
-fast HKDF for password stretching.
+fast HKDF for password stretching. Fixed-width encoded root keys and password
+salts are rejected before decoding if their encoded length is incorrect;
+canonical Base64URL validation remains mandatory.

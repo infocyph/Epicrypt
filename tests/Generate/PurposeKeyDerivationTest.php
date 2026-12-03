@@ -56,3 +56,21 @@ it('rejects weak masters, ambiguous labels, and unsafe output sizes', function (
         ->and(fn() => $deriver->derivePurposeKeyBinary(str_repeat('m', 32), 'token', length: 8))
         ->toThrow(ConfigurationException::class);
 });
+
+it('bounds encoded fixed-width derivation inputs while preserving binary equivalence', function () {
+    $deriver = new KeyDeriver();
+    $root = str_repeat('k', SODIUM_CRYPTO_KDF_KEYBYTES);
+    $salt = str_repeat('s', SODIUM_CRYPTO_PWHASH_SALTBYTES);
+
+    expect(Base64Url::decode($deriver->subkey(Base64Url::encode($root), 1, 'EPAPP001')))
+        ->toBe($deriver->subkeyBinary($root, 1, 'EPAPP001'))
+        ->and(Base64Url::decode($deriver->deriveFromPassword('fixture-password', Base64Url::encode($salt), 32, 1, 8192)))
+        ->toBe($deriver->deriveBinaryFromPassword('fixture-password', $salt, 32, 1, 8192));
+
+    foreach ([str_repeat('A', 1_048_576), 'AA', str_repeat('!', 43)] as $invalid) {
+        expect(fn () => $deriver->subkey($invalid, 1, 'EPAPP001'))->toThrow(ConfigurationException::class)
+            ->and(fn () => $deriver->deriveFromPassword('fixture-password', $invalid, 32, 1, 8192))->toThrow(ConfigurationException::class);
+    }
+    expect(fn () => $deriver->subkey(str_repeat('A', 42) . 'B', 1, 'EPAPP001'))->toThrow(ConfigurationException::class)
+        ->and(fn () => $deriver->deriveFromPassword('fixture-password', str_repeat('A', 21) . 'B', 32, 1, 8192))->toThrow(ConfigurationException::class);
+});

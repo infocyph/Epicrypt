@@ -51,7 +51,7 @@ final class KeyDeriver
     ): string {
         return Base64Url::encode($this->derivePasswordBinary(
             $password,
-            Base64Url::decode($salt),
+            $this->decodeFixedLength($salt, SODIUM_CRYPTO_PWHASH_SALTBYTES, 'Salt'),
             $length,
             $opslimit,
             $memlimit,
@@ -140,7 +140,12 @@ final class KeyDeriver
         string $context,
         int $length = 32,
     ): string {
-        return Base64Url::encode($this->deriveSubkey(Base64Url::decode($rootKey), $subkeyId, $context, $length));
+        return Base64Url::encode($this->deriveSubkey(
+            $this->decodeFixedLength($rootKey, SODIUM_CRYPTO_KDF_KEYBYTES, 'Root key'),
+            $subkeyId,
+            $context,
+            $length,
+        ));
     }
 
     /** @throws ConfigurationException */
@@ -176,6 +181,16 @@ final class KeyDeriver
                 $maximum,
             ));
         }
+    }
+
+    /** @throws ConfigurationException */
+    private function decodeFixedLength(#[\SensitiveParameter] string $value, int $length, string $label): string
+    {
+        if (strlen($value) !== intdiv($length * 4 + 2, 3)) {
+            throw new ConfigurationException(sprintf('%s must be exactly %d bytes.', $label, $length));
+        }
+
+        return Base64Url::decode($value);
     }
 
     /** @throws ConfigurationException */
