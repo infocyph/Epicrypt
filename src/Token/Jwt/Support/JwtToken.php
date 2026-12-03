@@ -177,11 +177,11 @@ final class JwtToken
         $length = strlen($json);
         $keys = 0;
         $commas = 0;
-        for ($offset = 0; $offset < $length; $offset++) {
-            $offset += strcspn($json, '{}[],"', $offset);
-            if ($offset === $length) {
-                break;
-            }
+        for (
+            $offset = strcspn($json, '{}[],"');
+            $offset < $length;
+            $offset += 1 + strcspn($json, '{}[],"', $offset + 1)
+        ) {
             $character = $json[$offset];
             if (in_array($character, ['{', '}', '[', ']'], true)) {
                 self::trackContainer($containers, $character);
