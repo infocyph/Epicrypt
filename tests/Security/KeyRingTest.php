@@ -111,3 +111,27 @@ it('permits fallback keys for verification but not new rotation signatures', fun
         ->and($rotation->sign('manifest', 'current', $ring))->toBe($newSignature)
         ->and(fn () => $rotation->sign('manifest', 'previous', $ring))->toThrow(KeyResolutionException::class);
 });
+
+it('uses one eligibility snapshot for named rotation verification', function () {
+    $clock = new class implements ClockInterface {
+        private int $timestamp = 1999;
+
+        #[\Override]
+        public function now(): DateTimeImmutable
+        {
+            return new DateTimeImmutable('@' . $this->timestamp++);
+        }
+    };
+    $key = random_bytes(32);
+    $ring = new KeyRing([
+        new KeyRingEntry('previous', $key, KeyStatus::FALLBACK, KeyPurpose::KEY_ROTATION, 'sha256', notAfter: 2000),
+    ], $clock);
+    $rotation = new KeyRotationHelper();
+    $signature = $rotation->sign('manifest', 'previous', ['previous' => $key]);
+    $result = $rotation->verifyResult('manifest', $signature, $ring, 'previous');
+
+    expect($result->verified)->toBeTrue()
+        ->and($result->matchedKeyId)->toBe('previous')
+        ->and($result->usedFallbackKey)->toBeTrue()
+        ->and(fn () => $rotation->verify('manifest', $signature, $ring, 'previous'))->toThrow(KeyResolutionException::class);
+});
