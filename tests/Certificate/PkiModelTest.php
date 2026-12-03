@@ -142,7 +142,8 @@ it('reproduces the consumer direct CA chain with passphrase-protected keys', fun
         ->and($verifier->verify($leaf, [$foreign]))->toBeFalse()
         ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_CLIENT))->toBeFalse()
         ->and(fn () => $verifier->verify($leaf, [$foreign . $root]))->toThrow(ConfigurationException::class)
-        ->and(fn () => $verifier->verify($leaf . $foreign, [$root]))->toThrow(ConfigurationException::class);
+        ->and(fn () => $verifier->verify($leaf . $foreign, [$root]))->toThrow(ConfigurationException::class)
+        ->and(fn () => new CertificateAuthority()->signCsr($csr, $root . $foreign, $rootKey['private'], $options, $pass))->toThrow(ConfigurationException::class);
     $rootBody = str_replace(["\r", "\n", '-----BEGIN CERTIFICATE-----', '-----END CERTIFICATE-----'], '', $root);
     $der = base64_decode($rootBody, true);
     if ($der === false) {

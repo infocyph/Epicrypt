@@ -48,12 +48,10 @@ final readonly class CertificateBuilder
                 throw new ConfigurationException('CSR generation failed for certificate signing.');
             }
 
-            $signingPrivateKey = $passphrase === null ? $privateKey : [$privateKey, $passphrase];
-
             return OpenSslCertificateSigner::signAndExport(
                 $csr,
                 null,
-                $signingPrivateKey,
+                $privateResource,
                 $requestedDays,
                 $signConfig,
                 'Certificate signing failed.',

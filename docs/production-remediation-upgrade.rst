@@ -86,7 +86,7 @@ Security boundary changes
   not independently authenticated metadata; use authenticated data protection
   when that property is required.
 * Certificate fingerprinting, expiration, key matching, inspection, OpenSSL
-  parsing, chain entries and PKCS#12 export certificate inputs require one
+  parsing, chain entries, CA certificate signing and PKCS#12 export inputs require one
   bounded PEM certificate with canonical Base64 and no trailing DER data. Raw public keys, bare Base64 and concatenated certificates are
   not certificate inputs.
 * PKI chain verification distinguishes native denial from operational
