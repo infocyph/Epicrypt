@@ -1,6 +1,6 @@
 # Epicrypt production remediation plan and tracker
 
-Status: OPEN — functional candidate verification and audit reconciliation (2026-12-03). Matched-host performance deferred; release approval pending.
+Status: OPEN — functional candidate verification and audit reconciliation (2026-12-03). Matched-host performance and Windows publication temporarily deferred; release approval pending.
 
 ## Baseline and evidence
 
@@ -741,5 +741,11 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At 1c6e873, Security & Standards 47034095867 completed 37 success, five failures, three conditional skips; Documentation 47034095193 passed. Four failures share PHPStan argument.type at JwkOkpCodec.php:151 (analysis 144006051064, release acceptance 144005852137): substr result lacks non-empty-string refinement. Validate exact seed width before native derivation, retaining full expanded secret consistency verification and typed denial. No test or analyzer weakening.
 - The fifth failure, Windows publication job 144005852670, stopped inside setup-php fetching the Curl CA certificate bundle, before any project tests ran. This is a setup/download failure rather than observed file-publication failure. Preserve fail-fast, TLS verification and Windows gate; require successful new-head execution. No workflow workaround or claim of release readiness.
+
+| B11h | Temporarily defer Windows publication on remediation PR only | Submitted; hosted verification pending |
+
+- At 305d75c, Security & Standards 47034615262: 41 passed, one failed, three conditional skips. Documentation 47034614347 passed. All analyzer findings from B09i4e cleared; cumulative Linux quality, security, mutation, ordinary benchmark and archive gates passed. Windows setup-php CA bundle download failed before project tests in job 144007577756 and targeted retry 144009922776. Last verified Windows pass: 5c4d55e / job 144002673140. Successful and failed runs used the same setup-php action revision and named runner image. External download failure confirmed; responsible upstream service not established.
+- Maintainer explicitly requested skipping the affected job temporarily to continue functional work. Limit the deferral to this PR branch; main, schedules and unrelated PRs retain existing conditions. The `windows-certification` label re-enables the unmodified job and the existing labeled/unlabeled trigger runs CI. Keep fail-fast, TLS and tests unchanged.
+- [ ] Restore the original Windows job condition and obtain successful exact-head Windows publication evidence before merge/release. Do not count the deferral as a pass. Existing matched-host performance restoration remains separately required. Expected four conditional skips during remediation.
 
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
