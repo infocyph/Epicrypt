@@ -151,3 +151,30 @@ it('validates file encryption configuration before writing its stream prefix', f
         fclose($output);
     }
 });
+
+it('admits stream modes before any SecretStream or file protection I/O', function () {
+    $key = random_bytes(SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES);
+    $readOnly = fopen('php://memory', 'rb');
+    $writeOnly = fopen('php://memory', 'wb');
+    $valid = fopen('php://memory', 'w+b');
+    if ($readOnly === false || $writeOnly === false || $valid === false) {
+        throw new RuntimeException('Unable to allocate stream mode fixtures.');
+    }
+
+    try {
+        $secret = new SecretStream($key);
+        $protector = new FileProtector();
+        $options = new ProtectionOptions('stream-mode');
+        expect(fn () => $secret->encryptStream($writeOnly, $valid))->toThrow(FileAccessException::class)
+            ->and(fn () => $secret->encryptStream($valid, $readOnly))->toThrow(FileAccessException::class)
+            ->and(fn () => $secret->decryptStream($writeOnly, $valid))->toThrow(FileAccessException::class)
+            ->and(fn () => $secret->decryptStream($valid, $readOnly))->toThrow(FileAccessException::class)
+            ->and(fn () => $protector->protectStreamWithBinaryKey($writeOnly, $valid, $key, $options))->toThrow(FileAccessException::class)
+            ->and(fn () => $protector->unprotectStreamWithBinaryKey($valid, $readOnly, $key, $options))->toThrow(FileAccessException::class)
+            ->and(ftell($valid))->toBe(0);
+    } finally {
+        fclose($readOnly);
+        fclose($writeOnly);
+        fclose($valid);
+    }
+});

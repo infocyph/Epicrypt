@@ -63,6 +63,8 @@ final class StreamIO
     }
 
     /**
+     * Read from a stream admitted by readable() at the operation boundary.
+     *
      * @param resource $stream
      * @throws FileAccessException
      * @throws \InvalidArgumentException
@@ -72,7 +74,9 @@ final class StreamIO
     public static function readChunk(mixed $stream, int $maximumBytes, ?RunwireExecutionContext $context = null): ?string
     {
         $context?->assertActive();
-        $stream = self::readable($stream);
+        if (get_resource_type($stream) !== 'stream') {
+            throw new FileAccessException('Input stream must remain open.');
+        }
         if ($maximumBytes < 1) {
             throw new \InvalidArgumentException('Maximum read size must be positive.');
         }
@@ -92,7 +96,8 @@ final class StreamIO
 
         $context?->assertActive();
 
-        return $buffer === '' && feof($stream) ? null : $buffer;
+        // An empty buffer can reach here only after confirmed EOF.
+        return $buffer === '' ? null : $buffer;
     }
 
     /**
@@ -179,6 +184,8 @@ final class StreamIO
     }
 
     /**
+     * Write to a stream admitted by writable() at the operation boundary.
+     *
      * @param resource $stream
      * @throws FileAccessException
      * @throws CancelledException
@@ -187,12 +194,16 @@ final class StreamIO
     public static function writeAll(mixed $stream, #[\SensitiveParameter] string $data, ?RunwireExecutionContext $context = null): int
     {
         $context?->assertActive();
-        $stream = self::writable($stream);
+        if (get_resource_type($stream) !== 'stream') {
+            throw new FileAccessException('Output stream must remain open.');
+        }
         $length = strlen($data);
         $offset = 0;
 
         while ($offset < $length) {
-            $chunk = $offset === 0 && $context === null ? $data : substr($data, $offset, self::IO_RETRY_BYTES);
+            $chunk = $offset === 0 && ($context === null || $length <= self::IO_RETRY_BYTES)
+                ? $data
+                : substr($data, $offset, self::IO_RETRY_BYTES);
             $written = fwrite($stream, $chunk);
             $context?->assertActive();
             if ($written === false || $written < 1 || $written > strlen($chunk)) {

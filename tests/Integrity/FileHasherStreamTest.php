@@ -64,3 +64,19 @@ it('rejects invalid fixed digest length configuration before digest admission or
         fclose($stream);
     }
 });
+
+it('rejects write-only streams before hashing or verification', function () {
+    $stream = fopen('php://memory', 'wb');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to allocate write-only hash fixture.');
+    }
+
+    try {
+        $hasher = new FileHasher();
+        expect(fn () => $hasher->hashStream($stream))->toThrow(\Infocyph\Epicrypt\Exception\FileAccessException::class)
+            ->and(fn () => $hasher->verifyStream($stream, hash('sha256', '')))->toThrow(\Infocyph\Epicrypt\Exception\FileAccessException::class)
+            ->and(ftell($stream))->toBe(0);
+    } finally {
+        fclose($stream);
+    }
+});
