@@ -895,4 +895,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - Analysis 144062365154 at 3278b58 reports PHPStan nullsafe.neverNull in cached(), complexity.functionLike (15) in normalizeKeys(), and both analyzers flag the list check on a parameter already documented as a list. The cache entry guarantees a non-null cache; use direct delete there. Separate cohesive per-key normalization from bounded collection traversal, preserving every rejection and cache policy. Document the certificate binding internal input as an array of string values before its explicit list admission; do not remove the runtime guard. STRUCT-01/TYPE-01/FLOW-02: source-level corrections only, no suppressions or gate change. Cumulative exact-head verification required.
 
+| B09i5d | Resolve shared Psalm cache reference and exception findings | Submitted; hosted verification pending |
+
+- At 1e3c5b7 run 47051326032, all three analysis workers fail the same two Psalm findings: PossiblyNullReference and MissingThrowsDocblock in RemoteJwks::cached (job 144063929004). PHPStan passes; documentation and 34 security jobs passed at inspection. Capture the cache adapter once, return immediately for null, use that non-null local for both get/delete, and document PSR-16 InvalidArgumentException propagated to the existing outer catch. No suppression, altered stale policy or new dependency. FLOW-02/TYPE-01/EXEC-03: cumulative verification pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

@@ -149,10 +149,15 @@ final readonly class RemoteJwks
     /**
      * @return array{jwks: array{keys: list<array<string, mixed>>}, freshUntil: int, staleUntil: int}|null
      * @throws KeyResolutionException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
      */
     private function cached(): ?array
     {
-        $entry = $this->cache?->get($this->cacheKey);
+        $cache = $this->cache;
+        if ($cache === null) {
+            return null;
+        }
+        $entry = $cache->get($this->cacheKey);
         if (!is_array($entry) || !is_int($entry['freshUntil'] ?? null) || !is_int($entry['staleUntil'] ?? null)
             || !is_array($entry['jwks'] ?? null)) {
             return null;
@@ -161,7 +166,7 @@ final readonly class RemoteJwks
         try {
             $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null);
         } catch (RemoteJosePolicyException) {
-            if ($this->cache->delete($this->cacheKey) === false) {
+            if ($cache->delete($this->cacheKey) === false) {
                 throw new KeyResolutionException('Remote JWKS cache invalidation failed.');
             }
 
