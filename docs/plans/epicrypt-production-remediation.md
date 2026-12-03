@@ -824,4 +824,9 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 - RefreshTokenStoreConformance previously exercised creation, rotation and revocation but omitted direct inspect() contract assertions. Assert unknown and mismatched authenticated state return INVALID, exact active state remains usable after inspection, consumed inspection does not revoke the successor, reuse revokes both records, and idle expiration is exclusive at the boundary. Extend the existing suite without production changes, additional class, or new dependency. Actual consumer durable-store acceptance remains B04.
 - B12 completed at verified 3819db8; final release-head checks remain B13. Exact-head verification required for this test-only batch.
 
+| B09i4q | Isolate stateful refresh inspection assertions | Submitted; hosted verification pending |
+
+- At d965680 Security & Standards 47042815744 completed 37 success, four failures, four conditional skips; Documentation 47042815324 and PR check passed. All three analysis jobs and release acceptance report the same PHPStan argument.unresolvableType at RefreshTokenStoreConformance.php:65 (analysis 144035466852 and acceptance 144035290459). Psalm, all six QA configurations, interoperability, mutation and ordinary benchmark jobs passed.
+- Stateful store inspection results legitimately change after create/rotate/reuse. Repeated inline PHPUnit assertSame calls cause analyzer narrowing across distinct store state transitions. Move the nine inspection assertions through one private typed test helper that performs a fresh inspect and exact enum comparison each time. Preserve all assertions, records and timestamps; no production change, ignore directive or configuration override. Require exact-head hosted verification.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

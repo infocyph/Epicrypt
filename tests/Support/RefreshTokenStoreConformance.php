@@ -54,19 +54,19 @@ abstract class RefreshTokenStoreConformance
     {
         $store = $this->newStore();
         $current = $this->record('atomic-current', 'family-c');
-        Assert::assertSame(RefreshTokenInspectionStatus::INVALID, $store->inspect($current, 1_700_000_100));
+        $this->assertInspection($store, $current, 1_700_000_100, RefreshTokenInspectionStatus::INVALID);
         Assert::assertTrue($store->create($current));
         $mismatch = new RefreshTokenRecord($current->tokenId, $current->familyId, $current->grant, $current->issuedAt, $current->idleExpiresAt - 1);
-        Assert::assertSame(RefreshTokenInspectionStatus::INVALID, $store->inspect($mismatch, 1_700_000_100));
-        Assert::assertSame(RefreshTokenInspectionStatus::ACTIVE, $store->inspect($current, 1_700_000_100));
+        $this->assertInspection($store, $mismatch, 1_700_000_100, RefreshTokenInspectionStatus::INVALID);
+        $this->assertInspection($store, $current, 1_700_000_100, RefreshTokenInspectionStatus::ACTIVE);
         $successor = $this->replacement($current, 'atomic-successor', 1_700_000_100, ['read']);
         Assert::assertSame(RefreshTokenRotationStatus::ROTATED, $store->rotate($current, $successor, 'client', str_repeat('A', 43), 1_700_000_100));
-        Assert::assertSame(RefreshTokenInspectionStatus::CONSUMED, $store->inspect($current, 1_700_000_101));
-        Assert::assertSame(RefreshTokenInspectionStatus::ACTIVE, $store->inspect($successor, 1_700_000_101));
+        $this->assertInspection($store, $current, 1_700_000_101, RefreshTokenInspectionStatus::CONSUMED);
+        $this->assertInspection($store, $successor, 1_700_000_101, RefreshTokenInspectionStatus::ACTIVE);
         $losing = $this->replacement($current, 'losing-successor', 1_700_000_101);
         Assert::assertSame(RefreshTokenRotationStatus::REUSED, $store->rotate($current, $losing, 'client', str_repeat('A', 43), 1_700_000_101));
-        Assert::assertSame(RefreshTokenInspectionStatus::REVOKED, $store->inspect($current, 1_700_000_102));
-        Assert::assertSame(RefreshTokenInspectionStatus::REVOKED, $store->inspect($successor, 1_700_000_102));
+        $this->assertInspection($store, $current, 1_700_000_102, RefreshTokenInspectionStatus::REVOKED);
+        $this->assertInspection($store, $successor, 1_700_000_102, RefreshTokenInspectionStatus::REVOKED);
         $afterReuse = $this->replacement($successor, 'after-reuse', 1_700_000_102);
         Assert::assertSame(RefreshTokenRotationStatus::REVOKED, $store->rotate($successor, $afterReuse, 'client', str_repeat('A', 43), 1_700_000_102));
     }
@@ -102,8 +102,8 @@ abstract class RefreshTokenStoreConformance
         $idleStore = $this->newStore();
         $idle = $this->record('idle', 'family-e', idleExpiresAt: 1_700_000_100);
         Assert::assertTrue($idleStore->create($idle));
-        Assert::assertSame(RefreshTokenInspectionStatus::ACTIVE, $idleStore->inspect($idle, 1_700_000_099));
-        Assert::assertSame(RefreshTokenInspectionStatus::EXPIRED, $idleStore->inspect($idle, 1_700_000_100));
+        $this->assertInspection($idleStore, $idle, 1_700_000_099, RefreshTokenInspectionStatus::ACTIVE);
+        $this->assertInspection($idleStore, $idle, 1_700_000_100, RefreshTokenInspectionStatus::EXPIRED);
         Assert::assertSame(RefreshTokenRotationStatus::EXPIRED, $idleStore->rotate($idle, $this->replacement($idle, 'idle-next', 1_700_000_100), 'client', str_repeat('A', 43), 1_700_000_100));
 
         $familyStore = $this->newStore();
@@ -153,6 +153,15 @@ abstract class RefreshTokenStoreConformance
     {
         $grant = $scopes === null ? $current->grant : $current->grant->withScopes($scopes);
         return new RefreshTokenRecord($tokenId ?? $this->tokenId($seed), $current->familyId, $grant, $now, min($grant->expiresAt, $now + 600));
+    }
+
+    private function assertInspection(
+        RefreshTokenStoreInterface $store,
+        RefreshTokenRecord $record,
+        int $now,
+        RefreshTokenInspectionStatus $expected,
+    ): void {
+        Assert::assertSame($expected, $store->inspect($record, $now));
     }
 
     private function familyId(string $seed): string
