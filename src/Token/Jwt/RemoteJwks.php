@@ -157,6 +157,7 @@ final readonly class RemoteJwks
             || !is_array($entry['jwks'] ?? null)) {
             return null;
         }
+
         try {
             $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null);
         } catch (RemoteJosePolicyException) {

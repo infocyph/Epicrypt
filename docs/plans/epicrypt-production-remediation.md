@@ -887,4 +887,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - SEC-01/DATA (public key cache ownership): a remote document could previously carry d/p/q/dp/dq/qi/oth/k or oct keys into the public-key cache and load result. Deny on member presence (including null) or symmetric key type, before publication. A policy rejection cannot use stale keys. A contaminated cached entry is evicted before retrieval; failure to invalidate remains fail closed. Existing malformed-structure and ordinary transient failure behavior preserved. No new dependencies, storage adapter, cache namespace or public API; compatibility tightening documented. Positive public retrieval and negative remote/cache/stale regressions added. FLOW-02/EXEC-03 exact-head verification pending.
 
+| B09i5b | Correct remote JWKS formatter finding | Submitted; hosted verification pending |
+
+- At 3278b58 run 47050859675, release job 144062262440 and QA job 144062365235 identify the same blank-line-before-try Pint rule in RemoteJwks::cached. Apply the processor's exact whitespace correction. Documentation 47050859320 passed. No runtime or detector change. Recheck cumulative head.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
