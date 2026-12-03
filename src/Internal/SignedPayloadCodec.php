@@ -62,9 +62,9 @@ final readonly class SignedPayloadCodec
      * @throws \JsonException
      * @throws InvalidTokenException
      */
-    public function issue(#[\SensitiveParameter] array $claims, ?int $expiresAt = null, ?string $type = null): string
+    public function issue(#[\SensitiveParameter] array $claims, ?int $expiresAt = null, ?string $type = null, ?int $issuedAt = null): string
     {
-        $issuedAt = $this->clock->now()->getTimestamp();
+        $issuedAt ??= $this->clock->now()->getTimestamp();
         if ($expiresAt !== null && $expiresAt <= $issuedAt) {
             throw new InvalidTokenException('Signed payload expiration must be after issuance.');
         }

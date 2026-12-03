@@ -34,11 +34,12 @@ final readonly class CsrfTokenManager
     {
         SecurityPolicy::assertIdentifier($sessionId, 'CSRF session ID');
         $purpose = SecurityTokenPurpose::CSRF->value;
+        $now = $this->clock->now()->getTimestamp();
 
         return $this->codec->issue([
             'sid' => $sessionId,
             'nonce' => bin2hex(random_bytes(16)),
-        ], $this->clock->now()->getTimestamp() + $this->ttlSeconds, $purpose);
+        ], $now + $this->ttlSeconds, $purpose, $now);
     }
 
     public function verifyToken(string $sessionId, #[\SensitiveParameter] string $token): bool

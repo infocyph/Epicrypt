@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Tests\Security;
 
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Internal\SignedPayloadCodec;
 use Infocyph\Epicrypt\Security\ActionToken;
@@ -12,6 +13,8 @@ use Infocyph\Epicrypt\Security\EmailVerificationToken;
 use Infocyph\Epicrypt\Security\Enum\SecurityTokenPurpose;
 use Infocyph\Epicrypt\Security\PasswordResetToken;
 use Infocyph\Epicrypt\Security\RememberToken;
+use Infocyph\Epicrypt\Token\Payload\PurposeToken;
+use Psr\Clock\ClockInterface;
 
 function purposeTokenClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
@@ -95,4 +98,34 @@ it('rejects authenticated dedicated security tokens without expiration', functio
         ->and($csrf->verifyToken('session-42', $csrfWithoutExpiry))->toBeFalse()
         ->and($reset->verify($reset->issue('user-42'), 'user-42'))->toBeTrue()
         ->and($csrf->verifyToken('session-42', $csrf->issueToken('session-42')))->toBeTrue();
+});
+
+it('issues bounded purpose and CSRF tokens from a single clock snapshot', function () {
+    $clock = new class implements ClockInterface {
+        private int $timestamp = 2000;
+
+        #[\Override]
+        public function now(): DateTimeImmutable
+        {
+            return new DateTimeImmutable('@' . $this->timestamp++);
+        }
+    };
+    $secret = str_repeat('p', 32);
+    $action = new ActionToken($secret, 1, $clock);
+    $csrf = new CsrfTokenManager($secret, 1, $clock);
+    $purpose = new PurposeToken($secret, 'confirm', ttlSeconds: 10, clock: $clock);
+
+    $actionClaims = SignedPayloadCodec::unverifiedPayload($action->issue('user-42', 'confirm'));
+    $csrfClaims = SignedPayloadCodec::unverifiedPayload($csrf->issueToken('session-42'));
+    $token = $purpose->issue(notBefore: 2002);
+    $result = $purpose->verify($token);
+
+    expect($actionClaims['iat'])->toBe(2000)
+        ->and($actionClaims['exp'])->toBe(2001)
+        ->and($csrfClaims['iat'])->toBe(2001)
+        ->and($csrfClaims['exp'])->toBe(2002)
+        ->and($result->verified)->toBeTrue()
+        ->and($result->issuedAt)->toBe(2002)
+        ->and($result->notBefore)->toBe(2002)
+        ->and($result->expiresAt)->toBe(2012);
 });

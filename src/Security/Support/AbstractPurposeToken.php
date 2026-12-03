@@ -47,11 +47,13 @@ abstract readonly class AbstractPurposeToken
     protected function issueForPurpose(SecurityTokenPurpose $purpose, array $claims): string
     {
         $purposeValue = $purpose->value;
+        $now = $this->clock->now()->getTimestamp();
 
         return $this->codec->issue(
             ['purpose' => $purposeValue] + $claims,
-            $this->clock->now()->getTimestamp() + $this->ttlSeconds,
+            $now + $this->ttlSeconds,
             $purposeValue,
+            $now,
         );
     }
 

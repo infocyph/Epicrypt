@@ -94,6 +94,7 @@ final readonly class PurposeToken
             $payload,
             $expiresAt,
             $this->context,
+            $now,
         );
     }
 
