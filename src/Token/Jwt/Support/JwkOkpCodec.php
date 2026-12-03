@@ -26,7 +26,7 @@ final class JwkOkpCodec
             throw new KeyResolutionException('OKP private key has an invalid size.');
         }
         $publicKey = $curve === 'Ed25519'
-            ? sodium_crypto_sign_publickey_from_secretkey($privateKey)
+            ? $this->ed25519PublicKey($privateKey)
             : sodium_crypto_scalarmult_base($privateKey);
         $jwk = $this->exportPublic($publicKey, $kid, $algorithm, $curve);
         $jwk['key_ops'] = [$curve === 'Ed25519' ? 'sign' : 'deriveBits'];
@@ -136,12 +136,23 @@ final class JwkOkpCodec
         }
         $privateLength = $curve === 'Ed25519' ? SODIUM_CRYPTO_SIGN_SECRETKEYBYTES : SODIUM_CRYPTO_BOX_SECRETKEYBYTES;
         $derived = strlen($private) === $privateLength
-            ? ($curve === 'Ed25519' ? sodium_crypto_sign_publickey_from_secretkey($private) : sodium_crypto_scalarmult_base($private))
+            ? ($curve === 'Ed25519' ? $this->ed25519PublicKey($private) : sodium_crypto_scalarmult_base($private))
             : '';
         if (!hash_equals($public, $derived)) {
             throw new KeyResolutionException('OKP JWK private key does not match its public key.');
         }
 
         return $private;
+    }
+
+    /** @throws KeyResolutionException */
+    private function ed25519PublicKey(#[\SensitiveParameter] string $private): string
+    {
+        $pair = sodium_crypto_sign_seed_keypair(substr($private, 0, SODIUM_CRYPTO_SIGN_SEEDBYTES));
+        if (!hash_equals(sodium_crypto_sign_secretkey($pair), $private)) {
+            throw new KeyResolutionException('Ed25519 secret key does not match its seed.');
+        }
+
+        return sodium_crypto_sign_publickey($pair);
     }
 }

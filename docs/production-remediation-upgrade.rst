@@ -71,6 +71,8 @@ Security boundary changes
 * Present null JWK metadata or certificate thumbprints are invalid. X.509
   JWK binding requires canonical Base64 and exactly one DER certificate per
   entry. Binding is not a replacement for certificate-chain validation.
+  RSA and EC private JWK export reads PEM through native OpenSSL; expanded
+  Ed25519 secret keys must match the public key derived from their seed.
 * KeyRing-backed signing requires the eligible active key. Fallback keys
   remain available for verification only. Raw-array signing remains
   unchanged.

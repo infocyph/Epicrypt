@@ -230,3 +230,21 @@ it('exports native RSA and EC private keys with matching public parameters', fun
             ->and(fn () => $jwks->exportPrivateKeyToJwk($pair['private'], 'private', $algorithm, 'incorrect'))->toThrow(KeyResolutionException::class);
     }
 });
+
+it('rejects inconsistent Ed25519 private key seed and public suffix in JWK conversion', function () {
+    $jwks = new Jwks();
+    $pair = KeyPairGenerator::sodiumSign()->generate();
+    $jwk = $jwks->exportOkpPrivateKey($pair['private'], 'private-ed');
+    $invalid = $pair['private'];
+    $invalid[0] = chr(ord($invalid[0]) ^ 1);
+    $malformed = array_replace($jwk, [
+        'd' => sodium_bin2base64($invalid, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING),
+    ]);
+    $expanded = array_replace($jwk, [
+        'd' => sodium_bin2base64($pair['private'], SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING),
+    ]);
+
+    expect($jwks->importOkpPrivateKey($expanded, 'EdDSA', 'Ed25519'))->toBe($pair['private'])
+        ->and(fn () => $jwks->exportOkpPrivateKey($invalid, 'private-ed'))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->importOkpPrivateKey($malformed, 'EdDSA', 'Ed25519'))->toThrow(KeyResolutionException::class);
+});
