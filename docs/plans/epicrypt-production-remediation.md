@@ -714,4 +714,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - PurposeToken metadata previously treated a present null subject as omission, although the issuance path never produces that representation. Reject a present malformed subject and explicitly enforce the required issuance/expiry contract at SignedPayloadCodec verification. Preserve subject omission, authenticated temporal failure metadata for well-formed expired/future tokens, and generic SignedPayload compatibility. Positive/negative authenticated fixture tests and migration note added. SEC / TYPE / CORE-01. B09i4 audit closure remains open until cumulative evidence and remaining review are reconciled.
 
+| B09i4b | Parse signed URL query components incrementally | Submitted; hosted verification pending |
+
+- Replace unbounded raw-query explode in SignedUrl with offset-local scanning. Malformed empty components and duplicate names now terminate without allocating an array for all delimiters; valid query semantics, percent decoding, canonical ordering and array policy remain unchanged. No strtok/global parser state, arbitrary size cap or new class. Regression covers encoded ampersands, empty values, leading/trailing/adjacent delimiters and delimiter floods at generation and verification boundaries. Memory remains proportional to valid unique parameters; deployment request-size policy remains the caller's responsibility. MEM / SEC / ASYNC. Exact-head hosted verification required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

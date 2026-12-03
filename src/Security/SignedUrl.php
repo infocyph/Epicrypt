@@ -335,14 +335,19 @@ final readonly class SignedUrl
         $parsed = [];
         $seenNames = [];
         $rootKinds = [];
-        foreach (explode('&', $query) as $pair) {
+        $offset = 0;
+        while (true) {
+            $end = strpos($query, '&', $offset);
+            $pair = $end === false ? substr($query, $offset) : substr($query, $offset, $end - $offset);
             $component = $this->decodeQueryComponent($pair);
             if ($component === null || !$this->appendQueryComponent($parsed, $seenNames, $rootKinds, $component)) {
                 return null;
             }
+            if ($end === false) {
+                return $parsed;
+            }
+            $offset = $end + 1;
         }
-
-        return $parsed;
     }
 
     /**

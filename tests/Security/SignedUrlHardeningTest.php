@@ -127,3 +127,16 @@ it('rejects URL credentials and ambiguous raw URL characters at both boundaries'
     expect($signer->verify($valid))->toBeTrue()
         ->and($signer->verify(str_replace('https://', 'https://user@', $valid)))->toBeFalse();
 });
+
+it('rejects empty signed URL query components without materializing delimiter floods', function () {
+    $signer = new SignedUrl(str_repeat('u', 32));
+    $base = 'https://example.com/download';
+    $signed = $signer->generate($base . '?file=report%26summary&empty=');
+
+    expect($signer->verify($signed))->toBeTrue();
+    foreach (['&file=report', 'file=report&', 'file=report&&empty=', str_repeat('&', 65_536)] as $query) {
+        expect(fn () => $signer->generate($base . '?' . $query))->toThrow(ConfigurationException::class);
+    }
+    expect($signer->verify($signed . '&'))->toBeFalse()
+        ->and($signer->verify($signed . str_repeat('&', 65_536)))->toBeFalse();
+});
