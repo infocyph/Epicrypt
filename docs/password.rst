@@ -204,8 +204,11 @@ Existing Argon2i hashes require no separate Epicrypt algorithm option because
        bcryptCost: 12,
    ));
 
-Use the default Argon2id hasher as the target of ``verifyAndRehash()`` to move
-accounts away from any compatible legacy hash after a successful login.
+Bcrypt hashing and verification reject NUL-containing inputs and passwords
+longer than 72 bytes; hashing raises ``PasswordHashException`` for these
+unsupported inputs. Verification does not silently truncate them. Use the
+default Argon2id hasher as the target of ``verifyAndRehash()`` to move accounts
+away from compatible legacy hashes after a successful login.
 
 Password policy character classes are deliberately ASCII semantics. With
 ``includeAmbiguous: false``, the exact excluded set is ``0O1IlL``; generation

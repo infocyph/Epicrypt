@@ -2,8 +2,8 @@ Authentication standards profile
 ================================
 
 This page records the standards profile introduced in Epicrypt 3.0 and
-retained by the production-remediation candidate. It is a release contract, not a claim that Epicrypt is an HTTP server or a complete
-identity product. Epicrypt owns protocol/security mechanics and typed results;
+retained by Epicrypt 3.4.0. It is a release contract, not a claim that Epicrypt
+is an HTTP server or a complete identity product. Epicrypt owns protocol/security mechanics and typed results;
 the host application owns transport, login/consent UI, persistence adapters,
 rate limiting, audit and application authorization policy.
 

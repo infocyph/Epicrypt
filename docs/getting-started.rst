@@ -4,7 +4,9 @@ Getting started
 Epicrypt requires PHP within the Composer ``^8.4`` constraint with Filter,
 Hash, JSON, OpenSSL, and Sodium. CI exercises PHP 8.4, 8.5 and 8.6. The optional
 approved-peer remote JOSE transport also requires cURL with libcurl 7.85 or later.
-For changes to existing integrations, read :doc:`production-remediation-upgrade`.
+Composer installs phpseclib ^4.0.4 and the required PSR interfaces. Runwire
+^4.0.1 is optional. For 3.4.0 compatibility changes, read
+:doc:`release-notes-3.4.0` and :doc:`production-remediation-upgrade`.
 Install it with Composer and generate cryptographic key material with Epicrypt's
 CSPRNG-backed generators; never derive production keys from memorable secrets.
 

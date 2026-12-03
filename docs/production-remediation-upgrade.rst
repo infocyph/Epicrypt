@@ -1,9 +1,12 @@
-Production remediation upgrade guide
-====================================
+Upgrading to Epicrypt 3.4.0
+==========================
 
-This guide describes the unreleased production-remediation candidate.
-The proposed next release is 4.0.0, subject to maintainer approval and final
-certification. Historical release notes remain unchanged.
+Epicrypt 3.4.0 is a security-hardening minor release with explicitly documented
+backward-incompatible security and integration requirements. It is an exception
+to strict Semantic Versioning, not a promise of drop-in compatibility with
+every 3.3 integration. Review the changes below and :doc:`release-notes-3.4.0`
+before upgrading. Supported valid persisted cryptographic formats remain
+compatible; there is no general ciphertext or token migration requirement.
 
 Runtime requirements
 --------------------
@@ -142,24 +145,13 @@ Additional compatibility notes
 * Ristretto255 multiplication and scalar inversion map native rejection to
   ``InvalidKeyException``; secret scalars are redacted in exception traces.
 
-Candidate release notes and verification
-----------------------------------------
+Release verification
+--------------------
 
-The remediation preserves valid encrypted and signed wire formats while
-strengthening admission, resource bounds and authoritative state checks.
-The new public remote JOSE transport and resolver contracts require explicit
-integration migration, as described above. The default cryptographic algorithms
-and existing public persistence ownership are unchanged.
-
-The source candidate at ``340d4b7`` passed the active quality matrix in
-`Security & Standards <https://github.com/infocyph/Epicrypt/actions/runs/47039038725>`_
-and `Documentation <https://github.com/infocyph/Epicrypt/actions/runs/47039038434>`_.
-The 41 successful jobs included all three PHP analysis and ordinary benchmark
-versions, six dependency-profile QA configurations, independent interoperability,
-mutation tests, production-only installations and exact archive acceptance.
-Four conditional skips included the temporarily deferred Windows publication
-and matched-host performance gates; neither is a passed release check.
-This historical candidate evidence does not certify later revisions.
+See :doc:`release-notes-3.4.0` for the source-candidate verification results,
+matched-host performance evidence, and remaining publication checks.
+The recorded evidence identifies the tested revision and does not certify
+untested later changes or an installed published dependency graph.
 
 Deployment verification
 -----------------------
@@ -167,5 +159,10 @@ Deployment verification
 Run the full quality and compatibility matrix, independent network and
 protocol acceptance, production-only install and archive checks, and
 matched-host performance certification before approving release. After
-publication, retest the actual package in the Infbyte experiment
-environment on PHP 8.5. The candidate is not certified by this guide.
+publication, retest the actual installed 3.4.0 package in the Infbyte
+experiment environment on PHP 8.5, including approved-peer DNS and Redis
+JWKS, PKI, detached crypto and consent scope. Check the installed Composer
+reference. The host's Foundation-owned storage and authorization failures
+remain separate integration findings. Consult the
+`consumer feedback <https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/epicrypt.md>`_
+for the outstanding acceptance cases.

@@ -36,6 +36,7 @@ composer require infocyph/epicrypt
 
 - PHP `^8.4` (CI: 8.4, 8.5 and 8.6)
 - `ext-sodium`, `ext-openssl`, `ext-json`, `ext-hash`, `ext-filter`
+- phpseclib `^4.0.4` and PSR clock, HTTP client/factory and simple-cache contracts (installed by Composer).
 - Development and documentation snippet checks also require `ext-tokenizer`.
 
 Runwire is optional. Install `infocyph/runwire:^4.0.1` only when forwarding a
@@ -52,8 +53,11 @@ clients are no longer accepted for remote JOSE. See the
 
 See the [3.3.0 release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.3.0.html)
 for historical Runwire 3 support, dependency minimums and resolver cancellation hardening.
-For the unreleased production-remediation candidate (proposed 4.0.0), see the
-[production remediation upgrade guide](https://docs.infocyph.com/projects/Epicrypt/production-remediation-upgrade.html).
+**Upgrading to 3.4.0:** read the [release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.4.0.html)
+and [migration guide](https://docs.infocyph.com/projects/Epicrypt/production-remediation-upgrade.html)
+before upgrading existing integrations. This security-hardening minor release includes
+intentional backward-incompatible admission and remote transport changes; valid
+supported persisted cryptographic formats remain compatible.
 
 ## Usage Examples
 

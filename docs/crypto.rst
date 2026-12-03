@@ -240,7 +240,9 @@ Binary encoding
 
 ``BinaryCodec`` provides explicit Base64URL encoding and decoding for protocol
 boundaries. Do not confuse encoded text with raw binary key material; methods
-whose names include ``BinaryKey`` intentionally require raw bytes.
+whose names include ``BinaryKey`` intentionally require raw bytes. Encoded
+inputs must be nonempty, canonical unpadded Base64URL; whitespace, padding,
+non-alphabet bytes and nonzero unused tail bits are rejected.
 
 .. code-block:: php
 

@@ -20,6 +20,7 @@ do not contain ciphertext, keys or plaintext.
 
    use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
    use Infocyph\Epicrypt\DataProtection\StringProtector;
+   use Infocyph\Epicrypt\DataProtection\StringProtector;
    use Infocyph\Epicrypt\Exception\ConfigurationException;
    use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
    use Infocyph\Epicrypt\Exception\EpicryptException;
@@ -100,6 +101,7 @@ Token:
 - ``InvalidClaimException``
 - ``UnsupportedAlgorithmException``
 - ``KeyResolutionException``
+- ``RemoteJosePolicyException`` (approved-peer, destination or key-admission policy denial)
 
 Password:
 

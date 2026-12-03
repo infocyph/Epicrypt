@@ -28,8 +28,9 @@ composer ic:doctor
 
 Do not modify files inside `vendor/`.
 
-Independent JOSE/OAuth checks use Node 26.11.1 and the exact `jose` version
-in `package-lock.json`. Install and audit them with:
+Independent JOSE/OAuth checks use Node 26.14.0, npm 12.2.3 and the exact
+`jose` version in `package-lock.json` (6.2.19 for 3.4.0).
+Install and audit them with:
 
 ```bash
 npm ci --ignore-scripts

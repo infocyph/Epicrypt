@@ -72,7 +72,9 @@ At most one temporary trust bundle plus one temporary
 intermediate bundle is created. Temporary bundles are created with restrictive
 permissions where supported and are removed in ``finally``.
 
-A successful chain/purpose result is not hostname verification. The TLS/HTTP
+Native verification denial returns ``false``; operational failures, including
+incomplete staging writes, raise an Epicrypt exception. A successful
+chain/purpose result is not hostname verification. The TLS/HTTP
 client that owns the connection must still verify the peer DNS name or IP.
 
 PFX / PKCS#12
