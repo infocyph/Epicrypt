@@ -163,9 +163,9 @@ final class StreamIO
     public static function withAtomicLocalOutput(string $outputPath, \Closure $operation, ?\Closure $beforePublish = null): mixed
     {
         self::assertLocalPath($outputPath);
-        $directory = dirname($outputPath);
-        if (!is_dir($directory) || !is_writable($directory)) {
-            throw new FileAccessException('Output directory is not writable: ' . $directory);
+        $directory = realpath(dirname($outputPath));
+        if ($directory === false || !is_dir($directory) || !is_writable($directory)) {
+            throw new FileAccessException('Output directory is not writable: ' . dirname($outputPath));
         }
 
         if (file_exists($outputPath) && !is_file($outputPath) && !is_link($outputPath)) {
@@ -177,22 +177,22 @@ final class StreamIO
             throw new FileAccessException('Unable to create a temporary output file.');
         }
 
-        if (!chmod($temporaryPath, 0600)) {
-            self::removeTemporaryFile($temporaryPath);
-
-            throw new FileAccessException('Unable to secure the temporary output file.');
-        }
-
-        $stream = fopen($temporaryPath, 'wb');
-        if (!is_resource($stream)) {
-            self::removeTemporaryFile($temporaryPath);
-
-            throw new FileAccessException('Unable to open the temporary output file.');
-        }
-
+        $stream = null;
         $committed = false;
 
         try {
+            if (realpath(dirname($temporaryPath)) !== $directory) {
+                throw new FileAccessException('Temporary output file must be created in the destination directory.');
+            }
+            if (!chmod($temporaryPath, 0600)) {
+                throw new FileAccessException('Unable to secure the temporary output file.');
+            }
+
+            $stream = fopen($temporaryPath, 'wb');
+            if (!is_resource($stream)) {
+                throw new FileAccessException('Unable to open the temporary output file.');
+            }
+
             $result = $operation($stream);
             if (!fflush($stream)) {
                 throw new FileAccessException('Unable to flush the complete output file.');
@@ -205,12 +205,14 @@ final class StreamIO
 
             return $result;
         } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-
-            if (!$committed) {
-                self::removeTemporaryFile($temporaryPath);
+            try {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            } finally {
+                if (!$committed) {
+                    self::removeTemporaryFile($temporaryPath);
+                }
             }
         }
     }

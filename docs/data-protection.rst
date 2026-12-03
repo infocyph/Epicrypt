@@ -185,7 +185,8 @@ Protect a database backup without loading it into memory
    $files->unprotect('/backups/db.sql.ep2', '/restore/db.sql', $key, $options);
 
 The local-path APIs create a sibling staging file with restrictive ``0600``
-permissions and publish it only after the complete authenticated operation
+permissions, reject staging outside the canonical destination directory, and
+publish it only after the complete authenticated operation
 succeeds. An existing destination is preserved when protection or unprotection
 fails, and the staging file is removed. This is the single crypto-adjacent
 local publication layer; application frameworks should not wrap it in a second

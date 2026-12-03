@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\DataProtection;
+
 use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
+use Infocyph\Epicrypt\Internal\StreamIO;
+use RuntimeException;
 
 /**
  * @return string
@@ -143,6 +147,29 @@ it('preserves an existing destination and removes staging files after failed pro
         expect(fn () => $protector->protect($plaintext, $target, $invalidKey, $options))
             ->toThrow(InvalidKeyException::class)
             ->and(file_get_contents($target))->toBe('previous-protected-value')
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
+    } finally {
+        removeFilePublicationSafetyDirectory($directory);
+    }
+});
+
+it('stages output in the canonical destination directory and cleans up after callback failure', function () {
+    $directory = filePublicationSafetyDirectory();
+    $target = $directory . DIRECTORY_SEPARATOR . '.' . DIRECTORY_SEPARATOR . 'target.env';
+    file_put_contents($target, 'existing');
+
+    try {
+        expect(fn () => StreamIO::withAtomicLocalOutput(
+            $target,
+            static function ($stream) use ($directory): never {
+                $metadata = stream_get_meta_data($stream);
+                expect(realpath(dirname($metadata['uri'])))->toBe(realpath($directory));
+                fwrite($stream, 'unpublished');
+
+                throw new RuntimeException('Abort publication.');
+            },
+        ))->toThrow(RuntimeException::class, 'Abort publication.')
+            ->and(file_get_contents($target))->toBe('existing')
             ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);

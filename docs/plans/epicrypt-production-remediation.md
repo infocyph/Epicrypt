@@ -680,4 +680,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 - At 7bd66fb, run 47021335764 had 38 passing jobs, one failed ordinary PHP 8.4 benchmark, two cancelled matrix peers, one running acceptance and three skips at review. Documentation passed. Keep benchmark thresholds unchanged and investigate performance separately; no full-green claim.
 - SecretStream and all FileProtector stream paths now reject the same input/output resource before any read or write, including key-ring paths. Shared StreamIO guard; regression preserves source content and cursor for encryption and decryption rejection. Separate handles aliasing storage remain the caller's responsibility; no ownership or wire-format change. SEC / DATA / CORE-01. Exact-head CI required.
 
+| B09h2 | Enforce canonical sibling staging and cleanup across setup failures | Submitted; hosted verification pending |
+
+- Resolve the actual destination parent before allocating temporary output; verify the returned staging parent matches it before opening or writing, so native tempnam fallback cannot silently cross the filesystem boundary. Cover permission/open/operation/flush failures with shared cleanup and nested close/delete finally. Regression verifies the canonical sibling path through the live stream and preserves the prior destination after callback failure. Existing Windows replacement behavior and 0600 policy unchanged. Application-owned directory trust and filesystem races remain outside this contract. DATA / SEC / OPS. Exact-head CI required.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
