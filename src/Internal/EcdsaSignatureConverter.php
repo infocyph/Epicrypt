@@ -68,11 +68,12 @@ final class EcdsaSignatureConverter
         return "\x82" . pack('n', $length);
     }
 
+    /** @throws SignatureEncodingException */
     private function encodePositiveInteger(string $coordinate): string
     {
         $coordinate = ltrim($coordinate, "\0");
         if ($coordinate === '') {
-            $coordinate = "\0";
+            throw new SignatureEncodingException('ECDSA signature integers must be greater than zero.');
         }
         if ((ord($coordinate[0]) & 0x80) !== 0) {
             return "\0" . $coordinate;
