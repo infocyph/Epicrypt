@@ -1,5 +1,5 @@
-Epicrypt 3.3
-============
+Epicrypt
+========
 
 Epicrypt provides authenticated data protection, token security, password
 security, integrity primitives, certificate tooling, and a transport-neutral

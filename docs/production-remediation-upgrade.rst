@@ -2,8 +2,8 @@ Production remediation upgrade guide
 ====================================
 
 This guide describes the unreleased production-remediation candidate.
-The next release version and final certification have not been assigned.
-Historical release notes remain unchanged.
+The proposed next release is 4.0.0, subject to maintainer approval and final
+certification. Historical release notes remain unchanged.
 
 Runtime requirements
 --------------------
@@ -21,7 +21,9 @@ Remote key retrieval
 --------------------
 
 Replace generic PSR-18 clients used for remote discovery and JWKS with
-an approved-peer transport. See :doc:`remote-jose-security` for the
+an approved-peer transport. This is a backward-incompatible construction
+contract: a plain PSR-18 client that worked in 3.x is rejected even though
+the constructor accepts a union type. See :doc:`remote-jose-security` for the
 complete interface contract, URI preservation, network peer admission,
 TLS verification, cancellation, and stale-cache behavior. Existing host
 adapters must accept the exact policy-approved URI alongside the numeric
