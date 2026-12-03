@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
+use Infocyph\Epicrypt\Exception\FileAccessException;
 use Infocyph\Epicrypt\Internal\StreamIO;
 use RuntimeException;
 
@@ -174,6 +175,31 @@ it('stages output in the canonical destination directory and cleans up after cal
             },
         ))->toThrow(RuntimeException::class, 'Abort publication.')
             ->and(file_get_contents($target))->toBe('existing')
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
+    } finally {
+        removeFilePublicationSafetyDirectory($directory);
+    }
+});
+
+it('preserves local path admission when avoiding redundant scheme matching', function () {
+    foreach (['', "bad\0path", 'php://memory', 'file:///tmp/file', 'https://example.test/file', 'custom+storage://object'] as $invalid) {
+        expect(fn () => StreamIO::assertLocalPath($invalid))->toThrow(FileAccessException::class);
+    }
+    foreach (['relative.txt', '/tmp/local-file', 'C:\\local\\file', 'directory/name://suffix'] as $valid) {
+        StreamIO::assertLocalPath($valid);
+        expect($valid)->not->toBeEmpty();
+    }
+});
+
+it('rejects a directory publication target before invoking the writer', function () {
+    $directory = filePublicationSafetyDirectory();
+    try {
+        expect(fn () => StreamIO::withAtomicLocalOutput(
+            $directory,
+            static function ($stream): never {
+                throw new RuntimeException('Writer must not be called for a directory target.');
+            },
+        ))->toThrow(FileAccessException::class)
             ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);

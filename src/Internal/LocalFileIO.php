@@ -45,7 +45,7 @@ final class LocalFileIO
             throw new FileAccessException('Local file path must be non-empty and NUL-free.');
         }
 
-        if (preg_match('/\A[A-Za-z][A-Za-z0-9+.-]*:\/\//D', $path) === 1) {
+        if (str_contains($path, '://') && preg_match('/\A[A-Za-z][A-Za-z0-9+.-]*:\/\//D', $path) === 1) {
             throw new FileAccessException('Epicrypt local path APIs do not accept stream-wrapper or storage schemes.');
         }
     }
@@ -60,12 +60,13 @@ final class LocalFileIO
     public static function withAtomicLocalOutput(string $outputPath, \Closure $operation, ?\Closure $beforePublish = null): mixed
     {
         self::assertLocalPath($outputPath);
-        $directory = realpath(dirname($outputPath));
+        $outputDirectory = dirname($outputPath);
+        $directory = realpath($outputDirectory);
         if ($directory === false || !is_dir($directory) || !is_writable($directory)) {
-            throw new FileAccessException('Output directory is not writable: ' . dirname($outputPath));
+            throw new FileAccessException('Output directory is not writable: ' . $outputDirectory);
         }
 
-        if (file_exists($outputPath) && !is_file($outputPath) && !is_link($outputPath)) {
+        if (!is_file($outputPath) && file_exists($outputPath) && !is_link($outputPath)) {
             throw new FileAccessException('Output path is not a regular file target: ' . $outputPath);
         }
 
@@ -164,7 +165,7 @@ final class LocalFileIO
      */
     private static function replaceLocalOutput(string $temporaryPath, string $outputPath): void
     {
-        if (!file_exists($outputPath) || PHP_OS_FAMILY !== 'Windows') {
+        if (PHP_OS_FAMILY !== 'Windows' || !file_exists($outputPath)) {
             if (!rename($temporaryPath, $outputPath)) {
                 throw new FileAccessException('Unable to finalize output file: ' . $outputPath);
             }
