@@ -15,14 +15,19 @@ final class Base64Url
             throw new ConfigurationException('Invalid base64url data.');
         }
 
-        $encoded = $data;
-        $padding = strlen($data) % 4;
-        if ($padding > 0) {
-            $data .= str_repeat('=', 4 - $padding);
+        // Unpadded Base64URL must have zero unused bits in its final sextet.
+        $canonical = match (strlen($data) % 4) {
+            0 => true,
+            2 => str_contains('AQgw', $data[-1]),
+            3 => str_contains('AEIMQUYcgkosw048', $data[-1]),
+            default => false,
+        };
+        if (!$canonical) {
+            throw new ConfigurationException('Invalid base64url data.');
         }
 
         $decoded = base64_decode(strtr($data, '-_', '+/'), true);
-        if ($decoded === false || self::encode($decoded) !== $encoded) {
+        if ($decoded === false) {
             throw new ConfigurationException('Invalid base64url data.');
         }
 
