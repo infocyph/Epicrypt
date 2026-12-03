@@ -2,21 +2,16 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Security;
+
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\SignedUrl;
 use Infocyph\Epicrypt\Security\SignedUrlOptions;
-use Psr\Clock\ClockInterface;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 
-function signedUrlClock(int $timestamp): ClockInterface
+function signedUrlClock(int $timestamp): MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@'.$this->timestamp);
-        }
-    };
+    return new MutableClock($timestamp);
 }
 
 it('supports method-bound signed urls', function () {
@@ -114,4 +109,34 @@ it('rejects past issuance and expires at the exact configured instant', function
 it('rejects invalid HTTP method token syntax', function () {
     expect(fn () => new SignedUrlOptions(method: "GET\nPOST"))
         ->toThrow(ConfigurationException::class);
+});
+
+it('rejects URL credentials and ambiguous raw URL characters at both boundaries', function () {
+    $signer = new SignedUrl(str_repeat('u', 32));
+    $valid = $signer->generate('https://example.com/download');
+    foreach ([
+        'https://user@example.com/download',
+        'https://user:pass@example.com/download',
+        "https://example.com/down\tload",
+        'https://example.com/down load',
+        'https://example.com/down\\load',
+    ] as $invalid) {
+        expect(fn () => $signer->generate($invalid))->toThrow(ConfigurationException::class);
+    }
+
+    expect($signer->verify($valid))->toBeTrue()
+        ->and($signer->verify(str_replace('https://', 'https://user@', $valid)))->toBeFalse();
+});
+
+it('rejects empty signed URL query components without materializing delimiter floods', function () {
+    $signer = new SignedUrl(str_repeat('u', 32));
+    $base = 'https://example.com/download';
+    $signed = $signer->generate($base . '?file=report%26summary&empty=');
+
+    expect($signer->verify($signed))->toBeTrue();
+    foreach (['&file=report', 'file=report&', 'file=report&&empty=', str_repeat('&', 65_536)] as $query) {
+        expect(fn () => $signer->generate($base . '?' . $query))->toThrow(ConfigurationException::class);
+    }
+    expect($signer->verify($signed . '&'))->toBeFalse()
+        ->and($signer->verify($signed . str_repeat('&', 65_536)))->toBeFalse();
 });

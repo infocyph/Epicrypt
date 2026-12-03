@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Auth\Token\AuthTokenClass;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 
+/** @api */
 final readonly class JwtPolicy
 {
     public KeyPurpose $keyPurpose;
@@ -15,7 +16,10 @@ final readonly class JwtPolicy
     /** @var array<string, true> */
     private array $requiredClaimSet;
 
-    /** @param list<string> $requiredClaims */
+    /**
+     * @param list<string> $requiredClaims
+     * @throws ConfigurationException
+     */
     public function __construct(
         public string $expectedIssuer,
         public string $expectedAudience,
@@ -55,17 +59,22 @@ final readonly class JwtPolicy
         $this->requiredClaimSet = $requiredClaimSet;
     }
 
+    /** @throws ConfigurationException */
     public static function accessToken(string $issuer, string $audience): self
     {
         return new self($issuer, $audience, 'at+jwt');
     }
 
+    /** @throws ConfigurationException */
     public static function emailVerification(string $issuer, string $audience): self
     {
         return new self($issuer, $audience, 'email-verification+jwt', replayMode: JwtReplayMode::SINGLE_USE);
     }
 
-    /** @param list<string> $requiredClaims */
+    /**
+     * @param list<string> $requiredClaims
+     * @throws ConfigurationException
+     */
     public static function generic(
         string $issuer,
         string $audience,
@@ -81,6 +90,7 @@ final readonly class JwtPolicy
         );
     }
 
+    /** @throws ConfigurationException */
     public static function oauthAccessToken(string $issuer, string $audience): self
     {
         return new self(
@@ -93,6 +103,7 @@ final readonly class JwtPolicy
         );
     }
 
+    /** @throws ConfigurationException */
     public static function openIdIdToken(string $issuer, string $clientId): self
     {
         return new self(
@@ -100,16 +111,18 @@ final readonly class JwtPolicy
             $clientId,
             AuthTokenClass::OIDC_ID_TOKEN->joseType(),
             profile: JwtProfile::OPENID_ID_TOKEN,
-            requiredClaims: ['iss', 'aud', 'exp', 'iat'],
+            requiredClaims: ['iss', 'sub', 'aud', 'exp', 'iat'],
             tokenClass: AuthTokenClass::OIDC_ID_TOKEN,
         );
     }
 
+    /** @throws ConfigurationException */
     public static function passwordReset(string $issuer, string $audience): self
     {
         return new self($issuer, $audience, 'password-reset+jwt', replayMode: JwtReplayMode::SINGLE_USE);
     }
 
+    /** @throws ConfigurationException */
     public static function personalAccessToken(
         string $issuer,
         string $audience,
@@ -126,6 +139,7 @@ final readonly class JwtPolicy
         );
     }
 
+    /** @throws ConfigurationException */
     public static function singleUseAction(string $issuer, string $audience): self
     {
         return new self($issuer, $audience, 'epicrypt-action+jwt', replayMode: JwtReplayMode::SINGLE_USE);
@@ -144,6 +158,7 @@ final readonly class JwtPolicy
     /**
      * @param list<string> $claims
      * @return array<string, true>
+     * @throws ConfigurationException
      */
     private static function requiredClaimSet(array $claims): array
     {
@@ -169,6 +184,7 @@ final readonly class JwtPolicy
     /**
      * @param array<string, true> $requiredClaims
      * @param list<string> $claims
+     * @throws ConfigurationException
      */
     private static function requireProfileClaims(array $requiredClaims, array $claims, string $profile): void
     {
@@ -179,7 +195,10 @@ final readonly class JwtPolicy
         }
     }
 
-    /** @param array<string, true> $requiredClaims */
+    /**
+     * @param array<string, true> $requiredClaims
+     * @throws ConfigurationException
+     */
     private static function validateOAuthAccessTokenProfile(
         string $type,
         array $requiredClaims,
@@ -192,7 +211,10 @@ final readonly class JwtPolicy
         self::requireProfileClaims($requiredClaims, ['sub', 'iat', 'jti', 'client_id'], 'OAuth access-token');
     }
 
-    /** @param array<string, true> $requiredClaims */
+    /**
+     * @param array<string, true> $requiredClaims
+     * @throws ConfigurationException
+     */
     private static function validateOpenIdProfile(
         string $type,
         array $requiredClaims,
@@ -202,10 +224,13 @@ final readonly class JwtPolicy
             || $type !== AuthTokenClass::OIDC_ID_TOKEN->joseType()) {
             throw new ConfigurationException('OpenID ID-token policies require the OIDC ID-token class and typ=JWT.');
         }
-        self::requireProfileClaims($requiredClaims, ['iat'], 'OpenID ID-token');
+        self::requireProfileClaims($requiredClaims, ['sub', 'iat'], 'OpenID ID-token');
     }
 
-    /** @param array<string, true> $requiredClaims */
+    /**
+     * @param array<string, true> $requiredClaims
+     * @throws ConfigurationException
+     */
     private static function validatePersonalAccessTokenProfile(
         string $type,
         array $requiredClaims,
@@ -218,7 +243,10 @@ final readonly class JwtPolicy
         self::requireProfileClaims($requiredClaims, ['sub', 'iat', 'jti'], 'Personal access-token');
     }
 
-    /** @param array<string, true> $requiredClaims */
+    /**
+     * @param array<string, true> $requiredClaims
+     * @throws ConfigurationException
+     */
     private static function validateProfile(
         JwtProfile $profile,
         string $type,
@@ -237,6 +265,7 @@ final readonly class JwtPolicy
         };
     }
 
+    /** @throws ConfigurationException */
     private static function validateUnclassifiedProfile(?AuthTokenClass $tokenClass): void
     {
         if ($tokenClass !== null) {

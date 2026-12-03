@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final readonly class RefreshTokenRecord
 {
+    /** @throws ConfigurationException */
     public function __construct(
         public string $tokenId,
         public string $familyId,
@@ -26,6 +27,7 @@ final readonly class RefreshTokenRecord
         }
     }
 
+    /** @throws ConfigurationException */
     public static function fromClaims(RefreshTokenArtifactClaims $claims): self
     {
         return new self(

@@ -12,9 +12,10 @@ use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
  */
 final class BinaryKey
 {
-    public static function decodeBase64UrlOrBinary(#[\SensitiveParameter] mixed $value, bool $isBinary, string $name = 'Key'): string
+    /** @throws InvalidKeyException */
+    public static function decodeBase64UrlOrBinary(#[\SensitiveParameter] string $value, bool $isBinary, string $name = 'Key'): string
     {
-        if (!is_string($value) || $value === '') {
+        if ($value === '') {
             throw new InvalidKeyException(sprintf('%s must be a non-empty string.', $name));
         }
 
@@ -29,10 +30,16 @@ final class BinaryKey
         }
     }
 
-    public static function fixedLength(#[\SensitiveParameter] mixed $value, bool $isBinary, int $expectedLength, string $name = 'Key'): string
+    /** @throws InvalidKeyException */
+    public static function fixedLength(#[\SensitiveParameter] string $value, bool $isBinary, int $expectedLength, string $name = 'Key'): string
     {
         if ($expectedLength < 1) {
             throw new InvalidKeyException(sprintf('%s expected length must be greater than zero.', $name));
+        }
+
+        $length = strlen($value);
+        if (!$isBinary && intdiv($length, 4) * 3 + intdiv(($length % 4) * 3, 4) !== $expectedLength) {
+            throw new InvalidKeyException(sprintf('%s must be %d bytes.', $name, $expectedLength));
         }
 
         $decoded = self::decodeBase64UrlOrBinary($value, $isBinary, $name);

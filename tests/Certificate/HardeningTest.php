@@ -6,6 +6,7 @@ use Infocyph\Epicrypt\Certificate\CertificateOptions;
 use Infocyph\Epicrypt\Certificate\CertificateChainVerifier;
 use Infocyph\Epicrypt\Certificate\CertificateExpiry;
 use Infocyph\Epicrypt\Certificate\CertificateFingerprint;
+use Infocyph\Epicrypt\Certificate\CertificateKeyMatcher;
 use Infocyph\Epicrypt\Certificate\Enum\CertificateDigest;
 use Infocyph\Epicrypt\Certificate\Enum\CertificatePurpose;
 use Infocyph\Epicrypt\Certificate\Enum\ExtendedKeyUsage;
@@ -25,6 +26,7 @@ function certificateTestClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@'.$this->timestamp);
@@ -32,6 +34,9 @@ function certificateTestClock(int $timestamp): ClockInterface
     };
 }
 
+/**
+ * @throws \RuntimeException
+ */
 function certificatePemDer(string $pem): string
 {
     $encoded = preg_replace('/-----BEGIN [^-]+-----|-----END [^-]+-----|\s+/', '', $pem);
@@ -150,10 +155,53 @@ it('uses typed certificate purpose digest and deterministic expiry time', functi
         ->and(new CertificateExpiry(certificateTestClock($expiresAt))->isExpired($certificate))->toBeTrue()
         ->and(strlen(new CertificateFingerprint()->fingerprint($certificate, CertificateDigest::SHA256)))->toBe(64)
         ->and(strlen(new CertificateFingerprint()->fingerprint($certificate, CertificateDigest::SHA512)))->toBe(128)
-        ->and(is_bool(new CertificateChainVerifier()->verify(
+        ->and(new CertificateChainVerifier()->verify(
             $certificate,
             [$certificate],
             CertificatePurpose::SSL_SERVER,
-        )))->toBeTrue()
+        ))->toBeTrue()
+        ->and(new CertificateChainVerifier()->verify(
+            $certificate,
+            [$certificate],
+            CertificatePurpose::SSL_CLIENT,
+        ))->toBeFalse()
         ->and(fn () => $expiry->isExpired($certificate, -1))->toThrow(ConfigurationException::class);
+});
+
+it('preserves literal OpenSSL configuration metacharacters in certificate names and email SANs', function () {
+    $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
+    $name = 'Literal $unconfigured #name';
+    $email = 'ops$literal@example.test';
+    $certificate = new CertificateBuilder()->selfSign(
+        ['commonName' => $name],
+        $pair['private'],
+        options: new CertificateOptions(sanEmail: [$email]),
+    );
+    $parsed = new CertificateParser()->parse($certificate);
+    $subject = $parsed['subject'] ?? null;
+    $extensions = $parsed['extensions'] ?? null;
+    expect(is_array($subject) ? $subject['commonName'] ?? null : null)->toBe($name)
+        ->and(is_array($extensions) ? $extensions['subjectAltName'] ?? null : null)->toBe('email:' . $email);
+});
+
+it('rejects non-certificate and ambiguous certificate inputs consistently', function () {
+    $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
+    $certificate = new CertificateBuilder()->selfSign(['commonName' => 'single.example.test'], $pair['private']);
+    $der = certificatePemDer($certificate);
+    $trailing = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der . $der), 64, "\n") . "-----END CERTIFICATE-----\n";
+    $fingerprint = new CertificateFingerprint();
+    $expiry = new CertificateExpiry();
+    $matcher = new CertificateKeyMatcher();
+    $parser = new CertificateParser();
+
+    expect($fingerprint->fingerprint($certificate))->toBe(hash('sha256', $der))
+        ->and($fingerprint->fingerprint(str_replace("\n", "\r\n", $certificate)))->toBe(hash('sha256', $der))
+        ->and($matcher->privateKeyMatches($certificate, $pair['private']))->toBeTrue();
+
+    foreach ([$certificate . $certificate, $trailing, base64_encode($der), $pair['public'], str_repeat('x', 1_048_577)] as $invalid) {
+        expect(fn () => $fingerprint->fingerprint($invalid))->toThrow(ConfigurationException::class)
+            ->and(fn () => $expiry->expiresAt($invalid))->toThrow(ConfigurationException::class)
+            ->and(fn () => $matcher->privateKeyMatches($invalid, $pair['private']))->toThrow(ConfigurationException::class)
+            ->and(fn () => $parser->parse($invalid))->toThrow(ConfigurationException::class);
+    }
 });

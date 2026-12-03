@@ -14,7 +14,7 @@ use LogicException;
 use WeakMap;
 
 /**
- * Borrows caller-owned Runwire 3 execution state.
+ * Borrows caller-owned Runwire 4 execution state.
  *
  * No runtime or task is started, owned or completed by Epicrypt.
  */
@@ -28,6 +28,12 @@ final class RunwireExecutionContext
 
     private int $checkpoints = 0;
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
     public function __construct(
         public readonly RuntimeContext $runtime,
         public readonly ?RequestContext $request = null,
@@ -49,6 +55,11 @@ final class RunwireExecutionContext
         $this->assertActive();
     }
 
+    /**
+     * @throws LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
     public function assertActive(): void
     {
         if ($this->runtime->pid !== getmypid()) {
@@ -71,13 +82,19 @@ final class RunwireExecutionContext
 
     /**
      * Reject stale/cancelled borrowed work and yield only with a live scoped scheduler.
+     * @throws LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     public function checkpoint(): void
     {
         $this->assertActive();
+        if ($this->scope === null) {
+            return;
+        }
+
         if (
-            $this->scope !== null
-            && $this->runtime->supports(RuntimeCapability::RUNWIRE_COROUTINES)
+            $this->runtime->supports(RuntimeCapability::RUNWIRE_COROUTINES)
             && ++$this->checkpoints % $this->checkpointEvery === 0
         ) {
             $this->scope->yieldNow();

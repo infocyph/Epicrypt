@@ -48,7 +48,7 @@ it('models a confidential client with one-way secret authentication', function (
 });
 
 it('requires at least one registered resource audience', function () {
-    $create = static fn() => new OAuthClient(
+    $create = static fn(): OAuthClient => new OAuthClient(
         clientId: 'audienceless-client',
         type: OAuthClientType::PUBLIC,
         enabled: true,
@@ -63,7 +63,7 @@ it('requires at least one registered resource audience', function () {
 });
 
 it('rejects public clients that carry confidential credentials', function () {
-    $create = static fn() => new OAuthClient(
+    $create = static fn(): OAuthClient => new OAuthClient(
         clientId: 'bad-public-client',
         type: OAuthClientType::PUBLIC,
         enabled: true,
@@ -79,7 +79,7 @@ it('rejects public clients that carry confidential credentials', function () {
 });
 
 it('rejects unsupported grant and redirect profiles', function () {
-    $publicCredentials = static fn() => new OAuthClient(
+    $publicCredentials = static fn(): OAuthClient => new OAuthClient(
         clientId: 'public-service',
         type: OAuthClientType::PUBLIC,
         enabled: true,
@@ -89,7 +89,7 @@ it('rejects unsupported grant and redirect profiles', function () {
         audiences: ['orders-api'],
         authenticationMethods: [OAuthClientAuthenticationMethod::NONE],
     );
-    $refreshOnly = static fn() => new OAuthClient(
+    $refreshOnly = static fn(): OAuthClient => new OAuthClient(
         clientId: 'refresh-only',
         type: OAuthClientType::PUBLIC,
         enabled: true,
@@ -99,7 +99,7 @@ it('rejects unsupported grant and redirect profiles', function () {
         audiences: ['orders-api'],
         authenticationMethods: [OAuthClientAuthenticationMethod::NONE],
     );
-    $fragmentRedirect = static fn() => new OAuthClient(
+    $fragmentRedirect = static fn(): OAuthClient => new OAuthClient(
         clientId: 'fragment-client',
         type: OAuthClientType::PUBLIC,
         enabled: true,
@@ -113,4 +113,13 @@ it('rejects unsupported grant and redirect profiles', function () {
     expect($publicCredentials)->toThrow(ConfigurationException::class)
         ->and($refreshOnly)->toThrow(ConfigurationException::class)
         ->and($fragmentRedirect)->toThrow(ConfigurationException::class);
+});
+
+it('rejects bcrypt client secrets that exceed the native 72-byte boundary', function () {
+    $plaintext = str_repeat('a', 72);
+    $secret = OAuthClientSecret::fromHash(password_hash($plaintext, PASSWORD_BCRYPT, ['cost' => 4]));
+
+    expect($secret->verify($plaintext))->toBeTrue()
+        ->and($secret->verify($plaintext . 'suffix'))->toBeFalse()
+        ->and($secret->verify(str_repeat('b', 72)))->toBeFalse();
 });

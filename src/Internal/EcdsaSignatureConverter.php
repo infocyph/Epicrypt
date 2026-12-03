@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\Token\SignatureEncodingException;
 
 final class EcdsaSignatureConverter
 {
+    /** @throws SignatureEncodingException */
     public function fromAsn1(string $signature, int $length): string
     {
         if ($length < 2 || $length % 2 !== 0) {
@@ -35,6 +36,7 @@ final class EcdsaSignatureConverter
             . str_pad($s, $coordinateWidth, "\0", STR_PAD_LEFT);
     }
 
+    /** @throws SignatureEncodingException */
     public function toAsn1(string $signature, int $length): string
     {
         if ($length < 2 || $length % 2 !== 0 || strlen($signature) !== $length) {
@@ -50,6 +52,7 @@ final class EcdsaSignatureConverter
         return "\x30" . $this->encodeLength(strlen($body)) . $body;
     }
 
+    /** @throws SignatureEncodingException */
     private function encodeLength(int $length): string
     {
         if ($length < 0 || $length > 0xffff) {
@@ -65,11 +68,12 @@ final class EcdsaSignatureConverter
         return "\x82" . pack('n', $length);
     }
 
+    /** @throws SignatureEncodingException */
     private function encodePositiveInteger(string $coordinate): string
     {
         $coordinate = ltrim($coordinate, "\0");
         if ($coordinate === '') {
-            $coordinate = "\0";
+            throw new SignatureEncodingException('ECDSA signature integers must be greater than zero.');
         }
         if ((ord($coordinate[0]) & 0x80) !== 0) {
             return "\0" . $coordinate;
@@ -78,6 +82,7 @@ final class EcdsaSignatureConverter
         return $coordinate;
     }
 
+    /** @throws SignatureEncodingException */
     private function readByte(string $data, int &$offset): int
     {
         if (!isset($data[$offset])) {
@@ -87,6 +92,7 @@ final class EcdsaSignatureConverter
         return ord($data[$offset++]);
     }
 
+    /** @throws SignatureEncodingException */
     private function readLength(string $data, int &$offset): int
     {
         $first = $this->readByte($data, $offset);
@@ -114,6 +120,7 @@ final class EcdsaSignatureConverter
         return $length;
     }
 
+    /** @throws SignatureEncodingException */
     private function readPositiveInteger(string $data, int &$offset, int $coordinateWidth): string
     {
         if ($this->readByte($data, $offset) !== 0x02) {

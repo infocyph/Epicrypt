@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
 use Infocyph\Epicrypt\Crypto\AeadCipher;
 use Infocyph\Epicrypt\Crypto\Mac;
+use Infocyph\Epicrypt\Crypto\Ristretto255;
 use Infocyph\Epicrypt\Crypto\SecretBoxCipher;
 use Infocyph\Epicrypt\Crypto\Signature;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
@@ -91,9 +92,64 @@ it('rejects malformed encoded and binary MAC keys with stable error taxonomy', f
 
     try {
         $macService->generate('message', 'short');
-        test()->fail('Malformed encoded MAC key was accepted.');
+        \PHPUnit\Framework\Assert::fail('Malformed encoded MAC key was accepted.');
     } catch (InvalidKeyException $exception) {
         expect($exception->getCode())->toBe(0)
             ->and($exception->getPrevious())->toBeInstanceOf(InvalidKeyException::class);
     }
+});
+
+it('matches the RFC 8032 Ed25519 empty-message vector and rejects tampering', function () {
+    $seed = sodium_hex2bin('9d61b19deffd5a60ba844af492ec2cc4' . '4449c5697b326919703bac031cae7f60');
+    if ($seed === '' || strlen($seed) !== SODIUM_CRYPTO_SIGN_SEEDBYTES) {
+        throw new RuntimeException('Invalid RFC 8032 fixture seed.');
+    }
+    $pair = sodium_crypto_sign_seed_keypair($seed);
+    $secret = sodium_crypto_sign_secretkey($pair);
+    $public = sodium_crypto_sign_publickey($pair);
+    $expected = sodium_hex2bin('e5564300c360ac729086e2cc806e828a' . '84877f1eb8e5d974d873e06522490155' . '5fb8821590a33bacc61e39701cf9b46b' . 'd25bf5f0595bbe24655141438e7a100b');
+    $encoded = rtrim(strtr(base64_encode($expected), '+/', '-_'), '=');
+    $signer = new Signature();
+
+    expect(bin2hex($public))->toBe('d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a')
+        ->and($signer->signWithBinaryKey('', $secret))->toBe($encoded)
+        ->and($signer->verifyWithBinaryKey('', $encoded, $public))->toBeTrue()
+        ->and($signer->verifyWithBinaryKey('x', $encoded, $public))->toBeFalse();
+});
+
+it('rejects excess primitive payload segments without unbounded delimiter allocation', function () {
+    $key = random_bytes(32);
+    $cipher = new SecretBoxCipher();
+    $valid = $cipher->encryptWithBinaryKey('message', $key);
+
+    expect($cipher->decryptWithBinaryKey($valid, $key))->toBe('message')
+        ->and(fn () => $cipher->decryptWithBinaryKey($valid . '.extra', $key))->toThrow(DecryptionException::class)
+        ->and(fn () => $cipher->decryptWithBinaryKey($valid . str_repeat('.', 100_000), $key))->toThrow(DecryptionException::class);
+});
+
+it('rejects oversized encoded authentication tags and signing keys', function () {
+    $mac = new Mac();
+    $key = $mac->generateKey();
+    $oversized = str_repeat('A', 1_048_576);
+    $signature = new Signature();
+    $pair = sodium_crypto_sign_keypair();
+    $public = sodium_crypto_sign_publickey($pair);
+
+    expect($mac->verify('message', $oversized, $key))->toBeFalse()
+        ->and($signature->verifyWithBinaryKey('message', $oversized, $public))->toBeFalse()
+        ->and(fn () => $signature->sign('message', $oversized))->toThrow(SignatureException::class);
+});
+
+it('maps rejected Ristretto255 scalar operations to the capability exception', function () {
+    $ristretto = new Ristretto255();
+    $zero = str_repeat("\0", SODIUM_CRYPTO_CORE_RISTRETTO255_SCALARBYTES);
+    $one = "\x01" . str_repeat("\0", SODIUM_CRYPTO_CORE_RISTRETTO255_SCALARBYTES - 1);
+    $point = $ristretto->multiplyBase($one);
+
+    expect($ristretto->isValidPoint($point))->toBeTrue()
+        ->and($ristretto->multiply($one, $point))->toBe($point)
+        ->and($ristretto->scalarInvert($one))->toBe($one)
+        ->and(fn () => $ristretto->multiplyBase($zero))->toThrow(InvalidKeyException::class)
+        ->and(fn () => $ristretto->multiply($zero, $point))->toThrow(InvalidKeyException::class)
+        ->and(fn () => $ristretto->scalarInvert($zero))->toThrow(InvalidKeyException::class);
 });

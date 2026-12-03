@@ -9,8 +9,15 @@ use Infocyph\Epicrypt\Password\Enum\PasswordHashAlgorithm;
 
 final readonly class PasswordHasher
 {
-    public function __construct(private PasswordHashOptions $options = new PasswordHashOptions()) {}
+    private PasswordHashOptions $options;
 
+    /** @throws PasswordHashException */
+    public function __construct(?PasswordHashOptions $options = null)
+    {
+        $this->options = $options ?? new PasswordHashOptions();
+    }
+
+    /** @throws PasswordHashException */
     public function hashPassword(#[\SensitiveParameter] string $password): string
     {
         $this->assertPasswordSupported($password);
@@ -44,6 +51,7 @@ final readonly class PasswordHasher
         return new PasswordVerificationResult(true, $this->needsRehash($hash));
     }
 
+    /** @throws PasswordHashException */
     public function verifyAndRehash(
         #[\SensitiveParameter]
         string $password,
@@ -64,17 +72,18 @@ final readonly class PasswordHasher
         #[\SensitiveParameter]
         string $hash,
     ): bool {
-        if (str_starts_with($hash, '$2') && strlen($password) > 72) {
+        if (str_starts_with($hash, '$2') && (strlen($password) > 72 || str_contains($password, "\0"))) {
             return false;
         }
 
         return password_verify($password, $hash);
     }
 
+    /** @throws PasswordHashException */
     private function assertPasswordSupported(#[\SensitiveParameter] string $password): void
     {
-        if ($this->options->algorithm === PasswordHashAlgorithm::BCRYPT && strlen($password) > 72) {
-            throw new PasswordHashException('Bcrypt passwords cannot exceed 72 bytes.');
+        if ($this->options->algorithm === PasswordHashAlgorithm::BCRYPT && (strlen($password) > 72 || str_contains($password, "\0"))) {
+            throw new PasswordHashException('Bcrypt passwords cannot exceed 72 bytes or contain NUL bytes.');
         }
     }
 }

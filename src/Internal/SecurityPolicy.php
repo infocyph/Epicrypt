@@ -22,6 +22,7 @@ final class SecurityPolicy
 
     public const string SIGNED_URL_VERSION_PARAM = 'ep_v';
 
+    /** @throws ConfigurationException */
     public static function assertHmacSecret(#[\SensitiveParameter] string $secret, string $label): void
     {
         if (strlen($secret) < self::MIN_SECURITY_SECRET_BYTES) {
@@ -33,6 +34,7 @@ final class SecurityPolicy
         }
     }
 
+    /** @throws ConfigurationException */
     public static function assertIdentifier(string $value, string $label): void
     {
         $length = strlen($value);
@@ -45,6 +47,7 @@ final class SecurityPolicy
         }
     }
 
+    /** @throws ConfigurationException */
     public static function assertTtl(int $ttlSeconds, int $maximumSeconds, string $label): void
     {
         if ($ttlSeconds < 1 || $ttlSeconds > $maximumSeconds) {

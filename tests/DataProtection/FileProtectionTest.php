@@ -38,7 +38,10 @@ it('rejects corruption, truncation, trailing data, and source destination collis
     $protector = new FileProtector();
     $protector->protect($input, $encrypted, $key, $options, 64 * 1024);
     $original = file_get_contents($encrypted);
-    $prefixLength = strpos($original, "\n") + 1;
+    if ($original === false || ($separator = strpos($original, "\n")) === false) {
+        throw new RuntimeException('Unable to read framed fixture.');
+    }
+    $prefixLength = $separator + 1;
     $finalFrameLength = (200_000 % (64 * 1024)) + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
     $finalFrame = substr($original, -$finalFrameLength);
     $corruptedFrame = $original;

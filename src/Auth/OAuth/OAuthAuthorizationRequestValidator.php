@@ -32,6 +32,7 @@ final readonly class OAuthAuthorizationRequestValidator
      * on framework parsing behavior.
      *
      * @param array<array-key, mixed> $parameters
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function validate(array $parameters): OAuthAuthorizationResult
     {
@@ -44,7 +45,7 @@ final readonly class OAuthAuthorizationRequestValidator
             return $this->reject(OAuthErrorCode::INVALID_REQUEST);
         }
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || !$client->enabled) {
+        if (!$client instanceof OAuthClient || !$client->enabled || !hash_equals($clientId, $client->clientId)) {
             return $this->reject(OAuthErrorCode::UNAUTHORIZED_CLIENT);
         }
 
@@ -130,6 +131,9 @@ final readonly class OAuthAuthorizationRequestValidator
         return $value;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function reject(
         OAuthErrorCode $code,
         ?string $redirectUri = null,

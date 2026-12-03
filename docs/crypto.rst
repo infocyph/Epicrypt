@@ -240,7 +240,9 @@ Binary encoding
 
 ``BinaryCodec`` provides explicit Base64URL encoding and decoding for protocol
 boundaries. Do not confuse encoded text with raw binary key material; methods
-whose names include ``BinaryKey`` intentionally require raw bytes.
+whose names include ``BinaryKey`` intentionally require raw bytes. Encoded
+inputs must be nonempty, canonical unpadded Base64URL; whitespace, padding,
+non-alphabet bytes and nonzero unused tail bits are rejected.
 
 .. code-block:: php
 
@@ -253,3 +255,12 @@ whose names include ``BinaryKey`` intentionally require raw bytes.
    $codec = new BinaryCodec();
    $transportValue = $codec->encode($binaryProtocolValue);
    $binaryProtocolValue = $codec->decode($transportValue);
+
+Ristretto255 operations
+-----------------------
+
+``Ristretto255`` provides low-level point and scalar operations. Scalar inputs
+are raw bytes, not Base64URL strings. Multiplication and inversion that Sodium
+rejects (for example a zero scalar) raise ``InvalidKeyException``; scalar
+parameters are redacted in exception traces. Protocol-level scalar sampling,
+point admission and domain separation remain the caller's responsibility.

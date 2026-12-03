@@ -7,6 +7,7 @@ namespace Infocyph\Epicrypt\Auth\OAuth;
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Auth\Token\AuthTokenClass;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
@@ -25,6 +26,7 @@ final readonly class OAuthAccessTokenService
 
     private const int STORAGE_ATTEMPTS = 3;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private AsymmetricSigningKeySet $keys,
         private OAuthAuthorizationStoreInterface $authorizations,
@@ -48,6 +50,10 @@ final readonly class OAuthAccessTokenService
     /**
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $scopes
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function issue(
         string $subject,
@@ -68,20 +74,11 @@ final readonly class OAuthAccessTokenService
             throw new ConfigurationException('OAuth access-token DPoP thumbprint must be a SHA-256 Base64URL value.');
         }
 
-        $now = $this->clock->now()->getTimestamp();
-        $ttl = $this->authorizedTtl($authorizationId, $subject, $clientId, $audiences, $scopes, $now);
         $custom = $this->customClaims($clientId, $scopes, $authorizationId, $dpopKeyThumbprint);
 
         $attempts = $this->statusStore === null ? 1 : self::STORAGE_ATTEMPTS;
         for ($attempt = 0; $attempt < $attempts; $attempt++) {
-            $claims = JwtClaims::issue(
-                issuer: $this->keys->issuer,
-                subject: $subject,
-                audiences: $audiences,
-                ttlSeconds: $ttl,
-                custom: $custom,
-                clock: $this->clock,
-            );
+            $claims = $this->issueClaims($subject, $clientId, $audiences, $scopes, $authorizationId, $custom);
             $token = AsymmetricJwt::issuer(
                 privateKey: $this->keys->privateKey(),
                 type: AuthTokenClass::OAUTH_ACCESS_TOKEN->joseType(),
@@ -112,6 +109,10 @@ final readonly class OAuthAccessTokenService
         return $this->keys->issuer;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function revoke(
         #[\SensitiveParameter]
         string $token,
@@ -143,6 +144,10 @@ final readonly class OAuthAccessTokenService
         return $this->keys;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function validate(#[\SensitiveParameter] string $token, string $audience): OAuthAccessTokenValidationResult
     {
         AuthProtocolPolicy::assertText($audience, AuthProtocolPolicy::MAX_AUDIENCE_BYTES, 'OAuth resource audience');
@@ -191,6 +196,7 @@ final readonly class OAuthAccessTokenService
         if ($state['authorization_id'] !== null) {
             $authorization = $this->authorizations->find($state['authorization_id']);
             if (!$authorization instanceof OAuthAuthorizationRecord
+                || $authorization->authorizationId !== $state['authorization_id']
                 || !$authorization->isActive($this->clock->now()->getTimestamp())
                 || !$this->authorizationAllows(
                     $authorization,
@@ -211,7 +217,10 @@ final readonly class OAuthAccessTokenService
         return OAuthAccessTokenValidationResult::success($jwt->claims, $jwt->matchedKeyId);
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws ConfigurationException
+     */
     private static function validatedDpopJkt(array $claims): ?string
     {
         if (!array_key_exists('cnf', $claims)) {
@@ -252,37 +261,6 @@ final readonly class OAuthAccessTokenService
     }
 
     /**
-     * @param list<string> $audiences
-     * @param list<string> $scopes
-     */
-    private function authorizedTtl(
-        ?string $authorizationId,
-        string $subject,
-        string $clientId,
-        array $audiences,
-        array $scopes,
-        int $now,
-    ): int {
-        if ($authorizationId === null) {
-            return $this->lifetimeSeconds;
-        }
-
-        $authorization = $this->authorizations->find($authorizationId);
-        if (!$authorization instanceof OAuthAuthorizationRecord
-            || !$authorization->isActive($now)
-            || !$this->authorizationAllows($authorization, $subject, $clientId, $audiences, $scopes)) {
-            throw new ConfigurationException('OAuth authorization is not active for the requested access token.');
-        }
-
-        $ttl = min($this->lifetimeSeconds, $authorization->expiresAt - $now);
-        if ($ttl < 1) {
-            throw new ConfigurationException('OAuth authorization expires before an access token can be issued.');
-        }
-
-        return $ttl;
-    }
-
-    /**
      * @param list<string> $scopes
      * @return array<string, mixed>
      */
@@ -306,7 +284,47 @@ final readonly class OAuthAccessTokenService
         return $custom;
     }
 
-    /** @param array{token_id:string,subject:string,client_id:string,expires_at:int,authorization_id:?string} $state */
+    /**
+     * @param list<string> $audiences
+     * @param list<string> $scopes
+     * @param array<string, mixed> $custom
+     * @throws ConfigurationException
+     */
+    private function issueClaims(
+        string $subject,
+        string $clientId,
+        array $audiences,
+        array $scopes,
+        ?string $authorizationId,
+        array $custom,
+    ): JwtClaims {
+        $authorization = $authorizationId === null ? null : $this->authorizations->find($authorizationId);
+        $now = $this->clock->now()->getTimestamp();
+        if ($authorizationId !== null && (!$authorization instanceof OAuthAuthorizationRecord
+            || $authorization->authorizationId !== $authorizationId
+            || !$authorization->isActive($now)
+            || !$this->authorizationAllows($authorization, $subject, $clientId, $audiences, $scopes))) {
+            throw new ConfigurationException('OAuth authorization is not active for the requested access token.');
+        }
+
+        $expiresAt = $now + $this->lifetimeSeconds;
+        if ($authorization !== null) {
+            $expiresAt = min($expiresAt, $authorization->expiresAt);
+        }
+
+        return new JwtClaims(
+            issuer: $this->keys->issuer,
+            subject: $subject,
+            audiences: $audiences,
+            expiresAt: $expiresAt,
+            notBefore: $now,
+            issuedAt: $now,
+            jwtId: Base64Url::encode(random_bytes(24)),
+            custom: $custom,
+        );
+    }
+
+    /** @param array{token_id:string,subject:string,client_id:string,expires_at:int,authorization_id:?string,audiences:list<string>,scopes:list<string>,dpop_jkt:?string} $state */
     private function statusMatches(OAuthAccessTokenStatusRecord $record, array $state): bool
     {
         return hash_equals($record->issuer, $this->keys->issuer)
@@ -320,6 +338,7 @@ final readonly class OAuthAccessTokenService
     /**
      * @param array<string, mixed> $claims
      * @return array{token_id:string,subject:string,client_id:string,audiences:list<string>,scopes:list<string>,expires_at:int,authorization_id:?string,dpop_jkt:?string}
+     * @throws ConfigurationException
      */
     private function validatedState(array $claims): array
     {
@@ -348,10 +367,10 @@ final readonly class OAuthAccessTokenService
         $scopes = $scopeClaim === '' ? [] : AuthProtocolPolicy::normalizeScopes(explode(' ', $scopeClaim), 'OAuth access-token scopes');
 
         $authorizationId = $claims['authorization_id'] ?? null;
-        if ($authorizationId !== null) {
-            if (!is_string($authorizationId)) {
-                throw new ConfigurationException('OAuth access-token authorization ID is invalid.');
-            }
+        if (array_key_exists('authorization_id', $claims) && !is_string($authorizationId)) {
+            throw new ConfigurationException('OAuth access-token authorization ID is invalid.');
+        }
+        if (is_string($authorizationId)) {
             AuthProtocolPolicy::assertText($authorizationId, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'OAuth access-token authorization ID');
         }
 
@@ -364,7 +383,7 @@ final readonly class OAuthAccessTokenService
             'audiences' => $audiences,
             'scopes' => $scopes,
             'expires_at' => $expiresAt,
-            'authorization_id' => $authorizationId,
+            'authorization_id' => is_string($authorizationId) ? $authorizationId : null,
             'dpop_jkt' => $dpopJkt,
         ];
     }

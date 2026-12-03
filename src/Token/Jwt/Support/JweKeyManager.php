@@ -16,7 +16,10 @@ use phpseclib4\Crypt\RSA\PublicKey as RsaPublicKey;
 /** @internal JOSE key-management and Concat-KDF boundary. */
 final class JweKeyManager
 {
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     public function unwrap(
         JweKeyManagementAlgorithm $algorithm,
         #[\SensitiveParameter]
@@ -37,6 +40,8 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
+     * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function wrap(
         JweKeyManagementAlgorithm $algorithm,
@@ -61,6 +66,7 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
+     * @throws InvalidTokenException
      */
     private function aesGcmKw(
         #[\SensitiveParameter]
@@ -81,7 +87,10 @@ final class JweKeyManager
         return ['cek' => $cek, 'encryptedKey' => $wrapped, 'header' => $header];
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function aesGcmUnwrap(
         #[\SensitiveParameter]
         string $key,
@@ -101,6 +110,7 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
+     * @throws InvalidTokenException
      */
     private function aesKw(
         #[\SensitiveParameter]
@@ -123,12 +133,14 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
+     * @throws InvalidTokenException
      */
     private function direct(#[\SensitiveParameter] string $key, array $header): array
     {
         return ['cek' => $this->symmetricKey($key), 'encryptedKey' => '', 'header' => $header];
     }
 
+    /** @throws InvalidTokenException */
     private function directUnwrap(#[\SensitiveParameter] string $key, string $encryptedKey): string
     {
         if ($encryptedKey !== '') {
@@ -138,7 +150,10 @@ final class JweKeyManager
         return $this->symmetricKey($key);
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function ecdhUnwrap(
         JweKeyManagementAlgorithm $algorithm,
         #[\SensitiveParameter]
@@ -189,6 +204,8 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
+     * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function ecdhWrap(
         JweKeyManagementAlgorithm $algorithm,
@@ -228,7 +245,10 @@ final class JweKeyManager
         }
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function headerBytes(array $header, string $name, int $length): string
     {
         try {
@@ -243,7 +263,10 @@ final class JweKeyManager
         return $value;
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function optionalHeaderBytes(array $header, string $name): string
     {
         if (!isset($header[$name])) {
@@ -263,12 +286,14 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{string, string}
+     * @throws InvalidTokenException
      */
     private function partyInfo(array $header): array
     {
         return [$this->optionalHeaderBytes($header, 'apu'), $this->optionalHeaderBytes($header, 'apv')];
     }
 
+    /** @throws InvalidTokenException */
     private function rsaUnwrap(#[\SensitiveParameter] string $privateKey, string $encryptedKey): string
     {
         try {
@@ -294,6 +319,7 @@ final class JweKeyManager
     /**
      * @param array<string, mixed> $header
      * @return array{cek: string, encryptedKey: string, header: array<string, mixed>}
+     * @throws InvalidTokenException
      */
     private function rsaWrap(
         string $publicKey,
@@ -318,6 +344,7 @@ final class JweKeyManager
         return ['cek' => $cek, 'encryptedKey' => $encrypted, 'header' => $header];
     }
 
+    /** @throws InvalidTokenException */
     private function symmetricKey(#[\SensitiveParameter] string $key): string
     {
         if (strlen($key) !== 32) {

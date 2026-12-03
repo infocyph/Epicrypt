@@ -13,6 +13,7 @@ use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Token\Jwt\AsymmetricJwt;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Enum\SymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Jws;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtFailureReason;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
@@ -101,6 +102,7 @@ it('uses atomic replay consumption after successful validation', function () {
         /** @var array<string, true> */
         private array $consumed = [];
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             if ($expiresAt < 1) {
@@ -115,6 +117,7 @@ it('uses atomic replay consumption after successful validation', function () {
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $namespace === '' || $tokenId === '' || $expiresAt < 1;
@@ -136,6 +139,7 @@ it('checks denylisted JWTs without consuming ordinary repeatable access tokens',
 
         public int $consumed = 0;
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             if ($namespace === '' || $tokenId === '' || $expiresAt < 1) {
@@ -146,6 +150,7 @@ it('checks denylisted JWTs without consuming ordinary repeatable access tokens',
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $expiresAt < 1 || isset($this->revoked[$namespace."\0".$tokenId]);
@@ -178,6 +183,7 @@ it('checks denylisted JWTs without consuming ordinary repeatable access tokens',
 
 it('enforces temporal boundaries and normalizes scope', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@2000');
@@ -253,6 +259,7 @@ it('supports generic JWT claim shapes and the strict OAuth access-token profile'
 
 it('returns precise failures for temporal and identity policy boundaries', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@2000');
@@ -286,6 +293,10 @@ it('returns precise failures for temporal and identity policy boundaries', funct
         ->toBe(JwtFailureReason::INVALID_ISSUER)
         ->and($verifier->verifyResult($sign(array_replace($valid, ['sub' => ''])))->failureReason)
         ->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verifyResult($sign(array_replace($valid, ['sub' => null])))->failureReason)
+        ->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verifyResult($sign(array_replace($valid, ['jti' => null])))->failureReason)
+        ->toBe(JwtFailureReason::INVALID_JTI)
         ->and($verifier->verifyResult($sign(array_replace($valid, ['aud' => ['other']])))->failureReason)
         ->toBe(JwtFailureReason::INVALID_AUDIENCE);
 });
@@ -293,8 +304,8 @@ it('returns precise failures for temporal and identity policy boundaries', funct
 it('rejects malformed compact JSON and missing registered claims', function () {
     $key = random_bytes(64);
     $encode = static fn(string $value): string => sodium_bin2base64($value, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
-    $token = static function (string $payloadJson) use ($key, $encode): string {
-        $header = $encode('{"alg":"HS512","typ":"at+jwt"}');
+    $token = static function (string $payloadJson, string $headerJson = '{"alg":"HS512","typ":"at+jwt"}') use ($key, $encode): string {
+        $header = $encode($headerJson);
         $payload = $encode($payloadJson);
         $signature = hash_hmac('sha512', $header . '.' . $payload, $key, true);
 
@@ -344,6 +355,9 @@ it('rejects malformed compact JSON and missing registered claims', function () {
         ->and($verifier->verifyResult($token($invalidUtf8))->failureReason)->toBe(JwtFailureReason::MALFORMED)
         ->and($verifier->verifyResult($token($nestedDuplicate))->failureReason)->toBe(JwtFailureReason::MALFORMED)
         ->and($verifier->verify($token($repeatedAcrossObjects)))->toBeTrue()
+        ->and($verifier->verifyResult($token($repeatedAcrossObjects, '{"alg":"HS512","typ":"at+jwt","kid":null}'))->failureReason)->toBe(JwtFailureReason::MALFORMED)
+        ->and($verifier->verifyResult($token($repeatedAcrossObjects, '{"alg":"HS512","typ":"at+jwt","crit":null}'))->failureReason)->toBe(JwtFailureReason::MALFORMED)
+        ->and($verifier->verifyResult($token($repeatedAcrossObjects, '{"alg":"HS512","typ":"at+jwt","cty":null}'))->failureReason)->toBe(JwtFailureReason::MALFORMED)
         ->and($verifier->verifyResult('not.base64url.token')->failureReason)->toBe(JwtFailureReason::MALFORMED);
 });
 
@@ -373,4 +387,18 @@ it('rejects reserved and invalid custom claims at issuance', function () {
         ->toThrow(ConfigurationException::class)
         ->and(fn() => JwtClaims::issue('issuer', 'subject', ['api'], 300, ['email' => 'invalid']))
         ->toThrow(ConfigurationException::class);
+});
+
+it('requires a non-null subject in a signed OpenID ID token', function () {
+    $pair = KeyPairGenerator::ec()->generate();
+    $signer = Jws::signer($pair['private'], AsymmetricJwtAlgorithm::ES256);
+    $policy = JwtPolicy::openIdIdToken('issuer', 'client');
+    $verifier = AsymmetricJwt::verifier($pair['public'], $policy, AsymmetricJwtAlgorithm::ES256);
+    $now = time();
+    $claims = ['iss' => 'issuer', 'aud' => 'client', 'exp' => $now + 300, 'iat' => $now];
+    $sign = static fn(array $payload): string => $signer->signCompact(json_encode($payload, JSON_THROW_ON_ERROR), ['typ' => 'JWT']);
+
+    expect($verifier->verifyResult($sign($claims))->failureReason)->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verifyResult($sign($claims + ['sub' => null]))->failureReason)->toBe(JwtFailureReason::INVALID_SUBJECT)
+        ->and($verifier->verify($sign($claims + ['sub' => 'subject'])))->toBeTrue();
 });

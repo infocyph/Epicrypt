@@ -7,6 +7,7 @@ namespace Infocyph\Epicrypt\Auth\Personal;
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Auth\Token\AuthTokenClass;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
@@ -20,6 +21,7 @@ final readonly class PersonalAccessTokenManager
 {
     private const int STORAGE_ATTEMPTS = 3;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private AsymmetricSigningKeySet $keys,
         private PersonalAccessTokenStoreInterface $store,
@@ -35,7 +37,13 @@ final readonly class PersonalAccessTokenManager
         }
     }
 
-    /** @param array<array-key, mixed> $abilities */
+    /**
+     * @param array<array-key, mixed> $abilities
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function issue(
         string $subject,
         string $name,
@@ -47,20 +55,21 @@ final readonly class PersonalAccessTokenManager
         $abilitySet = new PersonalAccessTokenAbilities($abilities, $this->policy->wildcardPolicy);
         $now = $this->clock->now()->getTimestamp();
         $expiresAt = $this->policy->expiresAt($now, $expiresAt);
-        $ttl = $expiresAt - $now;
-
         for ($attempt = 0; $attempt < self::STORAGE_ATTEMPTS; $attempt++) {
-            $claims = JwtClaims::issue(
+            $issuedAt = $this->clock->now()->getTimestamp();
+            $claims = new JwtClaims(
                 issuer: $this->keys->issuer,
                 subject: $subject,
                 audiences: [$this->policy->audience],
-                ttlSeconds: $ttl,
+                expiresAt: $this->policy->expiresAt($issuedAt, $expiresAt),
+                notBefore: $issuedAt,
+                issuedAt: $issuedAt,
+                jwtId: Base64Url::encode(random_bytes(24)),
                 custom: [
                     'token_use' => 'personal_access_token',
                     'name' => $name,
                     'abilities' => $abilitySet->values,
                 ],
-                clock: $this->clock,
             );
             $record = new PersonalAccessTokenRecord(
                 tokenId: $claims->jwtId,
@@ -70,24 +79,33 @@ final readonly class PersonalAccessTokenManager
                 createdAt: $claims->issuedAt,
                 expiresAt: $claims->expiresAt,
             );
+            $token = $this->sign($claims);
             if (!$this->store->create($record)) {
                 continue;
             }
 
-            return new PersonalAccessTokenIssue($this->sign($claims), $record);
+            return new PersonalAccessTokenIssue($token, $record);
         }
 
         throw new ConfigurationException('Unable to persist a unique personal access token.');
     }
 
-    /** @return list<PersonalAccessTokenRecord> */
+    /**
+     * @return list<PersonalAccessTokenRecord>
+     * @throws ConfigurationException
+     */
     public function list(string $subject, int $limit = 100): array
     {
         AuthProtocolPolicy::assertText($subject, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'Personal-token subject');
 
+        if ($limit < 1 || $limit > AuthProtocolPolicy::MAX_STORE_LIST_RECORDS) {
+            throw new ConfigurationException('Personal-token list limit is outside the supported bounds.');
+        }
+
         return $this->store->listForSubject($subject, $limit);
     }
 
+    /** @throws ConfigurationException */
     public function revoke(string $tokenId, string $subject): ?PersonalAccessTokenRecord
     {
         AuthProtocolPolicy::assertText($tokenId, 128, 'Personal-token ID');
@@ -96,6 +114,7 @@ final readonly class PersonalAccessTokenManager
         return $this->store->revoke($tokenId, $subject, $this->clock->now()->getTimestamp());
     }
 
+    /** @throws ConfigurationException */
     public function revokeAll(string $subject): int
     {
         AuthProtocolPolicy::assertText($subject, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'Personal-token subject');
@@ -103,6 +122,10 @@ final readonly class PersonalAccessTokenManager
         return $this->store->revokeAll($subject, $this->clock->now()->getTimestamp());
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function verify(#[\SensitiveParameter] string $token): PersonalAccessTokenValidationResult
     {
         $verified = AsymmetricJwt::verifier(
@@ -143,6 +166,7 @@ final readonly class PersonalAccessTokenManager
     /**
      * @param array<string, mixed> $claims
      * @return array{token_id:string,subject:string,name:string,abilities:list<string>,created_at:int,expires_at:int}
+     * @throws ConfigurationException
      */
     private function claimState(array $claims): array
     {
@@ -197,6 +221,12 @@ final readonly class PersonalAccessTokenManager
         return $this->usageStore->touch($record->tokenId, $record->subject, $usedAt, $interval);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function sign(JwtClaims $claims): string
     {
         return AsymmetricJwt::issuer(

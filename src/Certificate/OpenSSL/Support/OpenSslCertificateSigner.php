@@ -10,7 +10,8 @@ final class OpenSslCertificateSigner
 {
     /**
      * @param array<string, mixed> $config
-     * @param array{0: string, 1: string}|\OpenSSLAsymmetricKey|\OpenSSLCertificate|string $caPrivateKey
+     * @param list{string, string}|\OpenSSLAsymmetricKey|\OpenSSLCertificate|string $caPrivateKey
+     * @throws ConfigurationException
      */
     public static function signAndExport(
         \OpenSSLCertificateSigningRequest|string $csr,
@@ -28,10 +29,11 @@ final class OpenSslCertificateSigner
         }
 
         $exported = openssl_x509_export($certificate, $certificatePem);
-        if (!$exported || !is_string($certificatePem) || $certificatePem === '') {
+        if (!$exported || $certificatePem === '') {
             throw new ConfigurationException($exportErrorMessage);
         }
 
+        /** @var string $certificatePem Native output on successful certificate export. */
         return $certificatePem;
     }
 }

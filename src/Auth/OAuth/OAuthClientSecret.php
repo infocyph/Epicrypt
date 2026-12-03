@@ -13,6 +13,7 @@ final readonly class OAuthClientSecret
 
     private const int MAX_SECRET_BYTES = 1_024;
 
+    /** @throws ConfigurationException */
     private function __construct(#[\SensitiveParameter] private string $hash)
     {
         if (strlen($this->hash) > self::MAX_HASH_BYTES) {
@@ -25,11 +26,16 @@ final readonly class OAuthClientSecret
         }
     }
 
+    /** @throws ConfigurationException */
     public static function fromHash(#[\SensitiveParameter] string $hash): self
     {
         return new self($hash);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     public static function hash(
         #[\SensitiveParameter]
         string $secret,
@@ -52,9 +58,14 @@ final readonly class OAuthClientSecret
             return false;
         }
 
+        if (str_starts_with($this->hash, '$2') && (strlen($secret) > 72 || str_contains($secret, "\0"))) {
+            return false;
+        }
+
         return password_verify($secret, $this->hash);
     }
 
+    /** @throws ConfigurationException */
     private static function assertPlaintext(#[\SensitiveParameter] string $secret): void
     {
         if (!self::validPlaintext($secret)) {

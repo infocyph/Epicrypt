@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Token\Jwt;
 
+use Infocyph\Epicrypt\Internal\Json;
 use Throwable;
 
 /** @internal */
@@ -93,7 +94,7 @@ final class JwtValidator
     private static function isBoundedJsonValue(mixed $value): bool
     {
         try {
-            json_encode($value, JSON_THROW_ON_ERROR, 8);
+            Json::encodeValue($value, 8);
 
             return true;
         } catch (Throwable) {
@@ -129,7 +130,12 @@ final class JwtValidator
             return JwtFailureReason::INVALID_ISSUER;
         }
         $subject = $claims['sub'] ?? null;
-        if ($subject !== null && (!is_string($subject) || !self::validIdentityValue($subject, 255))) {
+        if (!is_string($subject)) {
+            if (array_key_exists('sub', $claims)) {
+                return JwtFailureReason::INVALID_SUBJECT;
+            }
+            $subject = null;
+        } elseif (!self::validIdentityValue($subject, 255)) {
             return JwtFailureReason::INVALID_SUBJECT;
         }
         $audiences = self::audiences($claims['aud']);
@@ -191,8 +197,11 @@ final class JwtValidator
         }
 
         $jwtId = $claims['jti'] ?? null;
-        if ($jwtId !== null && !is_string($jwtId)) {
-            return JwtFailureReason::INVALID_JTI;
+        if (!is_string($jwtId)) {
+            if (array_key_exists('jti', $claims)) {
+                return JwtFailureReason::INVALID_JTI;
+            }
+            $jwtId = null;
         }
 
         return [

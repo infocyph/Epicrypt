@@ -30,6 +30,7 @@ final readonly class PurposeToken
     /** @var list<string> */
     private const array RESERVED_CLAIMS = ['exp', 'iat', 'kid', 'nbf', 'purpose', 'sub', 'tid'];
 
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string|KeyRing $keys,
@@ -52,6 +53,9 @@ final readonly class PurposeToken
 
     /**
      * @param array<string, mixed> $claims
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
      */
     public function issue(
         #[\SensitiveParameter]
@@ -90,9 +94,11 @@ final readonly class PurposeToken
             $payload,
             $expiresAt,
             $this->context,
+            $now,
         );
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token): PurposeTokenVerificationResult
     {
         $selected = $this->verificationKey($token);
@@ -104,7 +110,7 @@ final readonly class PurposeToken
         $codec = new SignedPayloadCodec($key, clock: $this->clock);
 
         try {
-            $payload = $codec->verify($token, $this->context);
+            $payload = $codec->verify($token, $this->context, requireExpiry: true);
         } catch (ExpiredTokenException) {
             return $this->temporalFailure(
                 $token,
@@ -132,6 +138,7 @@ final readonly class PurposeToken
 
     /**
      * @param array<string, mixed> $claims
+     * @throws ConfigurationException
      */
     private function assertCallerClaims(#[\SensitiveParameter] array $claims): void
     {
@@ -155,7 +162,10 @@ final readonly class PurposeToken
         return $payload;
     }
 
-    /** @param array<string, mixed> $payload */
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidTokenException
+     */
     private function integerClaim(#[\SensitiveParameter] array $payload, string $name, bool $required): ?int
     {
         if (!array_key_exists($name, $payload)) {
@@ -171,6 +181,7 @@ final readonly class PurposeToken
     /**
      * @param array<string, mixed> $payload
      * @return array{subject_id: ?string, token_id: string, issued_at: int, not_before: ?int, expires_at: int}
+     * @throws InvalidTokenException
      */
     private function metadata(#[\SensitiveParameter] array $payload): array
     {
@@ -179,7 +190,7 @@ final readonly class PurposeToken
             throw new InvalidTokenException('Purpose token requires a valid token id.');
         }
         $subjectId = $payload['sub'] ?? null;
-        if ($subjectId !== null) {
+        if (array_key_exists('sub', $payload)) {
             if (!is_string($subjectId)) {
                 throw new InvalidTokenException('Purpose token subject must be a string.');
             }
@@ -198,7 +209,7 @@ final readonly class PurposeToken
         }
 
         return [
-            'subject_id' => $subjectId,
+            'subject_id' => is_string($subjectId) ? $subjectId : null,
             'token_id' => $tokenId,
             'issued_at' => $issuedAt,
             'not_before' => $this->integerClaim($payload, 'nbf', false),
@@ -242,6 +253,7 @@ final readonly class PurposeToken
 
     /**
      * @return array{string, ?string, bool}|PurposeTokenVerificationResult
+     * @throws ConfigurationException
      */
     private function verificationKey(#[\SensitiveParameter] string $token): array|PurposeTokenVerificationResult
     {
@@ -310,6 +322,7 @@ final readonly class PurposeToken
 
     /**
      * @return array{string, ?string}
+     * @throws ConfigurationException
      */
     private function writeKey(): array
     {

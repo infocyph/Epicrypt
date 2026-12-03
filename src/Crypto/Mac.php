@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Internal\BinaryKey;
 
 final class Mac
 {
+    /** @throws InvalidKeyException */
     public function generate(string $message, #[\SensitiveParameter] string $key): string
     {
         $decodedKey = $this->decodeKey($key);
@@ -24,6 +25,7 @@ final class Mac
         return $asBase64Url ? Base64Url::encode($key) : $key;
     }
 
+    /** @throws InvalidKeyException */
     public function generateWithBinaryKey(string $message, #[\SensitiveParameter] string $key): string
     {
         $this->assertBinaryKey($key);
@@ -31,6 +33,7 @@ final class Mac
         return Base64Url::encode(sodium_crypto_auth($message, $key));
     }
 
+    /** @throws InvalidKeyException */
     public function verify(string $message, string $mac, #[\SensitiveParameter] string $key): bool
     {
         $decodedKey = $this->decodeKey($key);
@@ -38,6 +41,7 @@ final class Mac
         return $this->verifyAuthenticator($message, $mac, $decodedKey);
     }
 
+    /** @throws InvalidKeyException */
     public function verifyWithBinaryKey(
         string $message,
         string $mac,
@@ -49,6 +53,7 @@ final class Mac
         return $this->verifyAuthenticator($message, $mac, $key);
     }
 
+    /** @throws InvalidKeyException */
     private function assertBinaryKey(#[\SensitiveParameter] string $key): void
     {
         if (strlen($key) !== SODIUM_CRYPTO_AUTH_KEYBYTES) {
@@ -56,6 +61,7 @@ final class Mac
         }
     }
 
+    /** @throws InvalidKeyException */
     private function decodeKey(#[\SensitiveParameter] string $key): string
     {
         try {
@@ -68,12 +74,11 @@ final class Mac
     private function verifyAuthenticator(string $message, string $mac, #[\SensitiveParameter] string $key): bool
     {
         try {
-            $decoded = Base64Url::decode($mac);
+            $decoded = BinaryKey::fixedLength($mac, false, SODIUM_CRYPTO_AUTH_BYTES, 'MAC tag');
         } catch (\Throwable) {
             return false;
         }
 
-        return strlen($decoded) === SODIUM_CRYPTO_AUTH_BYTES
-            && sodium_crypto_auth_verify($decoded, $message, $key);
+        return sodium_crypto_auth_verify($decoded, $message, $key);
     }
 }

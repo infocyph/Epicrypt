@@ -31,6 +31,7 @@ final readonly class AuthorizationCode
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $issuer,
@@ -92,6 +93,7 @@ final readonly class AuthorizationCode
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
      */
     public static function issue(
         string $issuer,
@@ -108,12 +110,17 @@ final readonly class AuthorizationCode
         ?string $authenticationContext = null,
         array $authenticationMethods = [],
         ClockInterface $clock = new SystemClock(),
+        ?int $maximumExpiresAt = null,
     ): self {
         if ($lifetimeSeconds < 1 || $lifetimeSeconds > self::MAXIMUM_LIFETIME_SECONDS) {
             throw new ConfigurationException('Authorization-code lifetime must be between 1 and 600 seconds.');
         }
         AuthProtocolPolicy::assertText($redirectUri, AuthProtocolPolicy::MAX_REDIRECT_URI_BYTES, 'Authorization-code redirect URI');
         $now = $clock->now()->getTimestamp();
+        $expiresAt = $now + $lifetimeSeconds;
+        if ($maximumExpiresAt !== null) {
+            $expiresAt = min($expiresAt, $maximumExpiresAt);
+        }
 
         return new self(
             issuer: $issuer,
@@ -126,7 +133,7 @@ final readonly class AuthorizationCode
             scopes: $scopes,
             audiences: $audiences,
             issuedAt: $now,
-            expiresAt: $now + $lifetimeSeconds,
+            expiresAt: $expiresAt,
             nonce: $nonce,
             authenticationTime: $authenticationTime,
             authenticationContext: $authenticationContext,

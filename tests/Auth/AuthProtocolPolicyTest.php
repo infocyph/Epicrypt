@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth;
+
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 

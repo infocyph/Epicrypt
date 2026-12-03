@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\Oidc;
+
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCode;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenIssue;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationServerMetadata;
@@ -33,6 +36,7 @@ function oidcProviderClock(int $timestamp = 1_700_000_100): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -43,6 +47,7 @@ function oidcProviderClock(int $timestamp = 1_700_000_100): ClockInterface
 function oidcProviderSubjects(): OpenIdSubjectIdentifierProviderInterface
 {
     return new class implements OpenIdSubjectIdentifierProviderInterface {
+        #[\Override]
         public function subject(string $principalId, string $clientId): string
         {
             return hash('sha256', $clientId . "\0" . $principalId);
@@ -50,6 +55,10 @@ function oidcProviderSubjects(): OpenIdSubjectIdentifierProviderInterface
     };
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ */
 function oidcProviderSigningKeys(KeyPurpose $purpose = KeyPurpose::OIDC_ID_TOKEN_SIGNING): AsymmetricSigningKeySet
 {
     $issuer = 'https://issuer.example.test';
@@ -70,6 +79,9 @@ function oidcProviderSigningKeys(KeyPurpose $purpose = KeyPurpose::OIDC_ID_TOKEN
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oidcProviderAuthorizationCode(ClockInterface $clock): AuthorizationCode
 {
     return AuthorizationCode::issue(
@@ -123,7 +135,6 @@ it('issues a signed OIDC ID token with subject authentication and hash claims', 
         maximumAuthenticationAge: 300,
     );
 
-    expect(true)->toBeTrue();
 });
 
 it('adds id_token only to authorization-code responses carrying openid', function () {
@@ -142,7 +153,7 @@ it('adds id_token only to authorization-code responses carrying openid', functio
 
     $parameters = $extension->parameters($authorization, $access, 'authorization-code-value');
     expect($parameters)->toHaveKey('id_token')
-        ->and($parameters['id_token'])->toBeString();
+        ->and($parameters['id_token'])->not->toBeEmpty();
 
     [, , , , $idTokenClaims] = JwtToken::parse($parameters['id_token']);
     new OpenIdIdTokenValidator($clock)->validate(
@@ -172,6 +183,7 @@ it('adds id_token only to authorization-code responses carrying openid', functio
 
 it('projects bounded UserInfo claims while keeping sub provider-owned', function () {
     $claims = new class implements OpenIdClaimsProviderInterface {
+        #[\Override]
         public function claims(string $principalId, string $clientId, array $scopes): array
         {
             if ($principalId !== 'principal-1' || $clientId !== 'oidc-client') {
@@ -189,6 +201,7 @@ it('projects bounded UserInfo claims while keeping sub provider-owned', function
         ->and($result['sub'])->not->toBe('principal-1');
 
     $badClaims = new class implements OpenIdClaimsProviderInterface {
+        #[\Override]
         public function claims(string $principalId, string $clientId, array $scopes): array
         {
             return $principalId === 'principal-1' && $clientId === 'oidc-client' && $scopes === ['openid']
@@ -242,4 +255,31 @@ it('rejects ID-token issuance with a non-OIDC signing-key purpose', function () 
         oidcProviderSubjects(),
         clock: $clock,
     ))->toThrow(ConfigurationException::class);
+});
+
+it('rejects ambiguous OAuth and OpenID metadata endpoint URIs before publication', function () {
+    $capabilities = new OAuthEndpointCapabilityCatalog(
+        endpoints: [OAuthEndpointCapability::AUTHORIZATION, OAuthEndpointCapability::TOKEN, OAuthEndpointCapability::JWKS],
+        grantTypes: [OAuthGrantType::AUTHORIZATION_CODE],
+        clientAuthenticationMethods: [OAuthClientAuthenticationMethod::NONE],
+    );
+    $issuer = 'https://issuer.example.test';
+    $keys = oidcProviderSigningKeys();
+    $metadata = new OAuthAuthorizationServerMetadata($issuer, $capabilities, $issuer . '/authorize', $issuer . '/token?version=1', jwksUri: $issuer . '/jwks');
+    expect($metadata->toArray()['token_endpoint'])->toBe($issuer . '/token?version=1');
+
+    foreach ([
+        $issuer . "/bad\npath",
+        $issuer . '/bad path',
+        $issuer . '/bad\\path',
+        $issuer . ':0/path',
+        $issuer . '/' . str_repeat('a', 2_048),
+    ] as $uri) {
+        expect(fn () => new OAuthAuthorizationServerMetadata($issuer, $capabilities, $issuer . '/authorize', $uri, jwksUri: $issuer . '/jwks'))
+            ->toThrow(ConfigurationException::class)
+            ->and(fn () => new OpenIdProviderMetadata($metadata, $keys, $uri))
+            ->toThrow(ConfigurationException::class);
+    }
+    expect(fn () => new OAuthAuthorizationServerMetadata($issuer . '?v=1', $capabilities, $issuer . '/authorize', $issuer . '/token', jwksUri: $issuer . '/jwks'))
+        ->toThrow(ConfigurationException::class);
 });

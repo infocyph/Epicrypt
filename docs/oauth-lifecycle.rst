@@ -1,7 +1,7 @@
 OAuth and OpenID Connect lifecycle
 ===================================
 
-Epicrypt 3.0 provides the transport-neutral OAuth 2.1/OIDC protocol core. It
+Epicrypt provides the transport-neutral OAuth 2.1/OIDC protocol core. It
 validates authorization requests, models authentication/consent interaction,
 issues and atomically consumes authorization codes, authenticates clients,
 issues RFC 9068 access tokens, rotates refresh tokens, performs revocation and

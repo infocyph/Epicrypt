@@ -10,6 +10,8 @@ final class Json
 {
     /**
      * @return array<string, mixed>
+     * @throws ConfigurationException
+     * @throws \JsonException
      */
     public static function decodeToArray(#[\SensitiveParameter] string $json): array
     {
@@ -31,9 +33,19 @@ final class Json
 
     /**
      * @param array<string, mixed> $payload
+     * @throws \JsonException
      */
     public static function encode(#[\SensitiveParameter] array $payload): string
     {
         return json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * @param int<1, 2147483647> $depth
+     * @throws \JsonException
+     */
+    public static function encodeValue(mixed $value, int $depth): string
+    {
+        return json_encode($value, JSON_THROW_ON_ERROR, $depth);
     }
 }

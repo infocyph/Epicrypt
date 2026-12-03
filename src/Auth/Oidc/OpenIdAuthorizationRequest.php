@@ -23,6 +23,7 @@ final readonly class OpenIdAuthorizationRequest
     /**
      * @param array<array-key, mixed> $prompts
      * @param array<array-key, mixed> $acrValues
+     * @throws ConfigurationException
      */
     public function __construct(
         public OAuthAuthorizationRequest $oauth,
@@ -56,6 +57,7 @@ final readonly class OpenIdAuthorizationRequest
     /**
      * @param array<array-key, mixed> $acrValues
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeAcrValues(array $acrValues): array
     {
@@ -82,6 +84,7 @@ final readonly class OpenIdAuthorizationRequest
     /**
      * @param array<array-key, mixed> $prompts
      * @return list<OpenIdPrompt>
+     * @throws ConfigurationException
      */
     private static function normalizePrompts(array $prompts): array
     {

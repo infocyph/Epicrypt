@@ -2,15 +2,22 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationAudienceResolverInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequestValidator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationMethod;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthClientStoreInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientType;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthErrorCode;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthGrantType;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 
+/**
+ * @param list<string> $audiences
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function authorizationClient(array $audiences = ['orders-api']): OAuthClient
 {
     return new OAuthClient(
@@ -25,6 +32,9 @@ function authorizationClient(array $audiences = ['orders-api']): OAuthClient
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function authorizationValidator(?OAuthAuthorizationAudienceResolverInterface $resolver = null): OAuthAuthorizationRequestValidator
 {
     $store = new InMemoryOAuthClientStore([authorizationClient()]);
@@ -125,6 +135,7 @@ it('requires an explicit audience resolver for a multi-resource client', functio
 it('accepts an explicit registered audience resolution for a multi-resource client', function () {
     $client = authorizationClient(['orders-api', 'billing-api']);
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
+        #[\Override]
         public function resolve(OAuthClient $client, array $scopes): array
         {
             return $client->allowsScope('read') && $scopes === ['read'] ? ['billing-api'] : [];
@@ -139,6 +150,7 @@ it('accepts an explicit registered audience resolution for a multi-resource clie
 
 it('rejects an audience resolver that expands beyond client registration', function () {
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
+        #[\Override]
         public function resolve(OAuthClient $client, array $scopes): array
         {
             return $client->allowsScope('read') && $scopes === ['read'] ? ['attacker-api'] : [];
@@ -148,4 +160,41 @@ it('rejects an audience resolver that expands beyond client registration', funct
 
     expect($result->error?->code)->toBe(OAuthErrorCode::INVALID_REQUEST)
         ->and($result->error?->redirectUri)->toBe('https://client.example/callback');
+});
+
+it('accepts registered consent aliases while rejecting unknown and repeated scopes', function () {
+    $client = new OAuthClient(
+        clientId: 'client-1',
+        type: OAuthClientType::PUBLIC,
+        enabled: true,
+        redirectUris: ['https://client.example/callback'],
+        grantTypes: [OAuthGrantType::AUTHORIZATION_CODE],
+        scopes: ['profile.read', 'profile.export', 'profile.alias'],
+        audiences: ['https://api.example.test'],
+        authenticationMethods: [OAuthClientAuthenticationMethod::NONE],
+    );
+    $validator = new OAuthAuthorizationRequestValidator(new InMemoryOAuthClientStore([$client]));
+    $parameters = validAuthorizationParameters();
+    $parameters['scope'] = 'profile.read profile.export profile.alias';
+    $result = $validator->validate($parameters);
+
+    expect($result->error)->toBeNull()
+        ->and($result->acceptedRequest()->scopes)->toContain('profile.read', 'profile.export', 'profile.alias');
+    $parameters['scope'] = 'profile.alias';
+    expect($validator->validate($parameters)->acceptedRequest()->scopes)->toBe(['profile.alias']);
+    foreach (['profile.unknown', 'profile.read profile.read'] as $invalid) {
+        $parameters['scope'] = $invalid;
+        expect($validator->validate($parameters)->error?->code)->toBe(OAuthErrorCode::INVALID_SCOPE);
+    }
+});
+
+it('never accepts or redirects for a client record returned under a different identity', function () {
+    $store = $this->createMock(OAuthClientStoreInterface::class);
+    $store->expects($this->once())->method('find')->with('alias')->willReturn(authorizationClient());
+    $parameters = validAuthorizationParameters();
+    $parameters['client_id'] = 'alias';
+    $result = new OAuthAuthorizationRequestValidator($store)->validate($parameters);
+
+    expect($result->error?->code)->toBe(OAuthErrorCode::UNAUTHORIZED_CLIENT)
+        ->and($result->error?->mayRedirect())->toBeFalse();
 });

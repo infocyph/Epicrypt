@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final readonly class KeyRingEntry
 {
+    /** @throws ConfigurationException */
     public function __construct(
         public string $id,
         #[\SensitiveParameter]

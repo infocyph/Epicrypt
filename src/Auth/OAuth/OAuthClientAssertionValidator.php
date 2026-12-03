@@ -27,6 +27,7 @@ final readonly class OAuthClientAssertionValidator
 
     private const string REPLAY_NAMESPACE_PREFIX = 'oauth.client-assertion:';
 
+    /** @throws ConfigurationException */
     public function __construct(
         private JwtReplayStoreInterface $replayStore,
         private ClockInterface $clock = new SystemClock(),
@@ -41,6 +42,7 @@ final readonly class OAuthClientAssertionValidator
         }
     }
 
+    /** @throws ConfigurationException */
     public function validate(
         OAuthClient $client,
         #[\SensitiveParameter]
@@ -149,14 +151,14 @@ final readonly class OAuthClientAssertionValidator
             return null;
         }
         $keyId = $header['kid'] ?? null;
-        if ($keyId !== null && (!is_string($keyId) || !JosePolicy::isKeyId($keyId))) {
+        if (array_key_exists('kid', $header) && (!is_string($keyId) || !JosePolicy::isKeyId($keyId))) {
             return null;
         }
         if (array_key_exists('typ', $header) && $header['typ'] !== 'JWT') {
             return null;
         }
 
-        return [$algorithm, $keyId];
+        return [$algorithm, is_string($keyId) ? $keyId : null];
     }
 
     /** @param array<string, mixed> $claims */
@@ -168,7 +170,9 @@ final readonly class OAuthClientAssertionValidator
         if (!$this->validClaimIdentity($claims, $clientId, $audience)) {
             return OAuthClientAssertionStatus::INVALID_CLAIMS;
         }
-        if (array_key_exists('nbf', $claims) && !is_int($claims['nbf'])) {
+        $hasNotBefore = array_key_exists('nbf', $claims);
+        $notBefore = $hasNotBefore ? $claims['nbf'] : 0;
+        if (!is_int($notBefore)) {
             return OAuthClientAssertionStatus::INVALID_CLAIMS;
         }
 
@@ -177,11 +181,10 @@ final readonly class OAuthClientAssertionValidator
         /** @var int $expiresAt Validated by validClaimIdentity above. */
         $expiresAt = $claims['exp'];
 
-        $notBefore = $claims['nbf'] ?? null;
         if ($issuedAt < 1
             || $expiresAt <= $issuedAt
             || ($expiresAt - $issuedAt) > $this->maximumLifetimeSeconds
-            || (is_int($notBefore) && $notBefore >= $expiresAt)) {
+            || ($hasNotBefore && $notBefore >= $expiresAt)) {
             return OAuthClientAssertionStatus::INVALID_CLAIMS;
         }
 
@@ -189,7 +192,7 @@ final readonly class OAuthClientAssertionValidator
         if ($issuedAt > ($now + $this->maximumFutureIssuedAtSeconds)) {
             return OAuthClientAssertionStatus::NOT_YET_VALID;
         }
-        if (is_int($notBefore) && $now < ($notBefore - $this->leewaySeconds)) {
+        if ($hasNotBefore && $now < ($notBefore - $this->leewaySeconds)) {
             return OAuthClientAssertionStatus::NOT_YET_VALID;
         }
         if ($now >= ($expiresAt + $this->leewaySeconds)) {

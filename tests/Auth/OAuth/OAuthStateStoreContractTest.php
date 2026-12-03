@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthAccessTokenStatusStore;

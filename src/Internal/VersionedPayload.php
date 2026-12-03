@@ -13,6 +13,7 @@ final class VersionedPayload
         return implode('.', array_merge([$version], $parts));
     }
 
+    /** @throws \InvalidArgumentException */
     public static function encodeCompact(string $version, string $algorithm, ?string $keyId, string $nonce, string $ciphertext): string
     {
         if ($algorithm === '' || str_contains($algorithm, '.')) {
@@ -32,6 +33,7 @@ final class VersionedPayload
         );
     }
 
+    /** @throws \InvalidArgumentException */
     public static function encodePrimitive(string $version, string $algorithm, string $nonce, string $ciphertext): string
     {
         if ($algorithm === '' || str_contains($algorithm, '.')) {
@@ -46,9 +48,9 @@ final class VersionedPayload
 
     public static function parse(#[\SensitiveParameter] string $payload, string $expectedVersion, int $partCount): ?VersionedPayloadResult
     {
-        $segments = explode('.', $payload);
+        $segments = explode('.', $payload, $partCount + 2);
 
-        if (count($segments) === ($partCount + 1) && $segments[0] === $expectedVersion) {
+        if (count($segments) === ($partCount + 1) && ($segments[0] ?? null) === $expectedVersion) {
             $versionedParts = array_slice($segments, 1);
             if (self::allNonEmpty($versionedParts)) {
                 return new VersionedPayloadResult(true, $versionedParts);
@@ -63,7 +65,7 @@ final class VersionedPayload
     public static function parseCompact(#[\SensitiveParameter] string $payload, string $expectedVersion): ?CompactPayloadResult
     {
         $parsedPayload = self::parse($payload, $expectedVersion, 4);
-        if ($parsedPayload === null) {
+        if ($parsedPayload === null || count($parsedPayload->parts) !== 4) {
             return null;
         }
 
@@ -77,7 +79,7 @@ final class VersionedPayload
     public static function parsePrimitive(#[\SensitiveParameter] string $payload, string $expectedVersion): ?array
     {
         $parsedPayload = self::parse($payload, $expectedVersion, 3);
-        if ($parsedPayload === null) {
+        if ($parsedPayload === null || count($parsedPayload->parts) !== 3) {
             return null;
         }
 
@@ -94,6 +96,7 @@ final class VersionedPayload
         return array_all($segments, fn($segment) => !($segment === ''));
     }
 
+    /** @throws \InvalidArgumentException */
     private static function normalizeKeyIdForEncoding(?string $keyId): string
     {
         if ($keyId === null) {

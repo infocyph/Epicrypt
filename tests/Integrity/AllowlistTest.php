@@ -17,9 +17,19 @@ it('supports only the security integrity allowlist', function (IntegrityAlgorith
 
 it('hashes files with allowlisted algorithms', function () {
     $path = tempnam(sys_get_temp_dir(), 'epicrypt-hash-');
-    file_put_contents($path, 'file content');
-    $hasher = new FileHasher(IntegrityAlgorithm::SHA512);
-    expect($hasher->verify($path, $hasher->hash($path)))->toBeTrue();
+    if ($path === false) {
+        throw new RuntimeException('Unable to allocate integrity fixture file.');
+    }
+
+    try {
+        if (file_put_contents($path, 'file content') !== strlen('file content')) {
+            throw new RuntimeException('Unable to write integrity fixture file.');
+        }
+        $hasher = new FileHasher(IntegrityAlgorithm::SHA512);
+        expect($hasher->verify($path, $hasher->hash($path)))->toBeTrue();
+    } finally {
+        unlink($path);
+    }
 });
 
 it('validates BLAKE2b output lengths and treats malformed digests as mismatches', function () {

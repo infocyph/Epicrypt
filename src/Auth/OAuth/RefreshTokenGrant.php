@@ -18,6 +18,7 @@ final readonly class RefreshTokenGrant
     /**
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $scopes
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $authorizationId,
@@ -44,6 +45,7 @@ final readonly class RefreshTokenGrant
     /**
      * @param array<array-key, mixed> $scopes
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeScopes(array $scopes): array
     {
@@ -70,7 +72,10 @@ final readonly class RefreshTokenGrant
         return array_all($other->scopes, fn($scope) => in_array($scope, $this->scopes, true));
     }
 
-    /** @param array<array-key, mixed> $scopes */
+    /**
+     * @param array<array-key, mixed> $scopes
+     * @throws ConfigurationException
+     */
     public function withScopes(array $scopes): self
     {
         $normalized = AuthProtocolPolicy::normalizeScopes($scopes, 'Refresh-token scopes');

@@ -185,13 +185,17 @@ Protect a database backup without loading it into memory
    $files->unprotect('/backups/db.sql.ep2', '/restore/db.sql', $key, $options);
 
 The local-path APIs create a sibling staging file with restrictive ``0600``
-permissions and publish it only after the complete authenticated operation
+permissions where supported, reject staging outside the canonical destination
+directory, and publish it only after the complete authenticated operation
 succeeds. An existing destination is preserved when protection or unprotection
 fails, and the staging file is removed. This is the single crypto-adjacent
 local publication layer; application frameworks should not wrap it in a second
 temporary/backup protocol.
 
 The stream APIs intentionally do not stage or publish caller-owned streams.
+Input and output must be distinct resources; using the same resource is
+rejected before reading or writing. Callers must also avoid separate handles
+that refer to overlapping storage.
 They process bounded chunks and leave stream lifetime, rollback, localization
 and remote-storage commit semantics to the caller. Epicrypt has no production
 Pathwise dependency. Local path APIs accept local filesystem paths only; storage
@@ -272,5 +276,5 @@ There is intentionally no algorithm selector on ``FileProtector``.
 AAD and ``kid`` are authenticated metadata, not secret material. Do not put
 passwords, tokens, personal data, or keys in them. KeyRing reads require the
 authenticated ``kid`` and never scan other keys when it is absent or unknown;
-``ProtectionResult::usedFallback`` reports whether the resolved entry really
+``ProtectionResult::usedFallbackKey`` reports whether the resolved entry really
 had ``KeyStatus::FALLBACK``.

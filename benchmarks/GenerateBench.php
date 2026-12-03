@@ -10,6 +10,10 @@ use Infocyph\Epicrypt\Generate\RandomBytesGenerator;
 use Infocyph\Epicrypt\Generate\SaltGenerator;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(200)]
 #[Bench\Iterations(5)]
 #[Bench\Warmup(1)]
@@ -38,26 +42,41 @@ final class GenerateBench
         $this->keyMaterial = $services['keyMaterial'];
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchKeyMaterialGenerate(): void
     {
         $this->keyMaterial->generate(32);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchNonceGenerate(): void
     {
         $this->nonce->generate();
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchRandomBytes32(): void
     {
         $this->random->bytes(32);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchRandomString40(): void
     {
         $this->random->string(40);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function benchSaltGenerate(): void
     {
         $this->salt->generate();

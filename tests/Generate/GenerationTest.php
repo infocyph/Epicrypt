@@ -38,6 +38,9 @@ it('matches the RFC 5869 SHA-256 vector and supports every curated HKDF hash', f
     $ikm = hex2bin(str_repeat('0b', 22));
     $salt = hex2bin('000102030405060708090a0b0c');
     $info = hex2bin('f0f1f2f3f4f5f6f7f8f9');
+    if ($ikm === false || $salt === false || $info === false) {
+        throw new RuntimeException('Invalid RFC 5869 fixture.');
+    }
     $expected = '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865';
 
     expect(bin2hex($deriver->hkdfBinary($ikm, 42, HkdfAlgorithm::SHA256, $info, $salt)))

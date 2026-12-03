@@ -25,12 +25,17 @@ final readonly class DpopProof
 
     /**
      * @param array<string, mixed> $publicJwk
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function issue(
         string $method,
         string $uri,
         #[\SensitiveParameter]
         string $privateKey,
+        #[\SensitiveParameter]
         array $publicJwk,
         AsymmetricJwtAlgorithm $algorithm,
         #[\SensitiveParameter]
@@ -65,8 +70,11 @@ final readonly class DpopProof
     /**
      * @param array<string, mixed> $accessTokenClaims
      * @param array<string, mixed> $publicJwk
+     * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
-    public function validateAccessTokenBinding(array $accessTokenClaims, array $publicJwk): void
+    public function validateAccessTokenBinding(array $accessTokenClaims, #[\SensitiveParameter] array $publicJwk): void
     {
         $cnf = $accessTokenClaims['cnf'] ?? null;
         if (!is_array($cnf) || !is_string($cnf['jkt'] ?? null)
@@ -75,7 +83,13 @@ final readonly class DpopProof
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     */
     public function verify(
         #[\SensitiveParameter]
         string $proof,
@@ -102,7 +116,13 @@ final readonly class DpopProof
         )['claims'];
     }
 
-    /** @return array{claims: array<string, mixed>, publicJwk: array<string, mixed>, keyThumbprint: string} */
+    /**
+     * @return array{claims: array<string, mixed>, publicJwk: array<string, mixed>, keyThumbprint: string}
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     */
     public function verifyResult(
         #[\SensitiveParameter]
         string $proof,
@@ -156,8 +176,11 @@ final readonly class DpopProof
         return ['claims' => $claims, 'publicJwk' => $jwk, 'keyThumbprint' => $thumbprint];
     }
 
-    /** @param array<string, mixed> $jwk */
-    private function assertConfiguredPublicJwk(array $jwk): void
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws ConfigurationException
+     */
+    private function assertConfiguredPublicJwk(#[\SensitiveParameter] array $jwk): void
     {
         try {
             $this->assertPublicJwk($jwk);
@@ -166,6 +189,7 @@ final readonly class DpopProof
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertOptionalIdentifier(?string $value, string $label): void
     {
         if ($value !== null && !$this->isValidIdentifier($value)) {
@@ -173,10 +197,13 @@ final readonly class DpopProof
         }
     }
 
-    /** @param array<string, mixed> $jwk */
-    private function assertPublicJwk(array $jwk): void
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws InvalidTokenException
+     */
+    private function assertPublicJwk(#[\SensitiveParameter] array $jwk): void
     {
-        foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'] as $privateMember) {
+        foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'] as $privateMember) {
             if (array_key_exists($privateMember, $jwk)) {
                 throw new InvalidTokenException('DPoP header must contain only a public asymmetric JWK.');
             }
@@ -186,6 +213,7 @@ final readonly class DpopProof
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertTemporalPolicy(int $maximumAgeSeconds, int $maximumFutureSkewSeconds): void
     {
         if ($maximumAgeSeconds < 1 || $maximumAgeSeconds > self::MAX_PROOF_AGE_SECONDS) {
@@ -209,6 +237,7 @@ final readonly class DpopProof
             && preg_match('/[\x00-\x1F\x7F]/', $value) !== 1;
     }
 
+    /** @throws ConfigurationException */
     private function normalizeMethod(string $method): string
     {
         $method = strtoupper($method);
@@ -219,19 +248,25 @@ final readonly class DpopProof
         return $method;
     }
 
+    /** @throws ConfigurationException */
     private function normalizeUri(string $uri): string
     {
+        if (preg_match('/[\x00-\x20\x7F]/', $uri) !== 0 || str_contains($uri, '\\')) {
+            throw new ConfigurationException('DPoP htu contains ambiguous URI characters.');
+        }
         $parts = parse_url($uri);
-        if (!is_array($parts) || !is_string($parts['scheme'] ?? null) || !is_string($parts['host'] ?? null)
-            || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
+        $scheme = $parts['scheme'] ?? null;
+        $host = $parts['host'] ?? null;
+        if (!is_array($parts) || !is_string($scheme) || !is_string($host) || $host === ''
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) || ($parts['port'] ?? 80) === 0) {
             throw new ConfigurationException('DPoP htu must be an absolute HTTP URI without credentials or fragment.');
         }
-        $scheme = strtolower($parts['scheme']);
+        $scheme = strtolower($scheme);
         if (!in_array($scheme, ['http', 'https'], true)) {
             throw new ConfigurationException('DPoP htu scheme is unsupported.');
         }
         $port = $parts['port'] ?? null;
-        $authority = strtolower($parts['host']);
+        $authority = strtolower($host);
         if (str_contains($authority, ':') && !str_starts_with($authority, '[')) {
             $authority = '[' . $authority . ']';
         }
@@ -242,10 +277,14 @@ final readonly class DpopProof
         return $scheme . '://' . $authority . ($parts['path'] ?? '/');
     }
 
-    /** @return array{array<string, mixed>, array<string, mixed>} */
+    /**
+     * @return array{array<string, mixed>, array<string, mixed>}
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     */
     private function parse(#[\SensitiveParameter] string $proof): array
     {
-        $parts = explode('.', $proof);
+        $parts = explode('.', $proof, 4);
         if (count($parts) !== 3 || $parts[0] === '' || $parts[1] === '' || $parts[2] === '') {
             throw new InvalidTokenException('DPoP proof must be a compact JWS.');
         }
@@ -260,7 +299,7 @@ final readonly class DpopProof
      * @param array<mixed, mixed> $input
      * @return array<string, mixed>
      */
-    private function stringKeyArray(array $input): array
+    private function stringKeyArray(#[\SensitiveParameter] array $input): array
     {
         $result = [];
         foreach ($input as $name => $value) {
@@ -272,7 +311,10 @@ final readonly class DpopProof
         return $result;
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
+     */
     private function validateOptionalBinding(array $claims, string $name, ?string $expected): void
     {
         if ($expected !== null && (!is_string($claims[$name] ?? null) || !hash_equals($expected, $claims[$name]))) {

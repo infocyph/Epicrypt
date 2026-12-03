@@ -12,7 +12,10 @@ final readonly class OpenIdInteractionState
     /** @var list<string> */
     public array $authenticationMethods;
 
-    /** @param array<array-key, mixed> $authenticationMethods */
+    /**
+     * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
+     */
     public function __construct(
         public ?string $subject = null,
         public ?int $authenticationTime = null,

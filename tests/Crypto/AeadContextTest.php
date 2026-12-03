@@ -19,8 +19,8 @@ it('validates explicit AEAD key and AAD inputs', function () {
 
 it('validates explicit AEAD nonces', function () {
     $cipher = new AeadCipher;
-    $key = (new KeyMaterialGenerator)->generate(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES);
+    $key = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES);
 
-    expect(fn () => $cipher->encryptWithBinaryKey('payload', random_bytes(32), nonce: ''))
+    expect(fn () => $cipher->encryptWithBinaryKey('payload', $key, nonce: ''))
         ->toThrow(InvalidNonceException::class);
 });

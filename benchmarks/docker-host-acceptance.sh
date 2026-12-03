@@ -9,7 +9,7 @@ scratch=$(mktemp -d)
 prefix="epicrypt-release-$$"
 php_image=${HOST_PHP_IMAGE:-php:8.4.26-fpm-alpine3.24}
 tools_image=${HOST_TOOLS_IMAGE:-"$prefix-tools"}
-baseline_ref=${HOST_BASELINE_REF:-3.2}
+baseline_ref=${HOST_BASELINE_REF:-3.3}
 borrowed_ref=${HOST_BORROWED_BASELINE_REF:-$baseline_ref}
 sampler=''
 cleanup() {
@@ -31,7 +31,7 @@ cp "$repo/composer.json" "$repo/composer.lock" "$scratch/host/"
 cp -a "$repo/src" "$scratch/host/"
 (
   cd "$scratch/host"
-  composer require 'infocyph/runwire:^3.0' 'nyholm/psr7:^1.8.2' --update-no-dev --no-interaction --no-progress --prefer-dist
+  composer require 'infocyph/runwire:^4.0.1' 'nyholm/psr7:^1.8.3' --update-no-dev --no-interaction --no-progress --prefer-dist
 ) > "$report/install.log" 2>&1
 cp "$scratch/host/composer.lock" "$report/host-composer.lock"
 cp "$repo/benchmarks/host-workload.php" "$report/host-workload.fixture"
@@ -127,8 +127,27 @@ for mode in ${HOST_MODES:-unbound borrowed}; do
   esac
   shared_pid=$(docker inspect --format '{{.State.Pid}}' "$prefix-fpm")
   for concurrency in ${HOST_CONCURRENCIES:-1 4 8}; do
+    # Short component diagnostics are deliberately separate from certification.
+    # Measure both variants on the same deployment before the full mixed warmup.
+    if [[ "$bound" = 1 && "$concurrency" = 1 ]]; then
+      for scenario in stream jose cancel; do
+        for variant in "$base" candidate; do
+          url="http://$prefix-proxy:8080/?variant=$variant&scenario=$scenario&bound=1"
+          docker exec "$prefix-client" curl -fsS --max-time 10 "$url" | grep -Fxq release-health-ok
+          component_log="$report/component-$scenario-$variant.log"
+          docker exec -e HOST_EXPECTED_BODY=release-health-ok "$prefix-client" wrk -t1 -c1 -d10s \
+            -s /benchmarks/host-rpm-validate.lua "$url" > "$component_log"
+          awk '/^EPICRYPT_WRK / {
+            seen++; if ($2<=0 || $2!=$4 || $3!=0 || $5!=0 || $6!=0 || $7!=0 || $8!=0 || $9<=0) bad=1
+            else printf "Component successful RPM: %.2f\n", $2*60000000/$9
+          } END {if (seen!=1 || bad) exit 1}' "$component_log" | tee -a "$report/component-$scenario-$variant.rpm"
+          printf 'Component diagnostic: %s %s\n' "$scenario" "$variant"
+        done
+      done
+    fi
     # Readiness and warmup precede each measured comparison, including the borrowed path.
     for variant in "$base" candidate; do
+      docker exec "$prefix-client" curl -fsS --max-time 10 "http://$prefix-proxy:8080/?variant=$variant&scenario=mixed&bound=$bound" | grep -Fxq release-health-ok
       docker exec -e HOST_EXPECTED_BODY=release-health-ok "$prefix-client" wrk -t1 -c"$concurrency" -d"${HOST_WARMUP_DURATION:-60s}" \
         -s /benchmarks/host-rpm-validate.lua "http://$prefix-proxy:8080/?variant=$variant&scenario=mixed&bound=$bound" > "$report/warm-$mode-c$concurrency-$variant.log"
     done

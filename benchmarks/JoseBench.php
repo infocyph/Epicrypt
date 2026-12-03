@@ -14,6 +14,10 @@ use Infocyph\Epicrypt\Token\Jwt\Jwe;
 use Infocyph\Epicrypt\Token\Jwt\Jws;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(20)]
 #[Bench\Iterations(3)]
 #[Bench\Warmup(1)]
@@ -37,12 +41,24 @@ final class JoseBench
     /** @var array<string, Jws> */
     private array $jwsVerifiers = [];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function setUp(): void
     {
         $this->prepareJws();
         $this->prepareJwe();
     }
 
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jweAlgorithms')]
     public function benchJweDecrypt(array $params): void
@@ -51,6 +67,13 @@ final class JoseBench
         $this->jweDecryptors[$algorithm]->decryptCompact($this->jweTokens[$algorithm]);
     }
 
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jweAlgorithms')]
     public function benchJweEncrypt(array $params): void
@@ -58,6 +81,13 @@ final class JoseBench
         $this->jweEncryptors[$params['algorithm']]->encryptCompact('benchmark JOSE payload');
     }
 
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jwsAlgorithms')]
     public function benchJwsSign(array $params): void
@@ -65,6 +95,10 @@ final class JoseBench
         $this->jwsSigners[$params['algorithm']]->signCompact('benchmark JOSE payload');
     }
 
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('jwsAlgorithms')]
     public function benchJwsVerify(array $params): void
@@ -89,6 +123,12 @@ final class JoseBench
         }
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     private function prepareJwe(): void
     {
         foreach ([JweKeyManagementAlgorithm::DIRECT, JweKeyManagementAlgorithm::A256KW, JweKeyManagementAlgorithm::A256GCMKW] as $algorithm) {
@@ -102,6 +142,12 @@ final class JoseBench
         $this->prepareJweAlgorithm(JweKeyManagementAlgorithm::ECDH_ES_A256KW, $x25519['public'], $x25519['private']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     private function prepareJweAlgorithm(JweKeyManagementAlgorithm $algorithm, string $encryptKey, string $decryptKey): void
     {
         $this->jweEncryptors[$algorithm->value] = new Jwe($encryptKey, $algorithm);
@@ -110,6 +156,12 @@ final class JoseBench
             ->encryptCompact('benchmark JOSE payload');
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function prepareJws(): void
     {
         foreach (SymmetricJwtAlgorithm::cases() as $algorithm) {
@@ -139,6 +191,12 @@ final class JoseBench
         $this->prepareJwsAlgorithm(AsymmetricJwtAlgorithm::EDDSA, $ed25519['private'], $ed25519['public']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function prepareJwsAlgorithm(
         SymmetricJwtAlgorithm|AsymmetricJwtAlgorithm $algorithm,
         string $signingKey,

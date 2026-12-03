@@ -14,21 +14,25 @@ final readonly class OAuthRevocationEndpoint
 {
     private OAuthAccessTokenInspector $accessInspector;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private OAuthClientStoreInterface $clients,
-        private OAuthAccessTokenService $accessTokens,
+        OAuthAccessTokenService $accessTokens,
         private RefreshTokenManager $refreshTokens,
         private OAuthAuthorizationStoreInterface $authorizations,
         private ClockInterface $clock = new SystemClock(),
     ) {
-        if (!$this->accessTokens->immediateRevocationEnabled()) {
+        if (!$accessTokens->immediateRevocationEnabled()) {
             throw new ConfigurationException(
                 'RFC 7009 access-token revocation requires an authoritative OAuth access-token status store.',
             );
         }
-        $this->accessInspector = new OAuthAccessTokenInspector($this->accessTokens);
+        $this->accessInspector = new OAuthAccessTokenInspector($accessTokens);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function revoke(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,
@@ -76,7 +80,7 @@ final readonly class OAuthRevocationEndpoint
             return null;
         }
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || !$client->enabled) {
+        if (!$client instanceof OAuthClient || !$client->enabled || !hash_equals($clientId, $client->clientId)) {
             return null;
         }
 
@@ -113,6 +117,9 @@ final readonly class OAuthRevocationEndpoint
         return $this->accessInspector->revoke($token, $client->clientId);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function revokeRefresh(OAuthClient $client, #[\SensitiveParameter] string $token): bool
     {
         $inspection = $this->refreshTokens->inspect($token);

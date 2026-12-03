@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\Oidc;
+
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequestValidator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationMethod;
@@ -17,6 +20,9 @@ use Infocyph\Epicrypt\Auth\Oidc\OpenIdPrompt;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 use Psr\Clock\ClockInterface;
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oidcPhaseFClient(): OAuthClient
 {
     return new OAuthClient(
@@ -31,6 +37,9 @@ function oidcPhaseFClient(): OAuthClient
     );
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oidcPhaseFValidator(): OpenIdAuthorizationRequestValidator
 {
     return new OpenIdAuthorizationRequestValidator(
@@ -92,6 +101,7 @@ it('maps prompt none interaction failures to OIDC authorization errors', functio
     $parameters['max_age'] = '60';
     $request = oidcPhaseFValidator()->validate($parameters)->requireOpenId();
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable { return new DateTimeImmutable('@1700000100'); }
     };
     $policy = new OpenIdInteractionPolicy($clock);
@@ -111,6 +121,7 @@ it('maps prompt none interaction failures to OIDC authorization errors', functio
 
 it('produces account-selection, consent, ACR reauthentication and ready requirements', function () {
     $clock = new class implements ClockInterface {
+        #[\Override]
         public function now(): DateTimeImmutable { return new DateTimeImmutable('@1700000100'); }
     };
     $policy = new OpenIdInteractionPolicy($clock);

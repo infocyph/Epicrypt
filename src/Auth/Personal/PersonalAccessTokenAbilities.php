@@ -12,7 +12,10 @@ final readonly class PersonalAccessTokenAbilities
     /** @var list<string> */
     public array $values;
 
-    /** @param array<array-key, mixed> $abilities */
+    /**
+     * @param array<array-key, mixed> $abilities
+     * @throws ConfigurationException
+     */
     public function __construct(
         array $abilities,
         public PersonalAccessTokenWildcardPolicy $wildcardPolicy = PersonalAccessTokenWildcardPolicy::DISABLED,
@@ -24,6 +27,7 @@ final readonly class PersonalAccessTokenAbilities
         $this->values = $normalized;
     }
 
+    /** @throws ConfigurationException */
     public function allows(string $ability): bool
     {
         AuthProtocolPolicy::assertText(

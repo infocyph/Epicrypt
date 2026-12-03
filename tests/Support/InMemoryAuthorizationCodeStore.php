@@ -14,6 +14,9 @@ final class InMemoryAuthorizationCodeStore implements AuthorizationCodeStoreInte
     /** @var array<string, array{record: AuthorizationCodeRecord, consumed: bool}> */
     private array $records = [];
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function __construct(private int $createConflictsRemaining = 0)
     {
         if ($this->createConflictsRemaining < 0) {
@@ -21,6 +24,7 @@ final class InMemoryAuthorizationCodeStore implements AuthorizationCodeStoreInte
         }
     }
 
+    #[\Override]
     public function create(AuthorizationCodeRecord $record): bool
     {
         if ($this->createConflictsRemaining > 0) {
@@ -35,6 +39,7 @@ final class InMemoryAuthorizationCodeStore implements AuthorizationCodeStoreInte
         return true;
     }
 
+    #[\Override]
     public function consume(AuthorizationCodeRecord $record, int $now): AuthorizationCodeConsumeStatus
     {
         $entry = $this->records[$record->codeId] ?? null;

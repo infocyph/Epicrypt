@@ -273,7 +273,9 @@ Sign a detached webhook and require multiple signatures
 
 ``Jws`` supports compact, flattened, and general JSON serialization. Detached
 payload bytes are supplied explicitly at verification time. This example
-requires both the billing and audit signatures.
+requires both the billing and audit signatures. A threshold counts distinct
+verification keys, not repeated verifier objects, repeated signatures, key ID
+aliases or alternative algorithms using the same underlying key.
 
 .. code-block:: php
 
@@ -342,13 +344,21 @@ supported only for the JOSE ``x5t`` compatibility member, never as a selectable
 signature, MAC, password, or general integrity algorithm. Symmetric export is
 deliberately named ``exportSymmetricSecretJwk()`` and must never be published.
 
+JWK import and export accept RSA moduli from 2048 to 8192 bits. EC
+coordinates and private scalars require the canonical width of their selected
+curve. HMAC JWKs require at least 32, 48 or 64 raw bytes for HS256, HS384
+or HS512 respectively, with a maximum of 1024 bytes. Symmetric encryption
+JWKs support ``dir``, ``A256GCM``, ``A256KW`` and ``A256GCMKW`` with exactly
+32 bytes. Certificate binding accepts at most 16 certificates, with a 1 MiB
+limit on each encoded input and its reconstructed PEM representation.
+
 Resolve remote JWKS with safe rollover
 --------------------------------------
 
 The destination comes from trusted application configuration, never ``jku`` or
-``x5u`` in a token. Supply any PSR-18 client, PSR-17 request factory, and
-optionally a PSR-16 cache. Configure the client to refuse redirects and use
-bounded connection/read timeouts.
+``x5u`` in a token. Supply an approved-peer transport implementing ``RemoteJoseTransportInterface``,
+a PSR-17 request factory, and optionally a PSR-16 cache. The transport must
+bind the approved numeric destination before sending and preserve TLS identity.
 
 .. code-block:: php
 
@@ -361,7 +371,7 @@ bounded connection/read timeouts.
    use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 
    $keys = new RemoteJwks(
-       $psr18Client,
+       $approvedPeerTransport,
        $psr17RequestFactory,
        new RemoteJwksConfiguration('https://issuer.example'),
        $psr16Cache,
@@ -376,10 +386,11 @@ accepts ``application/jwk-set+json`` and ``application/json``. ``no-store``
 prevents persistence, ``no-cache`` forces revalidation, and ``max-age`` is
 bounded by Epicrypt's configured maximum.
 
-PSR-18 does not define redirect behavior. The supplied client must have
-automatic redirects disabled, must reject redirects as ordinary non-success
-responses, and should enforce DNS/IP policy and short network timeouts. Never
-derive a destination from token ``jku`` or ``x5u`` headers.
+Generic PSR-18 clients without the approved-peer capability are rejected.
+Disable automatic redirects, enforce the exact approved peer set and bounded
+network timeouts, and preserve the original authority. See
+:doc:`remote-jose-security` for the transport contract. Never derive a destination
+from token ``jku`` or ``x5u`` headers.
 
 Encrypt PII and nest a signed JWT
 ---------------------------------
@@ -415,13 +426,17 @@ JWE content encryption is always A256GCM. Key management supports ``dir``,
    $innerJws = $recipient->decryptNested($nested);
    $verified = $accessTokenVerifier->verifyResult($innerJws);
 
+External JWE AAD and mixed JSON serialization forms are unsupported and rejected,
+not ignored. Flattened JWE uses protected headers only; general JWE rejects
+compression and critical extensions in shared and recipient headers as well.
 Compression, RSA1_5, and header-driven remote retrieval are unsupported. Never
 log plaintext, content keys, private keys, or complete JOSE values.
 
 Validate an OpenID Connect login
 --------------------------------
 
-Verify the signature and baseline claims first, then apply the OIDC nonce,
+Verify the signature and required baseline claims (including a non-null subject)
+first, then apply the OIDC nonce,
 authorized-party, authentication-age, and half-hash rules.
 
 .. code-block:: php

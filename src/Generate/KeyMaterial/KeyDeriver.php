@@ -28,6 +28,7 @@ final class KeyDeriver
 
     private const int MIN_PURPOSE_MASTER_KEY_BYTES = 32;
 
+    /** @throws ConfigurationException */
     public function deriveBinaryFromPassword(
         #[\SensitiveParameter]
         string $password,
@@ -39,6 +40,7 @@ final class KeyDeriver
         return $this->derivePasswordBinary($password, $salt, $length, $opslimit, $memlimit);
     }
 
+    /** @throws ConfigurationException */
     public function deriveFromPassword(
         #[\SensitiveParameter]
         string $password,
@@ -49,13 +51,14 @@ final class KeyDeriver
     ): string {
         return Base64Url::encode($this->derivePasswordBinary(
             $password,
-            Base64Url::decode($salt),
+            $this->decodeFixedLength($salt, SODIUM_CRYPTO_PWHASH_SALTBYTES, 'Salt'),
             $length,
             $opslimit,
             $memlimit,
         ));
     }
 
+    /** @throws ConfigurationException */
     public function derivePurposeKey(
         #[\SensitiveParameter]
         string $masterKey,
@@ -73,6 +76,7 @@ final class KeyDeriver
         ));
     }
 
+    /** @throws ConfigurationException */
     public function derivePurposeKeyBinary(
         #[\SensitiveParameter]
         string $masterKey,
@@ -98,6 +102,7 @@ final class KeyDeriver
         return $this->deriveHkdf($masterKey, $length, HkdfAlgorithm::SHA256, $info, $salt);
     }
 
+    /** @throws ConfigurationException */
     public function hkdf(
         #[\SensitiveParameter]
         string $inputKeyMaterial,
@@ -115,6 +120,7 @@ final class KeyDeriver
         ));
     }
 
+    /** @throws ConfigurationException */
     public function hkdfBinary(
         #[\SensitiveParameter]
         string $inputKeyMaterial,
@@ -126,6 +132,7 @@ final class KeyDeriver
         return $this->deriveHkdf($inputKeyMaterial, $length, $algorithm, $info, $salt);
     }
 
+    /** @throws ConfigurationException */
     public function subkey(
         #[\SensitiveParameter]
         string $rootKey,
@@ -133,9 +140,15 @@ final class KeyDeriver
         string $context,
         int $length = 32,
     ): string {
-        return Base64Url::encode($this->deriveSubkey(Base64Url::decode($rootKey), $subkeyId, $context, $length));
+        return Base64Url::encode($this->deriveSubkey(
+            $this->decodeFixedLength($rootKey, SODIUM_CRYPTO_KDF_KEYBYTES, 'Root key'),
+            $subkeyId,
+            $context,
+            $length,
+        ));
     }
 
+    /** @throws ConfigurationException */
     public function subkeyBinary(
         #[\SensitiveParameter]
         string $rootKey,
@@ -146,6 +159,7 @@ final class KeyDeriver
         return $this->deriveSubkey($rootKey, $subkeyId, $context, $length);
     }
 
+    /** @throws ConfigurationException */
     private function assertOutputLength(int $length, int $minimum, int $maximum, string $label): void
     {
         if ($length < $minimum || $length > $maximum) {
@@ -153,6 +167,7 @@ final class KeyDeriver
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertPurposePart(string $value, int $maximum, string $label, bool $allowEmpty): void
     {
         $length = strlen($value);
@@ -168,6 +183,17 @@ final class KeyDeriver
         }
     }
 
+    /** @throws ConfigurationException */
+    private function decodeFixedLength(#[\SensitiveParameter] string $value, int $length, string $label): string
+    {
+        if (strlen($value) !== intdiv($length * 4 + 2, 3)) {
+            throw new ConfigurationException(sprintf('%s must be exactly %d bytes.', $label, $length));
+        }
+
+        return Base64Url::decode($value);
+    }
+
+    /** @throws ConfigurationException */
     private function deriveHkdf(
         #[\SensitiveParameter]
         string $inputKeyMaterial,
@@ -187,6 +213,7 @@ final class KeyDeriver
         return hash_hkdf($algorithm->value, $inputKeyMaterial, $length, $info, $salt);
     }
 
+    /** @throws ConfigurationException */
     private function derivePasswordBinary(
         #[\SensitiveParameter]
         string $password,
@@ -216,6 +243,7 @@ final class KeyDeriver
         );
     }
 
+    /** @throws ConfigurationException */
     private function deriveSubkey(
         #[\SensitiveParameter]
         string $rootKey,

@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 
 final class RandomBytesGenerator
 {
+    /** @throws ConfigurationException */
     public function bytes(int $length): string
     {
         if ($length < 1) {
@@ -18,6 +19,7 @@ final class RandomBytesGenerator
         return random_bytes($length);
     }
 
+    /** @throws ConfigurationException */
     public function string(int $length, string $prefix = '', string $postfix = ''): string
     {
         if ($length < 1) {

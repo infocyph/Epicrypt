@@ -87,12 +87,17 @@ it('verifies an explicit root intermediate leaf chain without hidden trust state
         $leafOptions,
     );
 
-    expect(new CertificateChainVerifier()->verify(
-        $leaf,
-        [$root],
-        CertificatePurpose::SSL_SERVER,
-        [$intermediate],
-    ))->toBeTrue();
+    $verifier = new CertificateChainVerifier();
+    $wrongRoot = new CertificateBuilder()->selfSign(
+        ['commonName' => 'Epicrypt Root'],
+        $leafKey['private'],
+        options: $rootOptions,
+    );
+
+    expect($verifier->verify($leaf, [$root], CertificatePurpose::SSL_SERVER, [$intermediate]))->toBeTrue()
+        ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_SERVER))->toBeFalse()
+        ->and($verifier->verify($leaf, [$wrongRoot], CertificatePurpose::SSL_SERVER, [$intermediate]))->toBeFalse()
+        ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_CLIENT, [$intermediate]))->toBeFalse();
 });
 
 it('rejects malformed oversized and duplicate PKI inputs before verification', function () {
@@ -119,4 +124,35 @@ it('rejects malformed oversized and duplicate PKI inputs before verification', f
             [$certificate],
             intermediateCertificatesPem: array_fill(0, 17, $certificate),
         ))->toThrow(ConfigurationException::class);
+});
+
+it('reproduces the consumer direct CA chain with passphrase-protected keys', function () {
+    $pass = bin2hex(random_bytes(24));
+    $rootKey = KeyPairGenerator::rsa()->generate($pass);
+    $rootOptions = new CertificateOptions(days: 7, keyUsage: [KeyUsage::KEY_CERT_SIGN, KeyUsage::CRL_SIGN], isCa: true);
+    $root = new CertificateBuilder()->selfSign(['commonName' => 'Lab CA'], $rootKey['private'], passphrase: $pass, options: $rootOptions);
+    $leafKey = KeyPairGenerator::rsa()->generate($pass);
+    $options = new CertificateOptions(days: 2, sanDns: ['service.example.test'], keyUsage: [KeyUsage::DIGITAL_SIGNATURE, KeyUsage::KEY_ENCIPHERMENT], extendedKeyUsage: [ExtendedKeyUsage::SERVER_AUTH]);
+    $csr = new CsrBuilder()->build(['commonName' => 'service.example.test'], $leafKey['private'], $pass, $options);
+    $leaf = new CertificateAuthority()->signCsr($csr, $root, $rootKey['private'], $options, $pass);
+    $foreign = new CertificateBuilder()->selfSign(['commonName' => 'Foreign CA'], $leafKey['private'], passphrase: $pass, options: $rootOptions);
+    $verifier = new CertificateChainVerifier();
+
+    expect($verifier->verify($leaf, [$root]))->toBeTrue()
+        ->and($verifier->verify($leaf, [$foreign]))->toBeFalse()
+        ->and($verifier->verify($leaf, [$root], CertificatePurpose::SSL_CLIENT))->toBeFalse()
+        ->and(fn () => $verifier->verify($leaf, [$foreign . $root]))->toThrow(ConfigurationException::class)
+        ->and(fn () => $verifier->verify($leaf . $foreign, [$root]))->toThrow(ConfigurationException::class)
+        ->and(fn () => new CertificateAuthority()->signCsr($csr, $root . $foreign, $rootKey['private'], $options, $pass))->toThrow(ConfigurationException::class);
+    $rootBody = str_replace(["\r", "\n", '-----BEGIN CERTIFICATE-----', '-----END CERTIFICATE-----'], '', $root);
+    $der = base64_decode($rootBody, true);
+    if ($der === false) {
+        throw new RuntimeException('Invalid root fixture.');
+    }
+    $trailing = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der . $der), 64, "\n") . "-----END CERTIFICATE-----\n";
+    expect(fn () => $verifier->verify($leaf, [$trailing]))->toThrow(ConfigurationException::class)
+        ->and(fn () => new CertificateInspector()->inspect($trailing))->toThrow(ConfigurationException::class)
+        ->and(fn () => new CertificateInspector()->inspect($root . $root))->toThrow(ConfigurationException::class);
+    $rewrapped = str_replace("\n", "\r\n", $root);
+    expect(fn () => $verifier->verify($leaf, [$root, $rewrapped]))->toThrow(ConfigurationException::class);
 });

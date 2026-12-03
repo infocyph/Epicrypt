@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Internal\Clock\SystemClock;
 use Psr\Clock\ClockInterface;
 
+/** @api */
 final readonly class OpenIdAuthorizationCodeIssuer
 {
     public function __construct(
@@ -18,6 +19,10 @@ final readonly class OpenIdAuthorizationCodeIssuer
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Throwable
+     */
     public function issue(
         OpenIdAuthorizationRequest $request,
         OAuthAuthorizationApproval $approval,

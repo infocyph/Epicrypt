@@ -23,6 +23,7 @@ final readonly class AuthorizationCodeArtifact
 {
     private const int MAXIMUM_FUTURE_SKEW_SECONDS = 30;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private KeyRing $keys,
         private string $issuer,
@@ -35,6 +36,7 @@ final readonly class AuthorizationCodeArtifact
         }
     }
 
+    /** @throws InvalidTokenException */
     public function decrypt(#[\SensitiveParameter] string $token): AuthorizationCode
     {
         [$keyId, $header] = $this->protectedHeader($token);
@@ -78,6 +80,10 @@ final readonly class AuthorizationCodeArtifact
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function issue(
         string $authorizationId,
@@ -92,6 +98,7 @@ final readonly class AuthorizationCodeArtifact
         ?int $authenticationTime = null,
         ?string $authenticationContext = null,
         array $authenticationMethods = [],
+        ?int $maximumExpiresAt = null,
     ): AuthorizationCodeIssue {
         $code = AuthorizationCode::issue(
             issuer: $this->issuer,
@@ -108,6 +115,7 @@ final readonly class AuthorizationCodeArtifact
             authenticationContext: $authenticationContext,
             authenticationMethods: $authenticationMethods,
             clock: $this->clock,
+            maximumExpiresAt: $maximumExpiresAt,
         );
         $entry = $this->keys->activeForWrite(
             KeyPurpose::OAUTH_AUTHORIZATION_CODE_PROTECTION,
@@ -174,7 +182,10 @@ final readonly class AuthorizationCodeArtifact
             : throw new InvalidTokenException(sprintf('Authorization-code %s claim must be a string.', $name));
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
+     */
     private function codeFromClaims(array $claims): AuthorizationCode
     {
         $allowed = [
@@ -207,14 +218,18 @@ final readonly class AuthorizationCodeArtifact
         if (($claims['code_challenge_method'] ?? null) !== 'S256' || !AuthorizationCode::validTokenUse($claims['token_use'] ?? null)) {
             throw new InvalidTokenException('Authorization-code artifact profile markers are invalid.');
         }
-        if (!is_string($claims['scope'])
-            || !is_array($claims['aud'])
-            || !is_int($claims['iat'])
-            || !is_int($claims['exp'])) {
+        $scope = $claims['scope'] ?? null;
+        $audiences = $claims['aud'] ?? null;
+        $issuedAt = $claims['iat'] ?? null;
+        $expiresAt = $claims['exp'] ?? null;
+        if (!is_string($scope)
+            || !is_array($audiences)
+            || !is_int($issuedAt)
+            || !is_int($expiresAt)) {
             throw new InvalidTokenException('Authorization-code artifact claim types are invalid.');
         }
 
-        $scopes = $claims['scope'] === '' ? [] : explode(' ', $claims['scope']);
+        $scopes = $scope === '' ? [] : explode(' ', $scope);
 
         try {
             return new AuthorizationCode(
@@ -226,9 +241,9 @@ final readonly class AuthorizationCodeArtifact
                 redirectUriHash: self::stringClaim($claims, 'redirect_uri_hash'),
                 pkceChallenge: self::stringClaim($claims, 'code_challenge'),
                 scopes: $scopes,
-                audiences: $claims['aud'],
-                issuedAt: $claims['iat'],
-                expiresAt: $claims['exp'],
+                audiences: $audiences,
+                issuedAt: $issuedAt,
+                expiresAt: $expiresAt,
                 nonce: self::nullableStringClaim($claims, 'nonce'),
                 authenticationTime: self::nullableIntClaim($claims, 'auth_time'),
                 authenticationContext: self::nullableStringClaim($claims, 'acr'),
@@ -239,11 +254,14 @@ final readonly class AuthorizationCodeArtifact
         }
     }
 
-    /** @return array{string, array<string, mixed>} */
+    /**
+     * @return array{string, array<string, mixed>}
+     * @throws InvalidTokenException
+     */
     private function protectedHeader(#[\SensitiveParameter] string $token): array
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Authorization-code artifact');
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 6);
         if (count($parts) !== 5 || $parts[0] === '') {
             throw new InvalidTokenException('Authorization-code artifact must use compact JWE serialization.');
         }
@@ -261,7 +279,10 @@ final readonly class AuthorizationCodeArtifact
         return [$keyId, $header];
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function validateProtectedHeader(array $header): void
     {
         if (count($header) !== 4

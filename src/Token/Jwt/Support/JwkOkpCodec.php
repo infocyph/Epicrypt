@@ -10,7 +10,10 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 /** @internal Ed25519 and X25519 JWK encoding boundary. */
 final class JwkOkpCodec
 {
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportPrivate(
         #[\SensitiveParameter]
         string $privateKey,
@@ -23,7 +26,7 @@ final class JwkOkpCodec
             throw new KeyResolutionException('OKP private key has an invalid size.');
         }
         $publicKey = $curve === 'Ed25519'
-            ? sodium_crypto_sign_publickey_from_secretkey($privateKey)
+            ? $this->ed25519PublicKey($privateKey)
             : sodium_crypto_scalarmult_base($privateKey);
         $jwk = $this->exportPublic($publicKey, $kid, $algorithm, $curve);
         $jwk['key_ops'] = [$curve === 'Ed25519' ? 'sign' : 'deriveBits'];
@@ -34,7 +37,10 @@ final class JwkOkpCodec
         return $jwk;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportPublic(string $publicKey, string $kid, string $algorithm, string $curve): array
     {
         $this->assertKey($publicKey, $algorithm, $curve);
@@ -54,7 +60,10 @@ final class JwkOkpCodec
         return $jwk;
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importPrivate(
         #[\SensitiveParameter]
         array $jwk,
@@ -66,6 +75,7 @@ final class JwkOkpCodec
             throw new KeyResolutionException('Private OKP JWK requires the exact private operation and d parameter.');
         }
         $publicJwk = $jwk;
+        unset($publicJwk['d']);
         if ($curve === 'Ed25519') {
             $publicJwk['key_ops'] = ['verify'];
         } else {
@@ -76,18 +86,21 @@ final class JwkOkpCodec
         return $this->decodeMatchingPrivate($jwk['d'], $curve, $public);
     }
 
-    /** @param array<string, mixed> $jwk */
-    public function importPublic(array $jwk, string $algorithm, string $curve): string
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
+    public function importPublic(#[\SensitiveParameter] array $jwk, string $algorithm, string $curve): string
     {
         if (($jwk['kty'] ?? null) !== 'OKP' || ($jwk['crv'] ?? null) !== $curve
-            || (isset($jwk['alg']) && $jwk['alg'] !== $algorithm)) {
+            || (array_key_exists('alg', $jwk) && $jwk['alg'] !== $algorithm)) {
             throw new KeyResolutionException('OKP JWK metadata does not match the intended algorithm and curve.');
         }
         $use = $curve === 'Ed25519' ? 'sig' : 'enc';
         $validKeyOperations = $curve === 'Ed25519' ? [['verify']] : [[]];
-        if ((isset($jwk['use']) && $jwk['use'] !== $use)
-            || (isset($jwk['key_ops']) && !in_array($jwk['key_ops'], $validKeyOperations, true))
-            || !is_string($jwk['x'] ?? null)) {
+        if ((array_key_exists('use', $jwk) && $jwk['use'] !== $use)
+            || (array_key_exists('key_ops', $jwk) && !in_array($jwk['key_ops'], $validKeyOperations, true))
+            || !is_string($jwk['x'] ?? null) || strlen($jwk['x']) !== 43) {
             throw new KeyResolutionException('OKP JWK metadata is incompatible with the requested operation.');
         }
 
@@ -101,6 +114,7 @@ final class JwkOkpCodec
         return $publicKey;
     }
 
+    /** @throws KeyResolutionException */
     private function assertKey(string $publicKey, string $algorithm, string $curve): void
     {
         $validPair = ($curve === 'Ed25519' && $algorithm === 'EdDSA')
@@ -110,8 +124,14 @@ final class JwkOkpCodec
         }
     }
 
+    /** @throws KeyResolutionException */
     private function decodeMatchingPrivate(#[\SensitiveParameter] string $encodedPrivate, string $curve, string $public): string
     {
+        $encodedLength = strlen($encodedPrivate);
+        if ($encodedLength !== 43 && ($curve !== 'Ed25519' || $encodedLength !== 86)) {
+            throw new KeyResolutionException('OKP JWK d has an invalid encoded size.');
+        }
+
         try {
             $private = Base64Url::decode($encodedPrivate);
         } catch (\Throwable $exception) {
@@ -122,12 +142,27 @@ final class JwkOkpCodec
         }
         $privateLength = $curve === 'Ed25519' ? SODIUM_CRYPTO_SIGN_SECRETKEYBYTES : SODIUM_CRYPTO_BOX_SECRETKEYBYTES;
         $derived = strlen($private) === $privateLength
-            ? ($curve === 'Ed25519' ? sodium_crypto_sign_publickey_from_secretkey($private) : sodium_crypto_scalarmult_base($private))
+            ? ($curve === 'Ed25519' ? $this->ed25519PublicKey($private) : sodium_crypto_scalarmult_base($private))
             : '';
         if (!hash_equals($public, $derived)) {
             throw new KeyResolutionException('OKP JWK private key does not match its public key.');
         }
 
         return $private;
+    }
+
+    /** @throws KeyResolutionException */
+    private function ed25519PublicKey(#[\SensitiveParameter] string $private): string
+    {
+        $seed = substr($private, 0, SODIUM_CRYPTO_SIGN_SEEDBYTES);
+        if (strlen($seed) !== SODIUM_CRYPTO_SIGN_SEEDBYTES) {
+            throw new KeyResolutionException('Ed25519 seed has an invalid size.');
+        }
+        $pair = sodium_crypto_sign_seed_keypair($seed);
+        if (!hash_equals(sodium_crypto_sign_secretkey($pair), $private)) {
+            throw new KeyResolutionException('Ed25519 secret key does not match its seed.');
+        }
+
+        return sodium_crypto_sign_publickey($pair);
     }
 }

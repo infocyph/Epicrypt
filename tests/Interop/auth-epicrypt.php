@@ -29,7 +29,10 @@ const AUTH_INTEROP_CODE = 'interop-authorization-code';
 const AUTH_INTEROP_STATE = 'interop-state';
 const AUTH_INTEROP_KID = 'interop-ps256';
 
-/** @param array<string, mixed> $document */
+/**
+ * @param array<string, mixed> $document
+ * @throws \RuntimeException
+ */
 function writeAuthDocument(string $path, array $document): void
 {
     $json = json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
@@ -38,7 +41,10 @@ function writeAuthDocument(string $path, array $document): void
     }
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \RuntimeException
+ */
 function readAuthDocument(string $path): array
 {
     $json = file_get_contents($path);
@@ -50,10 +56,27 @@ function readAuthDocument(string $path): array
         throw new RuntimeException('Authentication interoperability document must be an object.');
     }
 
-    return $document;
+    $result = [];
+    foreach ($document as $name => $value) {
+        if (!is_string($name)) {
+            throw new RuntimeException('Invalid authentication document key.');
+        }
+        $result[$name] = $value;
+    }
+
+    return $result;
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array<string, mixed>
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+ */
 function produceAuthFixtures(): array
 {
     $pair = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
@@ -95,6 +118,7 @@ function produceAuthFixtures(): array
         purpose: KeyPurpose::OIDC_ID_TOKEN_SIGNING,
     );
     $subjects = new class implements OpenIdSubjectIdentifierProviderInterface {
+        #[\Override]
         public function subject(string $principalId, string $clientId): string
         {
             return hash('sha256', $clientId . "\0" . $principalId);
@@ -144,7 +168,13 @@ function produceAuthFixtures(): array
     ];
 }
 
-/** @param array<string, mixed> $fixtures @param array<string, mixed> $candidate */
+/**
+ * @param array<string, mixed> $fixtures
+ * @param array<string, mixed> $candidate
+ * @throws \RuntimeException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidClaimException
+ */
 function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 {
     $profile = $fixtures['profile'] ?? null;
@@ -153,7 +183,7 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
         throw new RuntimeException('Authentication interoperability fixture profile is invalid.');
     }
 
-    $algorithm = AsymmetricJwtAlgorithm::from((string) $profile['algorithm']);
+    $algorithm = AsymmetricJwtAlgorithm::from(authProfileString($profile, 'algorithm'));
     $accessToken = $candidate['access_token'] ?? null;
     $idToken = $candidate['id_token'] ?? null;
     if (!is_string($accessToken) || !is_string($idToken)) {
@@ -162,7 +192,7 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 
     $accessResult = AsymmetricJwt::verifier(
         $keys['public_pem'],
-        JwtPolicy::oauthAccessToken((string) $profile['issuer'], (string) $profile['audience']),
+        JwtPolicy::oauthAccessToken(authProfileString($profile, 'issuer'), authProfileString($profile, 'audience')),
         $algorithm,
     )->verifyResult($accessToken);
     if (!$accessResult->valid
@@ -173,7 +203,7 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
 
     $idResult = AsymmetricJwt::verifier(
         $keys['public_pem'],
-        JwtPolicy::openIdIdToken((string) $profile['issuer'], (string) $profile['client_id']),
+        JwtPolicy::openIdIdToken(authProfileString($profile, 'issuer'), authProfileString($profile, 'client_id')),
         $algorithm,
     )->verifyResult($idToken);
     if (!$idResult->valid) {
@@ -182,24 +212,39 @@ function consumeIndependentAuthFixtures(array $fixtures, array $candidate): void
     new OpenIdIdTokenValidator()->validate(
         claims: $idResult->claims,
         signingAlgorithm: $algorithm,
-        clientId: (string) $profile['client_id'],
-        nonce: (string) $profile['nonce'],
+        clientId: authProfileString($profile, 'client_id'),
+        nonce: authProfileString($profile, 'nonce'),
         accessToken: $accessToken,
-        authorizationCode: (string) $profile['authorization_code'],
-        state: (string) $profile['state'],
+        authorizationCode: authProfileString($profile, 'authorization_code'),
+        state: authProfileString($profile, 'state'),
         maximumAuthenticationAge: 300,
     );
 }
 
-$operation = $argv[1] ?? '';
-if ($operation === 'produce' && isset($argv[2])) {
-    writeAuthDocument($argv[2], produceAuthFixtures());
+/**
+ * @param array<array-key, mixed> $profile
+ * @throws \RuntimeException
+ */
+function authProfileString(array $profile, string $name): string
+{
+    $value = $profile[$name] ?? null;
+    if (!is_string($value)) {
+        throw new RuntimeException('Invalid authentication profile field: ' . $name);
+    }
+
+    return $value;
+}
+
+$arguments = $argv ?? [];
+$operation = $arguments[1] ?? '';
+if ($operation === 'produce' && count($arguments) === 2) {
+    writeAuthDocument('epicrypt-auth.json', produceAuthFixtures());
     fwrite(STDOUT, "Epicrypt OAuth/OIDC fixtures generated.\n");
-} elseif ($operation === 'consume' && isset($argv[2], $argv[3])) {
-    consumeIndependentAuthFixtures(readAuthDocument($argv[2]), readAuthDocument($argv[3]));
+} elseif ($operation === 'consume' && count($arguments) === 2) {
+    consumeIndependentAuthFixtures(readAuthDocument('epicrypt-auth.json'), readAuthDocument('independent-auth.json'));
     fwrite(STDOUT, "Independent OAuth/OIDC fixtures accepted by Epicrypt.\n");
 } else {
     throw new InvalidArgumentException(
-        'Usage: php tests/Interop/auth-epicrypt.php produce <output> | consume <fixtures> <candidate>',
+        'Usage: php tests/Interop/auth-epicrypt.php produce | consume (in a private fixture directory)',
     );
 }

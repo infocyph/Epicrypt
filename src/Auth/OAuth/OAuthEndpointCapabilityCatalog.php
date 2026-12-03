@@ -21,6 +21,7 @@ final readonly class OAuthEndpointCapabilityCatalog
      * @param array<array-key, mixed> $endpoints
      * @param array<array-key, mixed> $grantTypes
      * @param array<array-key, mixed> $clientAuthenticationMethods
+     * @throws ConfigurationException
      */
     public function __construct(array $endpoints, array $grantTypes, array $clientAuthenticationMethods)
     {
@@ -65,6 +66,7 @@ final readonly class OAuthEndpointCapabilityCatalog
      * @param array<array-key, mixed> $values
      * @param class-string<T> $type
      * @return list<T>
+     * @throws ConfigurationException
      */
     private static function normalizeTypedList(array $values, string $type, string $label): array
     {

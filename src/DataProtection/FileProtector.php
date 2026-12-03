@@ -14,6 +14,8 @@ use Infocyph\Epicrypt\Internal\StreamIO;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyStatus;
+use Infocyph\Runwire\Exception\CancelledException;
+use LogicException;
 use Psr\Clock\ClockInterface;
 
 final readonly class FileProtector
@@ -24,8 +26,22 @@ final readonly class FileProtector
 
     private const int MAX_PREFIX_SIZE = 32 * 1024;
 
+    private const array METADATA_FIELDS = [
+        'aad' => true,
+        'alg' => true,
+        'created_at' => true,
+        'domain' => true,
+        'kid' => true,
+        'purpose' => true,
+        'v' => true,
+    ];
+
     public function __construct(private ClockInterface $clock = new SystemClock()) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function protect(
         string $inputPath,
         string $outputPath,
@@ -53,6 +69,13 @@ final readonly class FileProtector
      *
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \JsonException
      */
     public function protectStream(
         mixed $input,
@@ -78,6 +101,13 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \JsonException
      */
     public function protectStreamWithBinaryKey(
         mixed $input,
@@ -91,11 +121,11 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
 
         $createdAt = $this->clock->now()->getTimestamp();
         $prefix = $this->encodePrefix($options, $createdAt);
-        StreamIO::writeAll($output, $prefix . "\n");
-        new SecretStream($key, $prefix)->encryptStream($input, $output, $chunkSize, $context);
+        new SecretStream($key, $prefix, $prefix . "\n")->encryptStream($input, $output, $chunkSize, $context);
 
         return new ProtectionMetadata(
             self::DOMAIN,
@@ -108,6 +138,13 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \JsonException
      */
     public function protectStreamWithKeyRing(
         mixed $input,
@@ -121,6 +158,7 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
         $entry = $keyRing->activeForWrite(KeyPurpose::FILE_PROTECTION, self::ALGORITHM);
 
         return $this->protectStream(
@@ -137,6 +175,10 @@ final readonly class FileProtector
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function protectWithBinaryKey(
         string $inputPath,
         string $outputPath,
@@ -169,6 +211,10 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function protectWithKeyRing(
         string $inputPath,
         string $outputPath,
@@ -201,6 +247,10 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function unprotect(
         string $inputPath,
         string $outputPath,
@@ -228,6 +278,12 @@ final readonly class FileProtector
      *
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function unprotectStream(
         mixed $input,
@@ -253,6 +309,12 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function unprotectStreamWithBinaryKey(
         mixed $input,
@@ -266,8 +328,9 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
 
-        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options);
+        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options, $context);
         new SecretStream($key, $prefix)->decryptStream($input, $output, $chunkSize, $context);
 
         return new ProtectionMetadata(
@@ -281,6 +344,12 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @param resource $output
+     * @throws DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function unprotectStreamWithKeyRing(
         mixed $input,
@@ -294,8 +363,9 @@ final readonly class FileProtector
         $context?->assertActive();
         $input = StreamIO::readable($input);
         $output = StreamIO::writable($output);
+        StreamIO::assertDistinctStreams($input, $output);
 
-        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options);
+        [$prefix, $metadata] = $this->readAndValidatePrefixFromStream($input, $options, $context);
         if ($metadata['kid'] === null) {
             throw new DecryptionException('Protected-file key id is required for KeyRing decryption.');
         }
@@ -316,6 +386,10 @@ final readonly class FileProtector
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function unprotectWithBinaryKey(
         string $inputPath,
         string $outputPath,
@@ -348,6 +422,10 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\FileAccessException
+     * @throws \Throwable
+     */
     public function unprotectWithKeyRing(
         string $inputPath,
         string $outputPath,
@@ -380,6 +458,7 @@ final readonly class FileProtector
         return $this->pathResult($outputPath, $metadata);
     }
 
+    /** @throws \JsonException */
     private function encodePrefix(ProtectionOptions $options, int $createdAt): string
     {
         return ProtectedPayload::PREFIX . '.' . Base64Url::encode(Json::encode([
@@ -408,11 +487,16 @@ final readonly class FileProtector
     /**
      * @param resource $input
      * @return array{string, array{v: int, domain: string, alg: string, kid: ?string, purpose: string, created_at: int, aad: string}}
+     * @throws DecryptionException
+     * @throws CancelledException
+     * @throws LogicException
      */
-    private function readAndValidatePrefixFromStream(mixed $input, ProtectionOptions $options): array
+    private function readAndValidatePrefixFromStream(mixed $input, ProtectionOptions $options, ?RunwireExecutionContext $context): array
     {
         try {
-            $prefix = StreamIO::readLine($input, self::MAX_PREFIX_SIZE);
+            $prefix = StreamIO::readLine($input, self::MAX_PREFIX_SIZE, $context);
+        } catch (CancelledException|LogicException $exception) {
+            throw $exception;
         } catch (\Throwable $exception) {
             throw new DecryptionException('Invalid or truncated protected-file header.', 0, $exception);
         }
@@ -421,7 +505,7 @@ final readonly class FileProtector
             throw new DecryptionException('Invalid or truncated protected-file header.');
         }
 
-        $parts = explode('.', $prefix);
+        $parts = explode('.', $prefix, 3);
         if (count($parts) !== 2 || $parts[0] !== ProtectedPayload::PREFIX) {
             throw new DecryptionException('Invalid protected-file framing.');
         }
@@ -432,14 +516,14 @@ final readonly class FileProtector
             throw new DecryptionException('Invalid protected-file metadata.', 0, $exception);
         }
 
-        $keys = array_keys($metadata);
-        sort($keys);
-        if ($keys !== ['aad', 'alg', 'created_at', 'domain', 'kid', 'purpose', 'v']
+        $aad = Base64Url::encode($options->additionalAuthenticatedData);
+        if (count($metadata) !== count(self::METADATA_FIELDS)
+            || array_diff_key(self::METADATA_FIELDS, $metadata) !== []
             || $metadata['v'] !== 2
             || $metadata['domain'] !== self::DOMAIN
             || $metadata['alg'] !== self::ALGORITHM
             || $metadata['purpose'] !== $options->purpose
-            || $metadata['aad'] !== Base64Url::encode($options->additionalAuthenticatedData)
+            || $metadata['aad'] !== $aad
             || !is_int($metadata['created_at'])
             || ($metadata['kid'] !== null
                 && (!is_string($metadata['kid'])
@@ -455,7 +539,7 @@ final readonly class FileProtector
             'kid' => $metadata['kid'],
             'purpose' => $options->purpose,
             'created_at' => $metadata['created_at'],
-            'aad' => Base64Url::encode($options->additionalAuthenticatedData),
+            'aad' => $aad,
         ]];
     }
 }

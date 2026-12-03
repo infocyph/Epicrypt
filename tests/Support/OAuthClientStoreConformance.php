@@ -15,6 +15,9 @@ abstract class OAuthClientStoreConformance
 {
     abstract protected function newStore(OAuthClient $client): OAuthClientStoreInterface;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     final public function assertConforms(): void
     {
         $client = $this->client();
@@ -25,6 +28,9 @@ abstract class OAuthClientStoreConformance
         Assert::assertNull($store->find('missing-client'));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function client(): OAuthClient
     {
         return new OAuthClient(

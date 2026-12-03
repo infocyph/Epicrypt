@@ -1,20 +1,23 @@
-Epicrypt 3.3
-============
+Epicrypt
+========
 
 Epicrypt provides authenticated data protection, token security, password
 security, integrity primitives, certificate tooling, and a transport-neutral
 OAuth 2.1/OpenID Connect/personal-token core for PHP 8.4 and later.
 
 Upgrading from Epicrypt 2.x? Start with :doc:`migration-3.0` for dependency,
-API, persisted-format and deployment changes. See :doc:`release-notes-3.3.0`
-for Runwire 3 support and resolver cancellation hardening.
+API, persisted-format and deployment changes. For Epicrypt 3.4.0, read
+:doc:`release-notes-3.4.0` and :doc:`production-remediation-upgrade` before
+upgrading existing integrations, particularly remote JWKS and OpenID discovery
+(:doc:`remote-jose-security`). Earlier release notes remain available for
+historical compatibility information.
 
 Complete-path examples
 ----------------------
 
 - :doc:`certificate`: create a CA, issue a service certificate, and validate it
   before deployment.
-- :doc:`pki-hardening`: understand the Epicrypt 3 X.509, CSR, chain, PFX, CRL
+- :doc:`pki-hardening`: understand the X.509, CSR, chain, PFX, CRL
   and CMS ownership/security decisions.
 - :doc:`crypto`: sign, encrypt, decrypt, and authenticate a service message.
 - :doc:`data-protection`: protect a database value and renew it through key
@@ -34,8 +37,8 @@ Complete-path examples
   authorize exact abilities, track usage, list metadata, and revoke one or all
   subject tokens.
 - :doc:`authentication-standards`: review the exact OAuth 2.1, OIDC Core and
-  Discovery standards profile, supported behavior and explicit 3.0 exclusions.
-- :doc:`runwire-integration`: borrow host-owned Runwire 3 request/scopes for optional stream cancellation.
+  Discovery standards profile, supported behavior and explicit exclusions.
+- :doc:`runwire-integration`: borrow host-owned Runwire 4 request/scopes for optional stream cancellation.
 - :doc:`remote-jose-security`: deploy Remote JWKS/OpenID discovery with explicit
   DNS, redirect, timeout, cache, and SSRF boundaries.
 - :doc:`token-storage`: implement durable atomic authorization-code, refresh,
@@ -51,6 +54,8 @@ integration example.
 
    getting-started
    migration-3.0
+   release-notes-3.4.0
+   production-remediation-upgrade
    release-notes-3.3.0
    release-notes-3.2.0
    architecture

@@ -13,6 +13,8 @@ interface RemoteJoseHostResolverInterface
      * Implementations must not return hostnames or silently substitute a
      * different destination. Returning an empty list fails the request closed.
      *
+     * For borrowed Runwire execution, implement ContextAwareRemoteJoseHostResolverInterface.
+     * Synchronous implementations remain supported when no context is supplied.
      * @return list<string>
      */
     public function resolve(string $hostname): array;

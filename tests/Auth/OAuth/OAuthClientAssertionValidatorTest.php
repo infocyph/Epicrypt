@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
+use DateTimeZone;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAssertionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAssertionValidator;
@@ -21,6 +25,7 @@ function oauthAssertionClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return (new DateTimeImmutable('@' . $this->timestamp))->setTimezone(new DateTimeZone('UTC'));
@@ -28,7 +33,11 @@ function oauthAssertionClock(int $timestamp): ClockInterface
     };
 }
 
-/** @return array{OAuthClient, string, string, int} */
+/**
+ * @return array{OAuthClient, string, string, int}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ */
 function oauthAssertionFixture(): array
 {
     $pair = KeyPairGenerator::ec()->generate();
@@ -52,7 +61,13 @@ function oauthAssertionFixture(): array
     return [$client, $pair['private'], 'https://auth.example.com/oauth/token', 1_700_000_000];
 }
 
-/** @param array<string, mixed> $overrides */
+/** @param array<string, mixed> $overrides 
+ * @param array<string, mixed> $headers
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+ */
 function oauthSignedAssertion(string $privateKey, string $audience, int $now, array $overrides = [], bool $withKid = true, array $headers = []): string
 {
     $claims = [

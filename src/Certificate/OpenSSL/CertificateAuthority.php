@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Certificate\Support\Pem;
 
 final class CertificateAuthority
 {
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function signCsr(
         string $csrPem,
         string $caCertificatePem,
@@ -20,6 +21,7 @@ final class CertificateAuthority
         #[\SensitiveParameter]
         ?string $passphrase = null,
     ): string {
+        $caCertificate = Pem::requireCertificateResource($caCertificatePem);
         $caKeyResource = Pem::requirePrivateKeyResource($caPrivateKeyPem, $passphrase);
         $tempConfigPath = OpenSslExtensionConfig::createTempConfig($options);
         $config = ['digest_alg' => $options->digestAlgorithm->value];
@@ -29,7 +31,7 @@ final class CertificateAuthority
         try {
             return OpenSslCertificateSigner::signAndExport(
                 $csrPem,
-                $caCertificatePem,
+                $caCertificate,
                 $caKeyResource,
                 $options->days,
                 $config,

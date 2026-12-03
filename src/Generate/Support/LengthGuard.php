@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
  */
 final class LengthGuard
 {
+    /** @throws ConfigurationException */
     public static function atLeast(int $length, int $minimum, string $label): void
     {
         if ($length < $minimum) {
@@ -20,6 +21,7 @@ final class LengthGuard
 
     /**
      * @return int<1, max>
+     * @throws ConfigurationException
      */
     public static function atLeastOne(int $length, string $label): int
     {

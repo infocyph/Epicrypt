@@ -12,7 +12,10 @@ final readonly class PersonalAccessTokenRecord
     /** @var list<string> */
     public array $abilities;
 
-    /** @param array<array-key, mixed> $abilities */
+    /**
+     * @param array<array-key, mixed> $abilities
+     * @throws ConfigurationException
+     */
     public function __construct(
         public string $tokenId,
         public string $subject,
@@ -46,6 +49,7 @@ final readonly class PersonalAccessTokenRecord
             && $this->revokedAt === null;
     }
 
+    /** @throws ConfigurationException */
     public function revoked(int $revokedAt): self
     {
         if ($this->revokedAt !== null) {

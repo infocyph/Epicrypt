@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Token;
+
 use Infocyph\Epicrypt\Exception\Token\ExpiredTokenException;
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
+use Infocyph\Epicrypt\Exception\Token\NotYetValidTokenException;
 use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Internal\Json;
 use Infocyph\Epicrypt\Internal\SignedPayloadCodec;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 use Infocyph\Epicrypt\Token\Payload\SignedPayload;
 
 const SIGNED_PAYLOAD_TEST_SECRET = 'signed-payload-secret-32-bytes-minimum';
@@ -77,11 +81,40 @@ it('rejects tampered signed payloads', function () {
     $codec = new SignedPayloadCodec(SIGNED_PAYLOAD_TEST_SECRET);
     $token = $codec->issue(['sub' => 'user-1'], time() + 600);
 
-    [$encodedHeader, $encodedPayload, $signature] = explode('.', $token, 3);
+    $parts = explode('.', $token, 3);
+    if (count($parts) !== 3) {
+        throw new \RuntimeException('Expected a three-part signed payload.');
+    }
+    [$encodedHeader, $encodedPayload, $signature] = $parts;
 
     $payload = Json::decodeToArray(Base64Url::decode($encodedPayload));
     $payload['sub'] = 'user-2';
     $tamperedToken = $encodedHeader.'.'.Base64Url::encode(Json::encode($payload)).'.'.$signature;
 
     expect(fn () => $codec->verify($tamperedToken))->toThrow(InvalidTokenException::class);
+});
+
+it('rejects a signed payload before its issuance timestamp', function () {
+    $clock = new MutableClock(2_000);
+    $codec = new SignedPayloadCodec(SIGNED_PAYLOAD_TEST_SECRET, clock: $clock);
+    $token = $codec->issue(['sub' => 'user-1'], 2_100);
+    $clock->timestamp = 1_999;
+
+    expect(fn () => $codec->verify($token))->toThrow(NotYetValidTokenException::class);
+    $clock->timestamp = 2_000;
+    expect($codec->verify($token)['sub'])->toBe('user-1');
+});
+
+it('preserves authenticated expiry across unrelated verification keys', function () {
+    $clock = new MutableClock(2_000);
+    $payloads = new SignedPayload('rotation', $clock);
+    $key = SIGNED_PAYLOAD_TEST_SECRET;
+    $other = str_repeat('x', 32);
+    $token = $payloads->encode(['sub' => 'user-1'], $key, 2_100);
+    $clock->timestamp = 2_100;
+
+    expect($payloads->verifyWithAnyKeyDetailedResult($token, ['old' => $key, 'other' => $other])->expired)->toBeTrue()
+        ->and($payloads->verifyWithAnyKeyDetailedResult($token, ['other' => $other, 'old' => $key])->expired)->toBeTrue()
+        ->and($payloads->verifyWithAnyKeyDetailedResult($token, ['other' => $other])->expired)->toBeFalse()
+        ->and($payloads->verifyWithAnyKey($token, ['old' => $key, 'other' => $other]))->toBeFalse();
 });

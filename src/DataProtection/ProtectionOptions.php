@@ -8,6 +8,7 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final readonly class ProtectionOptions
 {
+    /** @throws ConfigurationException */
     public function __construct(
         public string $purpose,
         public string $additionalAuthenticatedData = '',

@@ -17,6 +17,7 @@ use Infocyph\Epicrypt\Token\Jwt\Support\JwtToken;
 
 final readonly class Jwe
 {
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string $key,
@@ -35,10 +36,11 @@ final readonly class Jwe
         }
     }
 
+    /** @throws InvalidTokenException */
     public function decryptCompact(#[\SensitiveParameter] string $token): string
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_JWE_SERIALIZED_BYTES, 'JWE compact serialization');
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 6);
         if (count($parts) !== 5 || $parts[0] === '' || $parts[2] === '' || $parts[3] === '' || $parts[4] === '') {
             throw new InvalidTokenException('JWE compact serialization must contain five valid segments.');
         }
@@ -56,9 +58,10 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     public function decryptFlattened(#[\SensitiveParameter] string $token): string
     {
-        $document = $this->decodeDocument($token);
+        $document = $this->decodeDocument($token, general: false);
         foreach (['protected', 'iv', 'ciphertext', 'tag'] as $name) {
             if (!is_string($document[$name] ?? null)) {
                 throw new InvalidTokenException(sprintf('Flattened JWE requires string %s.', $name));
@@ -85,15 +88,17 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     public function decryptGeneral(#[\SensitiveParameter] string $token, string $kid): string
     {
         if (!JosePolicy::isKeyId($kid)) {
             throw new InvalidTokenException('General JWE recipient kid is invalid.');
         }
-        $document = $this->decodeDocument($token);
+        $document = $this->decodeDocument($token, general: true);
         if (!is_string($document['protected'] ?? null) || !is_array($document['recipients'] ?? null)
             || !is_string($document['iv'] ?? null) || !is_string($document['ciphertext'] ?? null)
             || !is_string($document['tag'] ?? null)
+            || !array_is_list($document['recipients'])
             || count($document['recipients']) < 1
             || count($document['recipients']) > JosePolicy::MAX_PARTICIPANTS) {
             throw new InvalidTokenException('General JWE structure is invalid.');
@@ -106,8 +111,8 @@ final readonly class Jwe
         }
         $sharedHeader = $this->stringKeyArray($sharedHeader);
         JosePolicy::assertMemberCount($sharedHeader, JosePolicy::MAX_HEADER_MEMBERS, 'General JWE shared header');
-        if (array_intersect_key($header, $sharedHeader) !== []) {
-            throw new InvalidTokenException('General JWE protected and shared header names must be disjoint.');
+        if (array_intersect_key($header + ['crit' => true, 'zip' => true], $sharedHeader) !== []) {
+            throw new InvalidTokenException('General JWE shared header contains an overlapping or unsupported parameter.');
         }
         $this->validateRecipientSet($document['recipients'], $header, $sharedHeader);
         $recipient = $this->recipient($document['recipients'], $kid);
@@ -131,10 +136,11 @@ final readonly class Jwe
         );
     }
 
+    /** @throws InvalidTokenException */
     public function decryptNested(#[\SensitiveParameter] string $encryptedJwt): string
     {
         JosePolicy::assertInputSize($encryptedJwt, JosePolicy::MAX_JWE_SERIALIZED_BYTES, 'Nested JWT outer JWE');
-        $parts = explode('.', $encryptedJwt);
+        $parts = explode('.', $encryptedJwt, 6);
         if (count($parts) !== 5) {
             throw new InvalidTokenException('Nested JWT outer value must be a compact JWE.');
         }
@@ -144,14 +150,20 @@ final readonly class Jwe
         }
         $signed = $this->decryptCompact($encryptedJwt);
         JosePolicy::assertInputSize($signed, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Nested JWT inner JWS');
-        if (count(explode('.', $signed)) !== 3) {
+        if (count(explode('.', $signed, 4)) !== 3) {
             throw new InvalidTokenException('Nested JWT inner value must be a compact JWS.');
         }
 
         return $signed;
     }
 
-    /** @param array<string, mixed> $protectedHeaders */
+    /**
+     * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function encryptCompact(#[\SensitiveParameter] string $plaintext, array $protectedHeaders = []): string
     {
         $this->assertPlaintextSize($plaintext);
@@ -171,7 +183,13 @@ final readonly class Jwe
         return $serialized;
     }
 
-    /** @param array<string, mixed> $protectedHeaders */
+    /**
+     * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function encryptFlattened(#[\SensitiveParameter] string $plaintext, array $protectedHeaders = []): string
     {
         $this->assertPlaintextSize($plaintext);
@@ -196,6 +214,10 @@ final readonly class Jwe
     /**
      * @param list<mixed> $recipients
      * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     * @throws InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function encryptGeneral(
         #[\SensitiveParameter]
@@ -253,38 +275,59 @@ final readonly class Jwe
         }
     }
 
+    /**
+     * @throws InvalidTokenException
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function encryptNested(#[\SensitiveParameter] string $signedJwt): string
     {
         JosePolicy::assertInputSize($signedJwt, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Nested JWT input JWS');
-        if (count(explode('.', $signedJwt)) !== 3) {
+        if (count(explode('.', $signedJwt, 4)) !== 3) {
             throw new InvalidTokenException('Nested JWT input must be a compact JWS.');
         }
 
         return $this->encryptCompact($signedJwt, ['cty' => 'JWT']);
     }
 
+    /** @throws ConfigurationException */
     private function assertPlaintextSize(#[\SensitiveParameter] string $plaintext): void
     {
         JosePolicy::assertMaximumConfiguredSize($plaintext, JosePolicy::MAX_JWE_PLAINTEXT_BYTES, 'JWE plaintext');
     }
 
-    /** @return array<string, mixed> */
-    private function decodeDocument(#[\SensitiveParameter] string $token): array
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
+    private function decodeDocument(#[\SensitiveParameter] string $token, bool $general): array
     {
-        return JwtToken::decodeJsonObject(
+        $document = JwtToken::decodeJsonObject(
             $token,
             'JWE JSON serialization',
             JosePolicy::MAX_JWE_SERIALIZED_BYTES,
             JosePolicy::MAX_DOCUMENT_MEMBERS,
         );
+        $allowed = ['protected' => true, 'iv' => true, 'ciphertext' => true, 'tag' => true];
+        $allowed += $general ? ['recipients' => true, 'unprotected' => true] : ['encrypted_key' => true];
+        if (array_diff_key($document, $allowed) !== []) {
+            throw new InvalidTokenException('JWE JSON contains unsupported serialization members.');
+        }
+
+        return $document;
     }
 
+    /** @throws InvalidTokenException */
     private function decodeEncryptedKey(string $encoded): string
     {
         return $encoded === '' ? '' : $this->decodeSegment($encoded, 'encrypted key');
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     private function decodeProtected(string $encoded): array
     {
         try {
@@ -299,6 +342,7 @@ final readonly class Jwe
         }
     }
 
+    /** @throws InvalidTokenException */
     private function decodeSegment(string $encoded, string $name): string
     {
         try {
@@ -308,7 +352,11 @@ final readonly class Jwe
         }
     }
 
-    /** @param array<mixed, mixed> $document */
+    /**
+     * @param array<mixed, mixed> $document
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     private function encodeDocument(array $document): string
     {
         $normalized = [];
@@ -324,7 +372,11 @@ final readonly class Jwe
         return $encoded;
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     private function encodeProtectedHeader(array $header): string
     {
         JosePolicy::assertConfiguredMemberCount($header, JosePolicy::MAX_HEADER_MEMBERS, 'JWE protected header');
@@ -337,6 +389,7 @@ final readonly class Jwe
     /**
      * @param array<string, mixed> $additional
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function protectedHeader(array $additional): array
     {
@@ -358,6 +411,7 @@ final readonly class Jwe
     /**
      * @param array<mixed> $recipients
      * @return array{header: array<string, mixed>, encrypted_key: string}
+     * @throws InvalidTokenException
      */
     private function recipient(array $recipients, string $kid): array
     {
@@ -397,12 +451,15 @@ final readonly class Jwe
         return $normalized;
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function validateProtected(array $header, bool $recipientKeyId = false): void
     {
         if (($header['alg'] ?? null) !== $this->algorithm->value
             || ($header['enc'] ?? null) !== $this->contentEncryption->value
-            || isset($header['zip'])
+            || array_key_exists('zip', $header)
             || array_key_exists('crit', $header)
             || (!$recipientKeyId && $this->keyId !== null && ($header['kid'] ?? null) !== $this->keyId)
             || (isset($header['kid']) && (!is_string($header['kid']) || !JosePolicy::isKeyId($header['kid'])))) {
@@ -414,6 +471,7 @@ final readonly class Jwe
      * @param array<mixed> $recipients
      * @param array<string, mixed> $protected
      * @param array<string, mixed> $shared
+     * @throws InvalidTokenException
      */
     private function validateRecipientSet(array $recipients, array $protected, array $shared): void
     {
@@ -431,8 +489,8 @@ final readonly class Jwe
             if (!is_string($kid) || !JosePolicy::isKeyId($kid) || isset($seen[$kid])) {
                 throw new InvalidTokenException('General JWE recipient kid values must be valid and unique.');
             }
-            if (array_intersect_key($protected + $shared, $header) !== []) {
-                throw new InvalidTokenException('General JWE header parameter names must be disjoint.');
+            if (array_intersect_key($protected + $shared + ['crit' => true, 'zip' => true], $header) !== []) {
+                throw new InvalidTokenException('General JWE recipient header contains an overlapping or unsupported parameter.');
             }
             $seen[$kid] = true;
         }

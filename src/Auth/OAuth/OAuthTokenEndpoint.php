@@ -13,6 +13,7 @@ use Throwable;
 
 final readonly class OAuthTokenEndpoint
 {
+    /** @throws ConfigurationException */
     public function __construct(
         private OAuthClientStoreInterface $clients,
         private OAuthAccessTokenService $accessTokens,
@@ -30,6 +31,12 @@ final readonly class OAuthTokenEndpoint
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function authorizationCode(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,
@@ -85,7 +92,10 @@ final readonly class OAuthTokenEndpoint
         ));
     }
 
-    /** @param null|array<array-key, mixed> $requestedScopes */
+    /**
+     * @param null|array<array-key, mixed> $requestedScopes
+     * @throws ConfigurationException
+     */
     public function clientCredentials(
         OAuthClientAuthenticationResult $authentication,
         ?array $requestedScopes = null,
@@ -133,7 +143,13 @@ final readonly class OAuthTokenEndpoint
         return OAuthTokenResult::success($this->response($access, $resolved['scopes'], null, $dpop));
     }
 
-    /** @param null|array<array-key, mixed> $requestedScopes */
+    /**
+     * @param null|array<array-key, mixed> $requestedScopes
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function refreshToken(
         string $clientId,
         ?OAuthClientAuthenticationResult $authentication,
@@ -201,13 +217,16 @@ final readonly class OAuthTokenEndpoint
 
         return is_array($parts)
             && ($parts['scheme'] ?? null) === 'https'
-            && is_string($parts['host'] ?? null)
+            && isset($parts['host'])
             && $parts['host'] !== ''
             && !isset($parts['user'])
             && !isset($parts['pass'])
             && !isset($parts['fragment']);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function failClosedAuthorization(string $authorizationId): void
     {
         $now = $this->clock->now()->getTimestamp();
@@ -215,6 +234,12 @@ final readonly class OAuthTokenEndpoint
         $this->refreshTokens->revokeAuthorization($authorizationId);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     private function issueRefreshToken(
         OAuthClient $client,
         OAuthAuthorizationCodeConsumeResult $consumed,
@@ -271,7 +296,7 @@ final readonly class OAuthTokenEndpoint
             return OAuthErrorCode::INVALID_CLIENT;
         }
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || !$client->enabled) {
+        if (!$client instanceof OAuthClient || !$client->enabled || !hash_equals($clientId, $client->clientId)) {
             return OAuthErrorCode::INVALID_CLIENT;
         }
         if (!$client->allowsGrant($grantType)) {
@@ -341,6 +366,7 @@ final readonly class OAuthTokenEndpoint
     /**
      * @param list<string> $scopes
      * @param array<string, string> $additionalParameters
+     * @throws ConfigurationException
      */
     private function response(
         OAuthAccessTokenIssue $access,
@@ -380,6 +406,12 @@ final readonly class OAuthTokenEndpoint
             && hash_equals($client->clientId, $authentication->client->clientId);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     private function verifyRefreshGrant(
         #[\SensitiveParameter]
         string $refreshToken,

@@ -19,6 +19,7 @@ final readonly class AsymmetricSigningKeySet
     /** @var array{keys: list<array<string, mixed>>} */
     private array $jwks;
 
+    /** @throws SigningKeyReadinessException */
     public function __construct(
         public string $issuer,
         public string $activeKeyId,
@@ -41,18 +42,7 @@ final readonly class AsymmetricSigningKeySet
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::INVALID_KEY_ID);
         }
 
-        try {
-            $active = $this->publicKeys->activeForWrite(
-                $this->purpose,
-                $this->algorithm->value,
-                $this->issuer,
-            );
-        } catch (Throwable) {
-            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_NOT_ELIGIBLE);
-        }
-        if (!hash_equals($this->activeKeyId, $active->id)) {
-            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_ID_MISMATCH);
-        }
+        $active = $this->eligibleActiveKey();
 
         if ($this->algorithm->isEdDsa()) {
             $this->assertEdDsaPair($active);
@@ -75,8 +65,11 @@ final readonly class AsymmetricSigningKeySet
         return $this->jwks;
     }
 
+    /** @throws SigningKeyReadinessException */
     public function privateKey(): string
     {
+        $this->eligibleActiveKey();
+
         return $this->privateKey;
     }
 
@@ -90,6 +83,7 @@ final readonly class AsymmetricSigningKeySet
         return $this->publicKeys;
     }
 
+    /** @throws SigningKeyReadinessException */
     private function assertEdDsaPair(KeyRingEntry $active): void
     {
         if ($this->privateKeyPassphrase !== null && $this->privateKeyPassphrase !== '') {
@@ -110,12 +104,14 @@ final readonly class AsymmetricSigningKeySet
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::PUBLIC_KEY_SET_INVALID);
         }
 
-        $derived = sodium_crypto_sign_publickey_from_secretkey($this->privateKey);
-        if (!hash_equals($active->key, $derived)) {
+        $pair = sodium_crypto_sign_seed_keypair(substr($this->privateKey, 0, SODIUM_CRYPTO_SIGN_SEEDBYTES));
+        if (!hash_equals($this->privateKey, sodium_crypto_sign_secretkey($pair))
+            || !hash_equals($active->key, sodium_crypto_sign_publickey($pair))) {
             throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::KEY_PAIR_MISMATCH);
         }
     }
 
+    /** @throws SigningKeyReadinessException */
     private function assertPemPair(KeyRingEntry $active): void
     {
         $jwks = new Jwks();
@@ -144,7 +140,29 @@ final readonly class AsymmetricSigningKeySet
         }
     }
 
-    /** @return array{keys: list<array<string, mixed>>} */
+    /** @throws SigningKeyReadinessException */
+    private function eligibleActiveKey(): KeyRingEntry
+    {
+        try {
+            $active = $this->publicKeys->activeForWrite(
+                $this->purpose,
+                $this->algorithm->value,
+                $this->issuer,
+            );
+        } catch (Throwable) {
+            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_NOT_ELIGIBLE);
+        }
+        if (!hash_equals($this->activeKeyId, $active->id)) {
+            throw new SigningKeyReadinessException(SigningKeyReadinessFailureReason::ACTIVE_KEY_ID_MISMATCH);
+        }
+
+        return $active;
+    }
+
+    /**
+     * @return array{keys: list<array<string, mixed>>}
+     * @throws SigningKeyReadinessException
+     */
     private function exportJwks(): array
     {
         $jwks = new Jwks();

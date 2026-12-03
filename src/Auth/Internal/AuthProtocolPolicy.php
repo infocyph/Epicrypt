@@ -71,6 +71,7 @@ final class AuthProtocolPolicy
 
     private const string SHA256_BASE64URL_PATTERN = '/\A[A-Za-z0-9_-]{43}\z/D';
 
+    /** @throws ConfigurationException */
     public static function assertText(string $value, int $maximumBytes, string $label): void
     {
         if (!self::validText($value, $maximumBytes)) {
@@ -81,6 +82,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $audiences
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeAudiences(array $audiences, string $label): array
     {
@@ -96,6 +98,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $methods
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeAuthenticationMethods(array $methods, string $label): array
     {
@@ -110,6 +113,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $abilities
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizePersonalTokenAbilities(array $abilities, string $label = 'Personal-token abilities'): array
     {
@@ -140,6 +144,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $scopes
      * @return list<string>
+     * @throws ConfigurationException
      */
     public static function normalizeScopes(array $scopes, string $label): array
     {
@@ -166,6 +171,26 @@ final class AuthProtocolPolicy
         }
 
         return $normalized;
+    }
+
+    public static function validHttpsUri(string $uri, bool $allowQuery = true): bool
+    {
+        if (strlen($uri) > self::MAX_ISSUER_BYTES
+            || preg_match('/[\x00-\x20\x7F]/', $uri) !== 0
+            || str_contains($uri, '\\')) {
+            return false;
+        }
+        $parts = parse_url($uri);
+
+        return is_array($parts)
+            && strtolower($parts['scheme'] ?? '') === 'https'
+            && isset($parts['host'])
+            && $parts['host'] !== ''
+            && !isset($parts['user'])
+            && !isset($parts['pass'])
+            && !isset($parts['fragment'])
+            && ($parts['port'] ?? 443) > 0
+            && ($allowQuery || !isset($parts['query']));
     }
 
     public static function validParameterName(string $name): bool
@@ -200,6 +225,7 @@ final class AuthProtocolPolicy
     /**
      * @param array<array-key, mixed> $values
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeUniqueTextList(
         array $values,

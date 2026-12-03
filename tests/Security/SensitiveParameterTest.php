@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 it('redacts secret-bearing parameters throughout production call chains', function () {
     $classMap = require dirname(__DIR__, 2).'/vendor/composer/autoload_classmap.php';
+    if (!is_array($classMap)) {
+        throw new RuntimeException('Composer class map is invalid.');
+    }
     $sensitiveName = '/(?:password|passphrase|secret|plaintext|privatekey|keypair|token|proof|signedurl|serialized|pkcs12|keyring|keyset|keycandidates|inputkeymaterial|rootkey|sharedcek|^cek$|hash|digest)/i';
 
     $nonSecretParameters = array_fill_keys([
@@ -66,10 +69,16 @@ it('redacts secret-bearing parameters throughout production call chains', functi
 
     $missing = [];
     foreach ($classMap as $class => $file) {
+        if (!is_string($class) || !is_string($file)) {
+            throw new RuntimeException('Composer class map entry is invalid.');
+        }
         if (!str_starts_with($class, 'Infocyph\\Epicrypt') || !str_contains($file, '/src/')) {
             continue;
         }
 
+        if (!class_exists($class) && !interface_exists($class) && !trait_exists($class) && !enum_exists($class)) {
+            throw new RuntimeException('Composer class map symbol is not loadable: ' . $class);
+        }
         $reflection = new ReflectionClass($class);
         foreach ($reflection->getMethods() as $method) {
             if ($method->getDeclaringClass()->getName() !== $class) {
@@ -79,7 +88,8 @@ it('redacts secret-bearing parameters throughout production call chains', functi
             foreach ($method->getParameters() as $parameter) {
                 $identifier = sprintf('%s::%s::%s', $class, $method->getName(), '$'.$parameter->getName());
                 $isSecretBearing = preg_match($sensitiveName, $parameter->getName()) === 1
-                    || $parameter->getName() === 'key';
+                    || $parameter->getName() === 'key'
+                    || ((string) $parameter->getType() === 'array' && in_array($parameter->getName(), ['jwk', 'jwks', 'publicJwk'], true));
                 if (!$isSecretBearing || isset($nonSecretParameters[$identifier])) {
                     continue;
                 }
@@ -92,4 +102,14 @@ it('redacts secret-bearing parameters throughout production call chains', functi
     }
 
     expect($missing)->toBe([]);
+});
+
+it('redacts encoded key data at shared conversion boundaries', function () {
+    foreach ([
+        ['Infocyph\\Epicrypt\\Internal\\Base64Url', 'decode', 'data'],
+        ['Infocyph\\Epicrypt\\Internal\\Base64Url', 'encode', 'data'],
+        ['Infocyph\\Epicrypt\\Certificate\\Support\\Pem', 'decodeIfEncoded', 'value'],
+    ] as [$class, $method, $parameter]) {
+        expect(new ReflectionParameter([$class, $method], $parameter)->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
+    }
 });

@@ -18,6 +18,9 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
     /** @var array<string, true> */
     private array $revokedFamilies = [];
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function __construct(
         private int $createConflictsRemaining = 0,
         private int $rotateConflictsRemaining = 0,
@@ -27,6 +30,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         }
     }
 
+    #[\Override]
     public function create(RefreshTokenRecord $record): bool
     {
         if ($this->createConflictsRemaining > 0) {
@@ -46,6 +50,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return true;
     }
 
+    #[\Override]
     public function inspect(RefreshTokenRecord $record, int $now): RefreshTokenInspectionStatus
     {
         $entry = $this->records[$record->tokenId] ?? null;
@@ -66,6 +71,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return RefreshTokenInspectionStatus::ACTIVE;
     }
 
+    #[\Override]
     public function revokeFamily(string $tokenId, int $revokedAt): bool
     {
         if ($revokedAt < 1 || !isset($this->records[$tokenId])) {
@@ -76,6 +82,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return true;
     }
 
+    #[\Override]
     public function revokeAuthorization(string $authorizationId, int $revokedAt): int
     {
         if ($revokedAt < 1) {
@@ -92,6 +99,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         return count($families);
     }
 
+    #[\Override]
     public function rotate(
         RefreshTokenRecord $current,
         RefreshTokenRecord $replacement,
@@ -120,11 +128,7 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         if (!self::sameSender($stored->grant->dpopKeyThumbprint, $dpopKeyThumbprint)) {
             return RefreshTokenRotationStatus::SENDER_MISMATCH;
         }
-        if ($replacement->familyId !== $stored->familyId
-            || !$stored->grant->sameAuthorization($replacement->grant)
-            || $replacement->issuedAt !== $now
-            || $replacement->idleExpiresAt <= $now
-            || $replacement->idleExpiresAt > $replacement->grant->expiresAt) {
+        if (!self::validReplacement($stored, $replacement, $now)) {
             return RefreshTokenRotationStatus::INVALID;
         }
         if (!$stored->grant->scopesContain($replacement->grant)) {
@@ -149,5 +153,14 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
             return $expected === $actual;
         }
         return hash_equals($expected, $actual);
+    }
+
+    private static function validReplacement(RefreshTokenRecord $stored, RefreshTokenRecord $replacement, int $now): bool
+    {
+        return $replacement->familyId === $stored->familyId
+            && $stored->grant->sameAuthorization($replacement->grant)
+            && $replacement->issuedAt === $now
+            && $replacement->idleExpiresAt > $now
+            && $replacement->idleExpiresAt <= $replacement->grant->expiresAt;
     }
 }

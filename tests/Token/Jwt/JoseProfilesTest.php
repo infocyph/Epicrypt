@@ -19,6 +19,7 @@ function joseProfileClock(int $timestamp): ClockInterface
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -32,6 +33,7 @@ function joseReplayStore(): JwtReplayStoreInterface
         /** @var array<string, true> */
         private array $seen = [];
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             $key = $namespace."\0".$tokenId;
@@ -43,6 +45,7 @@ function joseReplayStore(): JwtReplayStoreInterface
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $expiresAt > 0 && isset($this->seen['revoked' . "\0" . $namespace . "\0" . $tokenId]);
@@ -60,15 +63,14 @@ it('validates OIDC nonce azp max age and half hashes', function () {
         'auth_time' => 1_700_000_000,
         'at_hash' => Base64Url::encode(substr($digest, 0, 16)),
     ];
-    new OpenIdIdTokenValidator(joseProfileClock(1_700_000_100))->validate(
+    expect(fn () => new OpenIdIdTokenValidator(joseProfileClock(1_700_000_100))->validate(
         $claims,
         AsymmetricJwtAlgorithm::ES256,
         'client',
         nonce: 'browser-nonce',
         accessToken: $value,
         maximumAuthenticationAge: 300,
-    );
-    expect(true)->toBeTrue();
+    ))->not->toThrow(Throwable::class);
 });
 
 it('issues and validates replay-safe DPoP proofs with token binding', function () {
@@ -78,6 +80,7 @@ it('issues and validates replay-safe DPoP proofs with token binding', function (
         /** @var array<string, true> */
         private array $seen = [];
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             if ($expiresAt <= 0) {
@@ -92,6 +95,7 @@ it('issues and validates replay-safe DPoP proofs with token binding', function (
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             return $namespace === '' || $tokenId === '' || $expiresAt < 1;
@@ -147,7 +151,7 @@ it('validates OIDC half hashes for every supported signing hash family', functio
         's_hash' => $half,
     ];
 
-    new OpenIdIdTokenValidator(joseProfileClock(1_700_000_010))->validate(
+    expect(fn () => new OpenIdIdTokenValidator(joseProfileClock(1_700_000_010))->validate(
         $claims,
         $algorithm,
         'client',
@@ -156,8 +160,7 @@ it('validates OIDC half hashes for every supported signing hash family', functio
         authorizationCode: $value,
         state: $value,
         maximumAuthenticationAge: 10,
-    );
-    expect(true)->toBeTrue();
+    ))->not->toThrow(Throwable::class);
 })->with([
     AsymmetricJwtAlgorithm::ES256,
     AsymmetricJwtAlgorithm::ES384,
@@ -175,6 +178,8 @@ it('rejects invalid OIDC configuration and profile claims', function () {
         ->and(fn () => $validator->validate($claims, AsymmetricJwtAlgorithm::ES256, 'client', nonce: 'required'))
         ->toThrow(InvalidClaimException::class)
         ->and(fn () => $validator->validate(array_replace($claims, ['azp' => 'other']), AsymmetricJwtAlgorithm::ES256, 'client'))
+        ->toThrow(InvalidClaimException::class)
+        ->and(fn () => $validator->validate(['aud' => 'client', 'azp' => null], AsymmetricJwtAlgorithm::ES256, 'client'))
         ->toThrow(InvalidClaimException::class)
         ->and(fn () => $validator->validate(array_replace($claims, ['auth_time' => 1_700_000_101]), AsymmetricJwtAlgorithm::ES256, 'client', maximumAuthenticationAge: 300))
         ->toThrow(InvalidClaimException::class)

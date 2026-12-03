@@ -14,14 +14,26 @@ final class JwkPublicKeyCodec
 {
     /**
      * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
      */
-    public static function importEc(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    public static function importEc(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $x = $jwk['x'] ?? null;
         $y = $jwk['y'] ?? null;
         $crv = $jwk['crv'] ?? null;
         if (!is_string($x) || !is_string($y) || !is_string($crv) || $x === '' || $y === '' || $crv === '') {
             throw new KeyResolutionException('EC JWK must contain non-empty "crv", "x", and "y" values.');
+        }
+
+        $expected = match ($algorithm) {
+            AsymmetricJwtAlgorithm::ES256 => ['P-256', 32, "\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07"],
+            AsymmetricJwtAlgorithm::ES384 => ['P-384', 48, "\x06\x05\x2b\x81\x04\x00\x22"],
+            AsymmetricJwtAlgorithm::ES512 => ['P-521', 66, "\x06\x05\x2b\x81\x04\x00\x23"],
+            default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
+        };
+        $encodedWidth = intdiv(($expected[1] * 4) + 2, 3);
+        if ($crv !== $expected[0] || strlen($x) !== $encodedWidth || strlen($y) !== $encodedWidth) {
+            throw new KeyResolutionException('EC JWK curve or coordinate size does not match the intended algorithm.');
         }
 
         try {
@@ -31,21 +43,14 @@ final class JwkPublicKeyCodec
             throw new KeyResolutionException('Invalid EC JWK coordinate encoding.', 0, $e);
         }
 
-        $expected = match ($algorithm) {
-            AsymmetricJwtAlgorithm::ES256 => ['P-256', 32],
-            AsymmetricJwtAlgorithm::ES384 => ['P-384', 48],
-            AsymmetricJwtAlgorithm::ES512 => ['P-521', 66],
-            default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
-        };
-        if ($crv !== $expected[0] || strlen($xBin) !== $expected[1] || strlen($yBin) !== $expected[1]) {
+        if (strlen($xBin) !== $expected[1] || strlen($yBin) !== $expected[1]) {
             throw new KeyResolutionException('EC JWK curve or coordinate size does not match the intended algorithm.');
         }
 
         $point = "\x04" . $xBin . $yBin;
-        $curveOid = self::curveOid($algorithm);
-
+        // DER id-ecPublicKey (1.2.840.10045.2.1) and the named curve OID.
         $algorithmIdentifier = self::derSequence(
-            self::derOid('1.2.840.10045.2.1') . $curveOid,
+            "\x06\x07\x2a\x86\x48\xce\x3d\x02\x01" . $expected[2],
         );
 
         $spki = self::derSequence(
@@ -57,13 +62,18 @@ final class JwkPublicKeyCodec
 
     /**
      * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
      */
-    public static function importRsa(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    public static function importRsa(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $n = $jwk['n'] ?? null;
         $e = $jwk['e'] ?? null;
         if (!is_string($n) || !is_string($e) || $n === '' || $e === '') {
             throw new KeyResolutionException('RSA JWK must contain non-empty "n" and "e" values.');
+        }
+
+        if (strlen($n) > JosePolicy::MAX_RSA_ENCODED_BYTES || strlen($e) > JosePolicy::MAX_RSA_ENCODED_BYTES) {
+            throw new KeyResolutionException('RSA JWK parameters exceed the supported size bound.');
         }
 
         try {
@@ -88,7 +98,7 @@ final class JwkPublicKeyCodec
         );
 
         $algorithmIdentifier = self::derSequence(
-            self::derOid('1.2.840.113549.1.1.1') . "\x05\x00",
+            "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00",
         );
 
         $spki = self::derSequence(
@@ -108,6 +118,7 @@ final class JwkPublicKeyCodec
         return ((strlen($normalized) - 1) * 8) + strlen(decbin(ord($normalized[0])));
     }
 
+    /** @throws KeyResolutionException */
     private static function byte(int $value): string
     {
         if ($value < 0 || $value > 255) {
@@ -117,21 +128,13 @@ final class JwkPublicKeyCodec
         return chr($value);
     }
 
-    private static function curveOid(AsymmetricJwtAlgorithm $algorithm): string
-    {
-        return match ($algorithm) {
-            AsymmetricJwtAlgorithm::ES256 => self::derOid('1.2.840.10045.3.1.7'),
-            AsymmetricJwtAlgorithm::ES384 => self::derOid('1.3.132.0.34'),
-            AsymmetricJwtAlgorithm::ES512 => self::derOid('1.3.132.0.35'),
-            default => throw new KeyResolutionException('EC JWK requires an EC JWT algorithm.'),
-        };
-    }
-
+    /** @throws KeyResolutionException */
     private static function derBitString(string $value): string
     {
         return "\x03" . self::derLength(strlen($value) + 1) . "\x00" . $value;
     }
 
+    /** @throws KeyResolutionException */
     private static function derInteger(string $value): string
     {
         $normalized = ltrim($value, "\x00");
@@ -146,6 +149,7 @@ final class JwkPublicKeyCodec
         return "\x02" . self::derLength(strlen($normalized)) . $normalized;
     }
 
+    /** @throws KeyResolutionException */
     private static function derLength(int $length): string
     {
         if ($length < 128) {
@@ -161,37 +165,7 @@ final class JwkPublicKeyCodec
         return self::byte(0x80 | strlen($result)) . $result;
     }
 
-    private static function derOid(string $oid): string
-    {
-        $parts = explode('.', $oid);
-        if (count($parts) < 2) {
-            throw new KeyResolutionException(sprintf('Invalid OID "%s".', $oid));
-        }
-
-        $first = (int) $parts[0];
-        $second = (int) $parts[1];
-        $encoded = self::byte(($first * 40) + $second);
-
-        for ($i = 2; $i < count($parts); $i++) {
-            $value = (int) $parts[$i];
-            if ($value < 0) {
-                throw new KeyResolutionException(sprintf('Invalid OID "%s".', $oid));
-            }
-
-            $segment = self::byte($value & 0x7F);
-            $value >>= 7;
-
-            while ($value > 0) {
-                $segment = self::byte(($value & 0x7F) | 0x80) . $segment;
-                $value >>= 7;
-            }
-
-            $encoded .= $segment;
-        }
-
-        return "\x06" . self::derLength(strlen($encoded)) . $encoded;
-    }
-
+    /** @throws KeyResolutionException */
     private static function derSequence(string $value): string
     {
         return "\x30" . self::derLength(strlen($value)) . $value;
@@ -204,6 +178,7 @@ final class JwkPublicKeyCodec
         return sprintf("-----BEGIN %s-----\n%s-----END %s-----\n", $label, $body, $label);
     }
 
+    /** @throws KeyResolutionException */
     private static function validateImportedKey(string $pem, int $expectedType): string
     {
         $key = openssl_pkey_get_public($pem);

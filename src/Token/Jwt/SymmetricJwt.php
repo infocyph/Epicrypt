@@ -19,6 +19,7 @@ final readonly class SymmetricJwt
 
     private const string VERIFIER = 'verifier';
 
+    /** @throws ConfigurationException */
     private function __construct(
         private string $mode,
         #[\SensitiveParameter]
@@ -54,6 +55,7 @@ final readonly class SymmetricJwt
         return Base64Url::encode(self::generateBinaryKey($algorithm));
     }
 
+    /** @throws ConfigurationException */
     public static function issuer(
         #[\SensitiveParameter]
         string $key,
@@ -65,6 +67,7 @@ final readonly class SymmetricJwt
         return new self(self::ISSUER, $key, $algorithm, $type, $keyId, null, null, $clock);
     }
 
+    /** @throws ConfigurationException */
     public static function verifier(
         #[\SensitiveParameter]
         string|KeyRing $key,
@@ -76,6 +79,10 @@ final readonly class SymmetricJwt
         return new self(self::VERIFIER, $key, $algorithm, $policy->expectedType, null, $policy, $replayStore, $clock);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     public function issue(JwtClaims $claims): string
     {
         if ($this->mode !== self::ISSUER || !is_string($this->key)) {
@@ -93,11 +100,13 @@ final readonly class SymmetricJwt
         return $input . '.' . Base64Url::encode($signature);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $token): bool
     {
         return $this->verifyResult($token)->valid;
     }
 
+    /** @throws ConfigurationException */
     public function verifyResult(#[\SensitiveParameter] string $token): JwtVerificationResult
     {
         if ($this->mode !== self::VERIFIER || $this->policy === null) {
@@ -133,13 +142,14 @@ final readonly class SymmetricJwt
             return JwtVerificationResult::failure($validation);
         }
 
-        if (!$this->passesReplayPolicy($validation['issuer'], $validation['jwt_id'], $validation['expires_at'])) {
+        if (!$this->passesReplayPolicy($this->policy, $validation['issuer'], $validation['jwt_id'], $validation['expires_at'])) {
             return JwtVerificationResult::failure(JwtFailureReason::REPLAYED);
         }
 
         return JwtVerificationResult::success($claims, $header, $matchedKeyId);
     }
 
+    /** @throws ConfigurationException */
     private static function assertKeySize(#[\SensitiveParameter] string $key, SymmetricJwtAlgorithm $algorithm): void
     {
         $minimum = self::minimumKeyBytes($algorithm);
@@ -158,17 +168,17 @@ final readonly class SymmetricJwt
         };
     }
 
-    private function passesReplayPolicy(string $issuer, string $jwtId, int $expiresAt): bool
+    private function passesReplayPolicy(JwtPolicy $policy, string $issuer, string $jwtId, int $expiresAt): bool
     {
-        return match ($this->policy?->replayMode) {
-            null, JwtReplayMode::NONE => true,
+        return match ($policy->replayMode) {
+            JwtReplayMode::NONE => true,
             JwtReplayMode::DENYLIST => $this->replayStore?->isRevoked($issuer, $jwtId, $expiresAt) === false,
             JwtReplayMode::SINGLE_USE => $this->replayStore?->consume(
                 $issuer,
                 $jwtId,
-                $expiresAt > PHP_INT_MAX - $this->policy->leewaySeconds
+                $expiresAt > PHP_INT_MAX - $policy->leewaySeconds
                     ? PHP_INT_MAX
-                    : $expiresAt + $this->policy->leewaySeconds,
+                    : $expiresAt + $policy->leewaySeconds,
             ) === true,
         };
     }
@@ -224,10 +234,10 @@ final readonly class SymmetricJwt
         if ($this->policy?->acceptsType($header['typ']) !== true) {
             return JwtFailureReason::INVALID_TYPE;
         }
-        if (isset($header['cty']) || isset($header['crit'])) {
+        if (array_key_exists('cty', $header) || array_key_exists('crit', $header)) {
             return JwtFailureReason::MALFORMED;
         }
-        if (isset($header['kid']) && (!is_string($header['kid']) || preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $header['kid']) !== 1)) {
+        if (array_key_exists('kid', $header) && (!is_string($header['kid']) || preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $header['kid']) !== 1)) {
             return JwtFailureReason::MALFORMED;
         }
 

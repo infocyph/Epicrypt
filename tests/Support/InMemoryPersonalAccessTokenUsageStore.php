@@ -13,12 +13,13 @@ final class InMemoryPersonalAccessTokenUsageStore implements PersonalAccessToken
 
     public int $writes = 0;
 
+    #[\Override]
     public function touch(
         string $tokenId,
         string $subject,
         int $usedAt,
         int $minimumIntervalSeconds,
-    ): ?int {
+    ): int {
         $key = $this->key($tokenId, $subject);
         $previous = $this->used[$key] ?? null;
         if ($previous !== null && ($usedAt - $previous) < $minimumIntervalSeconds) {
@@ -30,6 +31,7 @@ final class InMemoryPersonalAccessTokenUsageStore implements PersonalAccessToken
         return $usedAt;
     }
 
+    #[\Override]
     public function lastUsedAt(string $tokenId, string $subject): ?int
     {
         return $this->used[$this->key($tokenId, $subject)] ?? null;

@@ -2,25 +2,20 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Token;
+
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\SignedPayloadCodec;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyRingEntry;
 use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Token\Payload\PurposeToken;
 use Infocyph\Epicrypt\Token\Payload\PurposeTokenFailureReason;
-use Psr\Clock\ClockInterface;
 
-function genericPurposeTokenClock(int $timestamp = 1_000): ClockInterface
+function genericPurposeTokenClock(int $timestamp = 1_000): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 it('issues Foundation-friendly purpose tokens with typed metadata', function () {
@@ -154,4 +149,20 @@ it('rejects unavailable rotation keys, tampering, and reserved caller claims', f
         ->and($tokens->verify($tampered)->failureReason)->toBe(PurposeTokenFailureReason::INVALID_TOKEN)
         ->and(fn() => $tokens->issue(['purpose' => 'email_verification']))
         ->toThrow(ConfigurationException::class);
+});
+
+it('requires valid present purpose-token identities and authenticated expiry', function () {
+    $clock = genericPurposeTokenClock();
+    $secret = str_repeat('p', 64);
+    $codec = new SignedPayloadCodec($secret, clock: $clock);
+    $tokens = new PurposeToken($secret, 'confirm', 'foundation.auth', 900, $clock);
+    $claims = ['purpose' => 'confirm', 'tid' => str_repeat('a', 48)];
+    $nullSubject = $codec->issue($claims + ['sub' => null], 1_900, 'foundation.auth');
+    $missingExpiry = $codec->issue($claims, type: 'foundation.auth');
+    $valid = $tokens->verify($tokens->issue());
+
+    expect($valid->verified)->toBeTrue()
+        ->and($valid->subjectId)->toBeNull()
+        ->and($tokens->verify($nullSubject)->failureReason)->toBe(PurposeTokenFailureReason::INVALID_TOKEN)
+        ->and($tokens->verify($missingExpiry)->failureReason)->toBe(PurposeTokenFailureReason::INVALID_TOKEN);
 });

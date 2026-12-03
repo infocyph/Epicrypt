@@ -2,12 +2,20 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\DataProtection;
+
 use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
+use Infocyph\Epicrypt\Exception\FileAccessException;
+use Infocyph\Epicrypt\Internal\StreamIO;
+use RuntimeException;
 
-/** @return string */
+/**
+ * @return string
+ * @throws \RuntimeException
+ */
 function filePublicationSafetyDirectory(): string
 {
     $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'epicrypt-file-publication-' . bin2hex(random_bytes(8));
@@ -18,9 +26,16 @@ function filePublicationSafetyDirectory(): string
     return $directory;
 }
 
+/**
+ * @throws \RuntimeException
+ */
 function removeFilePublicationSafetyDirectory(string $directory): void
 {
-    foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $path) {
+    $paths = glob($directory . DIRECTORY_SEPARATOR . '*');
+    if ($paths === false) {
+        throw new RuntimeException('Unable to enumerate file-publication test directory.');
+    }
+    foreach ($paths as $path) {
         if (is_file($path) || is_link($path)) {
             unlink($path);
         }
@@ -51,12 +66,17 @@ it('publishes local outputs safely with restrictive POSIX permissions', function
         clearstatcache(true, $restored);
 
         if (PHP_OS_FAMILY !== 'Windows') {
-            expect(fileperms($protected) & 0777)->toBe(0600)
-                ->and(fileperms($restored) & 0777)->toBe(0600);
+            $protectedPermissions = fileperms($protected);
+            $restoredPermissions = fileperms($restored);
+            if ($protectedPermissions === false || $restoredPermissions === false) {
+                throw new RuntimeException('Unable to read published file permissions.');
+            }
+            expect($protectedPermissions & 0777)->toBe(0600)
+                ->and($restoredPermissions & 0777)->toBe(0600);
         }
 
         expect(file_get_contents($restored))->toBe("APP_ENV=production\nSECRET=value\n")
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
@@ -81,7 +101,7 @@ it('atomically replaces an existing destination after successful publication', f
         $protector->unprotect($protected, $restored, $key, $options);
 
         expect(file_get_contents($restored))->toBe("SECRET=current-value\n")
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
@@ -106,7 +126,7 @@ it('preserves an existing destination and removes staging files after failed dec
         expect(fn () => $protector->unprotect($protected, $target, $wrongKey, $options))
             ->toThrow(DecryptionException::class)
             ->and(file_get_contents($target))->toBe("SECRET=previous-value\n")
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }
@@ -128,7 +148,59 @@ it('preserves an existing destination and removes staging files after failed pro
         expect(fn () => $protector->protect($plaintext, $target, $invalidKey, $options))
             ->toThrow(InvalidKeyException::class)
             ->and(file_get_contents($target))->toBe('previous-protected-value')
-            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*') ?: [])->toBe([]);
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
+    } finally {
+        removeFilePublicationSafetyDirectory($directory);
+    }
+});
+
+it('stages output in the canonical destination directory and cleans up after callback failure', function () {
+    $directory = filePublicationSafetyDirectory();
+    $target = $directory . DIRECTORY_SEPARATOR . '.' . DIRECTORY_SEPARATOR . 'target.env';
+    file_put_contents($target, 'existing');
+
+    try {
+        expect(fn () => StreamIO::withAtomicLocalOutput(
+            $target,
+            static function ($stream) use ($directory): never {
+                $metadata = stream_get_meta_data($stream);
+                $uri = $metadata['uri'] ?? null;
+                if ($uri === null) {
+                    throw new RuntimeException('Staging stream does not expose its path.');
+                }
+                expect(realpath(dirname($uri)))->toBe(realpath($directory));
+                fwrite($stream, 'unpublished');
+
+                throw new RuntimeException('Abort publication.');
+            },
+        ))->toThrow(RuntimeException::class, 'Abort publication.')
+            ->and(file_get_contents($target))->toBe('existing')
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
+    } finally {
+        removeFilePublicationSafetyDirectory($directory);
+    }
+});
+
+it('preserves local path admission when avoiding redundant scheme matching', function () {
+    foreach (['', "bad\0path", 'php://memory', 'file:///tmp/file', 'https://example.test/file', 'custom+storage://object'] as $invalid) {
+        expect(fn () => StreamIO::assertLocalPath($invalid))->toThrow(FileAccessException::class);
+    }
+    foreach (['relative.txt', '/tmp/local-file', 'C:\\local\\file', 'directory/name://suffix'] as $valid) {
+        StreamIO::assertLocalPath($valid);
+        expect($valid)->not->toBeEmpty();
+    }
+});
+
+it('rejects a directory publication target before invoking the writer', function () {
+    $directory = filePublicationSafetyDirectory();
+    try {
+        expect(fn () => StreamIO::withAtomicLocalOutput(
+            $directory,
+            static function (): never {
+                throw new RuntimeException('Writer must not be called for a directory target.');
+            },
+        ))->toThrow(FileAccessException::class)
+            ->and(glob($directory . DIRECTORY_SEPARATOR . '.epicrypt-*'))->toBe([]);
     } finally {
         removeFilePublicationSafetyDirectory($directory);
     }

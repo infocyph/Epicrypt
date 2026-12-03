@@ -8,27 +8,33 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final class Base64Url
 {
-    public static function decode(string $data): string
+    /** @throws ConfigurationException */
+    public static function decode(#[\SensitiveParameter] string $data): string
     {
         if ($data === '' || preg_match('/\A[A-Za-z0-9_-]+\z/D', $data) !== 1) {
             throw new ConfigurationException('Invalid base64url data.');
         }
 
-        $encoded = $data;
-        $padding = strlen($data) % 4;
-        if ($padding > 0) {
-            $data .= str_repeat('=', 4 - $padding);
+        // Unpadded Base64URL must have zero unused bits in its final sextet.
+        $canonical = match (strlen($data) % 4) {
+            0 => true,
+            2 => strspn($data[-1], 'AQgw') === 1,
+            3 => strspn($data[-1], 'AEIMQUYcgkosw048') === 1,
+            default => false,
+        };
+        if (!$canonical) {
+            throw new ConfigurationException('Invalid base64url data.');
         }
 
         $decoded = base64_decode(strtr($data, '-_', '+/'), true);
-        if ($decoded === false || self::encode($decoded) !== $encoded) {
+        if ($decoded === false) {
             throw new ConfigurationException('Invalid base64url data.');
         }
 
         return $decoded;
     }
 
-    public static function encode(string $data): string
+    public static function encode(#[\SensitiveParameter] string $data): string
     {
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }

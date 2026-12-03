@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Auth\OAuth;
 
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
 
+/** @api */
 final readonly class OAuthResourceAccessTokenValidator
 {
     public function __construct(
@@ -13,6 +14,12 @@ final readonly class OAuthResourceAccessTokenValidator
         private ?OAuthDpopValidator $dpop = null,
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function validate(
         #[\SensitiveParameter]
         string $accessToken,

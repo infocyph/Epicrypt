@@ -24,6 +24,9 @@ $key = random_bytes(SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES);
 $input = fopen('php://temp', 'w+b');
 $encrypted = fopen('php://temp', 'w+b');
 $output = fopen('php://temp', 'w+b');
+if ($input === false || $encrypted === false || $output === false) {
+    throw new RuntimeException('Unable to allocate core smoke streams.');
+}
 fwrite($input, 'core-without-pathwise');
 rewind($input);
 
@@ -37,6 +40,9 @@ if (stream_get_contents($output) !== 'core-without-pathwise') {
 }
 
 $hashInput = fopen('php://temp', 'w+b');
+if ($hashInput === false) {
+    throw new RuntimeException('Unable to allocate hash smoke stream.');
+}
 fwrite($hashInput, 'core-without-pathwise');
 rewind($hashInput);
 if (new FileHasher()->hashStream($hashInput) !== hash('sha256', 'core-without-pathwise')) {

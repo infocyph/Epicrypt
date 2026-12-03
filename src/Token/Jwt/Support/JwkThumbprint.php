@@ -11,8 +11,12 @@ use Infocyph\Epicrypt\Internal\Json;
 /** @internal RFC 7638 and RFC 9278 canonicalization boundary. */
 final class JwkThumbprint
 {
-    /** @param array<string, mixed> $jwk */
-    public function calculate(array $jwk): string
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     * @throws \JsonException
+     */
+    public function calculate(#[\SensitiveParameter] array $jwk): string
     {
         $members = match ($jwk['kty'] ?? null) {
             'EC' => $this->requiredMembers($jwk, ['crv', 'kty', 'x', 'y']),
@@ -25,8 +29,12 @@ final class JwkThumbprint
         return Base64Url::encode(hash('sha256', Json::encode($members), true));
     }
 
-    /** @param array<string, mixed> $jwk */
-    public function uri(array $jwk): string
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     * @throws \JsonException
+     */
+    public function uri(#[\SensitiveParameter] array $jwk): string
     {
         return 'urn:ietf:params:oauth:jwk-thumbprint:sha-256:' . $this->calculate($jwk);
     }
@@ -35,8 +43,9 @@ final class JwkThumbprint
      * @param array<string, mixed> $jwk
      * @param list<string> $names
      * @return array<string, string>
+     * @throws KeyResolutionException
      */
-    private function requiredMembers(array $jwk, array $names): array
+    private function requiredMembers(#[\SensitiveParameter] array $jwk, array $names): array
     {
         $members = [];
         foreach ($names as $name) {

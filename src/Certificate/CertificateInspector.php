@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Certificate;
 
+use Infocyph\Epicrypt\Certificate\Support\Pem;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use phpseclib4\File\X509;
 use Throwable;
 
 final readonly class CertificateInspector
 {
-    private const int MAX_CERTIFICATE_BYTES = 1_048_576;
-
-    /** @return array{subject: string, issuer: string, public_key: string, extensions: list<string>} */
+    /**
+     * @return array{subject: string, issuer: string, public_key: string, extensions: list<string>}
+     * @throws ConfigurationException
+     */
     public function inspect(string $certificatePem): array
     {
-        if ($certificatePem === '' || strlen($certificatePem) > self::MAX_CERTIFICATE_BYTES) {
-            throw new ConfigurationException('Certificate is empty or exceeds the configured size bound.');
-        }
+        Pem::requireCertificateResource($certificatePem);
 
         try {
             $certificate = X509::load($certificatePem);

@@ -11,6 +11,9 @@ final readonly class OAuthTokenResult
         public ?OAuthProtocolError $error,
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public static function failure(OAuthErrorCode $error): self
     {
         return new self(null, new OAuthProtocolError($error));

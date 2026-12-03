@@ -11,6 +11,7 @@ final readonly class OAuthAccessTokenStatusRecord
 {
     private const int MAX_TOKEN_ID_BYTES = 128;
 
+    /** @throws ConfigurationException */
     public function __construct(
         public string $issuer,
         public string $tokenId,
@@ -45,6 +46,7 @@ final readonly class OAuthAccessTokenStatusRecord
             && $this->revokedAt === null;
     }
 
+    /** @throws ConfigurationException */
     public function revoked(int $revokedAt): self
     {
         if ($this->revokedAt !== null) {

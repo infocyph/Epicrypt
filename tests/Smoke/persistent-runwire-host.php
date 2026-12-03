@@ -19,7 +19,8 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 const ITERATIONS = 2_000;
 const MAX_GROWTH_BYTES = 2_097_152;
 
-$soakSeconds = filter_var(getenv('EPICRYPT_HOST_SOAK_SECONDS') ?: '0', FILTER_VALIDATE_INT, [
+$soakValue = getenv('EPICRYPT_HOST_SOAK_SECONDS');
+$soakSeconds = filter_var($soakValue === false || $soakValue === '' ? '0' : $soakValue, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 0, 'max_range' => 3600],
 ]);
 if ($soakSeconds === false) {

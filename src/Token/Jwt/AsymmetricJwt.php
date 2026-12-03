@@ -25,6 +25,7 @@ final readonly class AsymmetricJwt
 
     private const string VERIFIER = 'verifier';
 
+    /** @throws ConfigurationException */
     private function __construct(
         private string $mode,
         #[\SensitiveParameter]
@@ -52,6 +53,7 @@ final readonly class AsymmetricJwt
         }
     }
 
+    /** @throws ConfigurationException */
     public static function issuer(
         #[\SensitiveParameter]
         string $privateKey,
@@ -65,6 +67,7 @@ final readonly class AsymmetricJwt
         return new self(self::ISSUER, $privateKey, $algorithm, $type, $keyId, null, null, $passphrase, $clock);
     }
 
+    /** @throws ConfigurationException */
     public static function verifier(
         #[\SensitiveParameter]
         string|KeyRing $publicKey,
@@ -76,6 +79,12 @@ final readonly class AsymmetricJwt
         return new self(self::VERIFIER, $publicKey, $algorithm, $policy->expectedType, null, $policy, $replayStore, null, $clock);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function issue(JwtClaims $claims): string
     {
         if ($this->mode !== self::ISSUER || !is_string($this->key)) {
@@ -98,11 +107,19 @@ final readonly class AsymmetricJwt
         return $input . '.' . Base64Url::encode($signature);
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function verify(#[\SensitiveParameter] string $token): bool
     {
         return $this->verifyResult($token)->valid;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function verifyResult(#[\SensitiveParameter] string $token): JwtVerificationResult
     {
         if ($this->mode !== self::VERIFIER || $this->policy === null) {
@@ -141,7 +158,7 @@ final readonly class AsymmetricJwt
         if ($validation instanceof JwtFailureReason) {
             return JwtVerificationResult::failure($validation);
         }
-        if (!$this->passesReplayPolicy($validation['issuer'], $validation['jwt_id'], $validation['expires_at'])) {
+        if (!$this->passesReplayPolicy($this->policy, $validation['issuer'], $validation['jwt_id'], $validation['expires_at'])) {
             return JwtVerificationResult::failure(JwtFailureReason::REPLAYED);
         }
 
@@ -161,17 +178,21 @@ final readonly class AsymmetricJwt
             ->withSaltLength(strlen(hash($hash, '', true)));
     }
 
-    /** @return non-empty-string */
+    /**
+     * @return non-empty-string
+     * @throws ConfigurationException
+     */
     private function edDsaKey(#[\SensitiveParameter] string $key, bool $private): string
     {
         $expected = $private ? SODIUM_CRYPTO_SIGN_SECRETKEYBYTES : SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES;
-        if (strlen($key) !== $expected) {
+        if ($key === '' || strlen($key) !== $expected) {
             throw new ConfigurationException(sprintf('EdDSA %s keys must contain exactly %d raw bytes.', $private ? 'private' : 'public', $expected));
         }
 
         return $key;
     }
 
+    /** @throws ConfigurationException */
     private function loadAndValidateKey(#[\SensitiveParameter] string $pem, bool $private): OpenSSLAsymmetricKey
     {
         $key = $private
@@ -190,17 +211,17 @@ final readonly class AsymmetricJwt
         return $key;
     }
 
-    private function passesReplayPolicy(string $issuer, string $jwtId, int $expiresAt): bool
+    private function passesReplayPolicy(JwtPolicy $policy, string $issuer, string $jwtId, int $expiresAt): bool
     {
-        return match ($this->policy?->replayMode) {
-            null, JwtReplayMode::NONE => true,
+        return match ($policy->replayMode) {
+            JwtReplayMode::NONE => true,
             JwtReplayMode::DENYLIST => $this->replayStore?->isRevoked($issuer, $jwtId, $expiresAt) === false,
             JwtReplayMode::SINGLE_USE => $this->replayStore?->consume(
                 $issuer,
                 $jwtId,
-                $expiresAt > PHP_INT_MAX - $this->policy->leewaySeconds
+                $expiresAt > PHP_INT_MAX - $policy->leewaySeconds
                     ? PHP_INT_MAX
-                    : $expiresAt + $this->policy->leewaySeconds,
+                    : $expiresAt + $policy->leewaySeconds,
             ) === true,
         };
     }
@@ -232,6 +253,7 @@ final readonly class AsymmetricJwt
             : [null, null, JwtFailureReason::UNKNOWN_KEY];
     }
 
+    /** @throws ConfigurationException */
     private function rsaPssPrivateKey(#[\SensitiveParameter] string $key): RsaPrivateKey
     {
         try {
@@ -249,6 +271,7 @@ final readonly class AsymmetricJwt
             : throw new ConfigurationException('Unable to configure RSA-PSS private key.');
     }
 
+    /** @throws ConfigurationException */
     private function rsaPssPublicKey(string $key): RsaPublicKey
     {
         try {
@@ -266,6 +289,10 @@ final readonly class AsymmetricJwt
             : throw new ConfigurationException('Unable to configure RSA-PSS public key.');
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function sign(#[\SensitiveParameter] string $input, #[\SensitiveParameter] string $privateKey): string
     {
         if ($this->algorithm->isEdDsa()) {
@@ -281,10 +308,11 @@ final readonly class AsymmetricJwt
         }
 
         $key = $this->loadAndValidateKey($privateKey, true);
-        if (!openssl_sign($input, $signature, $key, $this->algorithm->opensslAlgorithm()) || !is_string($signature)) {
+        if (!openssl_sign($input, $signature, $key, $this->algorithm->opensslAlgorithm()) || $signature === '') {
             throw new ConfigurationException('JWT signing failed.');
         }
 
+        /** @var string $signature Native output on successful signing. */
         return $signature;
     }
 
@@ -305,16 +333,17 @@ final readonly class AsymmetricJwt
         if ($this->policy?->acceptsType($header['typ']) !== true) {
             return JwtFailureReason::INVALID_TYPE;
         }
-        if (isset($header['cty']) || isset($header['crit'])) {
+        if (array_key_exists('cty', $header) || array_key_exists('crit', $header)) {
             return JwtFailureReason::MALFORMED;
         }
-        if (isset($header['kid']) && (!is_string($header['kid']) || preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $header['kid']) !== 1)) {
+        if (array_key_exists('kid', $header) && (!is_string($header['kid']) || preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $header['kid']) !== 1)) {
             return JwtFailureReason::MALFORMED;
         }
 
         return null;
     }
 
+    /** @throws ConfigurationException */
     private function validateKey(#[\SensitiveParameter] string $key, bool $private): void
     {
         if ($this->algorithm->isEdDsa()) {
@@ -330,6 +359,7 @@ final readonly class AsymmetricJwt
 
     /**
      * @param array<mixed, mixed> $details
+     * @throws ConfigurationException
      */
     private function validateKeyDetails(array $details): void
     {
@@ -360,6 +390,10 @@ final readonly class AsymmetricJwt
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     private function verifySignature(#[\SensitiveParameter] string $input, string $signature, string $publicKey): bool
     {
         if ($this->algorithm->isEdDsa()) {

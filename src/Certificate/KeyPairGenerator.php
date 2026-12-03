@@ -16,11 +16,13 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
         private bool $supportsPassphrase,
     ) {}
 
+    /** @throws ConfigurationException */
     public static function ec(OpenSslCurveName $curve = OpenSslCurveName::PRIME256V1): self
     {
         return new self(new OpenSSL\KeyPairGenerator(null, $curve), true);
     }
 
+    /** @throws ConfigurationException */
     public static function rsa(OpenSslRsaBits $bits = OpenSslRsaBits::BITS_3072): self
     {
         return new self(new OpenSSL\KeyPairGenerator($bits), true);
@@ -36,7 +38,11 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
         return new self(new Sodium\SigningKeyPairGenerator(), false);
     }
 
-    /** @return array{private: string, public: string} */
+    /**
+     * @return array{private: string, public: string}
+     * @throws ConfigurationException
+     */
+    #[\Override]
     public function generate(#[\SensitiveParameter] ?string $passphrase = null, bool $asBase64Url = false): array
     {
         if (!$this->supportsPassphrase && $passphrase !== null) {

@@ -15,7 +15,10 @@ final class JwtToken
 {
     public const int MAX_TOKEN_SIZE = JosePolicy::MAX_COMPACT_TOKEN_BYTES;
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     public static function decodeJsonObject(
         #[\SensitiveParameter]
         string $json,
@@ -25,7 +28,7 @@ final class JwtToken
     ): array {
         try {
             JosePolicy::assertInputSize($json, $maximumBytes, 'JOSE ' . $name);
-            self::rejectDuplicateObjectKeys($json);
+            self::rejectDuplicateObjectKeys($json, $maximumMembers);
             $decoded = json_decode($json, true, JosePolicy::MAX_JSON_DEPTH, JSON_THROW_ON_ERROR);
             if (!is_array($decoded) || array_is_list($decoded)) {
                 throw new JsonException('JOSE JSON payload must decode to an object.');
@@ -50,6 +53,7 @@ final class JwtToken
      * @param array<string, mixed> $header
      * @param array<string, mixed> $payload
      * @return array{string, string}
+     * @throws JsonException
      */
     public static function encodeSegments(array $header, #[\SensitiveParameter] array $payload): array
     {
@@ -61,12 +65,14 @@ final class JwtToken
 
     /**
      * @return array{string, string, string, array<string, mixed>, array<string, mixed>}
+     * @throws InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function parse(#[\SensitiveParameter] string $token): array
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'JWT');
 
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 4);
         if (count($parts) !== 3 || in_array('', $parts, true)) {
             throw new InvalidTokenException('JWT must contain exactly three non-empty compact segments.');
         }
@@ -92,7 +98,10 @@ final class JwtToken
         return [$encodedHeader, $encodedPayload, $signature, $header, $payload];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws InvalidTokenException
+     */
     private static function decodeSegment(
         #[\SensitiveParameter]
         string $encodedSegment,
@@ -112,79 +121,111 @@ final class JwtToken
         }
     }
 
+    /** @throws JsonException */
     private static function findStringEnd(#[\SensitiveParameter] string $json, int $offset): int
     {
         $length = strlen($json);
-        for (; $offset < $length; $offset++) {
-            if ($json[$offset] === '\\') {
-                $offset++;
-
-                continue;
+        for (; $offset < $length; $offset += 2) {
+            $offset += strcspn($json, '"\\', $offset);
+            if ($offset === $length) {
+                break;
             }
             if ($json[$offset] === '"') {
                 return $offset;
             }
+            // The remaining delimiter is a backslash; skip its escaped byte.
         }
 
         throw new JsonException('Unterminated JSON string.');
     }
 
-    private static function isObjectKey(#[\SensitiveParameter] string $json, int $offset, bool $insideObject): bool
+    /** @param array<int, array<array-key, true>|null> $containers */
+    private static function isObjectKey(#[\SensitiveParameter] string $json, int $offset, array $containers): bool
     {
+        $index = array_key_last($containers);
         $length = strlen($json);
         $offset += strspn($json, " \t\r\n", $offset);
 
-        return $insideObject && $offset < $length && $json[$offset] === ':';
+        return $index !== null && is_array($containers[$index]) && $offset < $length && $json[$offset] === ':';
     }
 
     /**
-     * @param list<array<string, true>> $objects
+     * @param array<int, array<array-key, true>|null> $containers
+     * @throws JsonException
      */
-    private static function recordObjectKey(array &$objects, #[\SensitiveParameter] string $json, int $start, int $end): void
+    private static function recordObjectKey(array &$containers, #[\SensitiveParameter] string $json, int $start, int $end): void
     {
         $key = json_decode(substr($json, $start, ($end - $start) + 1), true, 2, JSON_THROW_ON_ERROR);
         if (!is_string($key)) {
             throw new JsonException('JSON object key must be a string.');
         }
-        $objectIndex = count($objects) - 1;
-        if ($objectIndex < 0) {
+        $index = array_key_last($containers);
+        if ($index === null || $containers[$index] === null) {
             throw new JsonException('JSON object key is outside an object.');
         }
-        $object = $objects[$objectIndex];
-        if (isset($object[$key])) {
+        if (isset($containers[$index][$key])) {
             throw new JsonException('Duplicate JSON object key.');
         }
-        $object[$key] = true;
-        $objects[$objectIndex] = $object;
+        $containers[$index][$key] = true;
     }
 
-    private static function rejectDuplicateObjectKeys(#[\SensitiveParameter] string $json): void
+    /** @throws JsonException */
+    private static function rejectDuplicateObjectKeys(#[\SensitiveParameter] string $json, int $maximumMembers): void
     {
-        /** @var list<array<string, true>> $objects */
-        $objects = [];
+        /** @var array<int, array<array-key, true>|null> $containers */
+        $containers = [];
         $length = strlen($json);
-        for ($offset = 0; $offset < $length; $offset++) {
-            if ($json[$offset] === '{') {
-                $objects[] = [];
+        $keys = 0;
+        $commas = 0;
+        for (
+            $offset = strcspn($json, '{}[],"');
+            $offset < $length;
+            $offset += 1 + strcspn($json, '{}[],"', $offset + 1)
+        ) {
+            $character = $json[$offset];
+            if (in_array($character, ['{', '}', '[', ']'], true)) {
+                self::trackContainer($containers, $character);
 
                 continue;
             }
-            if ($json[$offset] === '}') {
-                array_pop($objects);
-
-                continue;
+            if ($character === ',' && ++$commas > $maximumMembers) {
+                throw new JsonException('JOSE JSON exceeds the member bound.');
             }
-            if ($json[$offset] !== '"') {
+            if ($character === ',') {
                 continue;
             }
 
             $start = $offset;
             $offset = self::findStringEnd($json, $offset + 1);
-            if (!self::isObjectKey($json, $offset + 1, $objects !== [])) {
+            if (!self::isObjectKey($json, $offset + 1, $containers)) {
                 continue;
             }
+            if (++$keys > $maximumMembers) {
+                throw new JsonException('JOSE JSON exceeds the member bound.');
+            }
 
-            self::recordObjectKey($objects, $json, $start, $offset);
+            self::recordObjectKey($containers, $json, $start, $offset);
         }
+    }
+
+    /**
+     * @param array<int, array<array-key, true>|null> $containers
+     * @throws JsonException
+     */
+    private static function trackContainer(array &$containers, string $character): void
+    {
+        if ($character === '{' || $character === '[') {
+            if (count($containers) >= JosePolicy::MAX_JSON_DEPTH) {
+                throw new JsonException('JOSE JSON exceeds the nesting bound.');
+            }
+            $containers[] = $character === '{' ? [] : null;
+
+            return;
+        }
+        $index = array_key_last($containers);
+        if ($index === null || is_array($containers[$index]) !== ($character === '}')) {
+            throw new JsonException('JOSE JSON has unbalanced containers.');
+        }
+        array_pop($containers);
     }
 }

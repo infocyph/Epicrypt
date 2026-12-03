@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Certificate;
 
+use Infocyph\Epicrypt\Certificate\Support\Pem;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 
 final class CertificateKeyMatcher
 {
+    /** @throws ConfigurationException */
     public function privateKeyMatches(
         string $certificatePem,
         #[\SensitiveParameter]
@@ -20,7 +22,7 @@ final class CertificateKeyMatcher
             throw new ConfigurationException('Unable to load private key.');
         }
 
-        $certificatePublicKey = openssl_pkey_get_public($certificatePem);
+        $certificatePublicKey = openssl_pkey_get_public(Pem::requireCertificateResource($certificatePem));
         if ($certificatePublicKey === false) {
             throw new ConfigurationException('Unable to load certificate public key.');
         }

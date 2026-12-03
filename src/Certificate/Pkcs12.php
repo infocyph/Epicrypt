@@ -25,7 +25,10 @@ final class Pkcs12
 
     private const int MAX_PEM_BYTES = 1_048_576;
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     public function export(
         string $certificatePem,
         #[\SensitiveParameter]
@@ -40,12 +43,13 @@ final class Pkcs12
         $this->assertExportInput($certificatePem, $privateKeyPem, $password, $privateKeyPassphrase, $friendlyName, $caCertificatesPem);
 
         try {
+            $certificateResource = Pem::requireCertificateResource($certificatePem);
             $certificate = X509::load($certificatePem);
             $privateKey = PublicKeyLoader::loadPrivateKey($privateKeyPem, $privateKeyPassphrase);
             $this->assertCertificateKeyPair($certificate, $privateKey);
             $this->validateCaCertificates($caCertificatesPem);
             $encoded = $this->serializeOpenSsl(
-                $certificatePem,
+                $certificateResource,
                 $privateKeyPem,
                 $password,
                 $privateKeyPassphrase,
@@ -66,7 +70,10 @@ final class Pkcs12
         return $encoded;
     }
 
-    /** @return array{certificate: string, private_key: string, ca_certificates: list<string>, friendly_names: list<string>} */
+    /**
+     * @return array{certificate: string, private_key: string, ca_certificates: list<string>, friendly_names: list<string>}
+     * @throws ConfigurationException
+     */
     public function import(
         #[\SensitiveParameter]
         string $pkcs12,
@@ -79,7 +86,15 @@ final class Pkcs12
         $this->assertPassword($password);
 
         try {
+            // The phpseclib parser decrypts bags without verifying the container MAC.
+            $verified = [];
+            if (!openssl_pkcs12_read($pkcs12, $verified, $password)) {
+                throw new ConfigurationException('PKCS#12 integrity verification failed.');
+            }
             $pfx = PFX::load($pkcs12, $password);
+            if (!isset($pfx->pfx['macData'])) {
+                throw new ConfigurationException('PKCS#12 requires password integrity protection.');
+            }
             $pfx->removePassword();
             $certificates = $this->certificates($pfx->getCertificates());
             $privateKey = $this->singlePrivateKey($pfx->getPrivateKeys());
@@ -121,6 +136,7 @@ final class Pkcs12
         ];
     }
 
+    /** @throws ConfigurationException */
     private function assertCertificateKeyPair(X509 $certificate, #[\SensitiveParameter] PrivateKey $privateKey): void
     {
         if (!hash_equals(
@@ -131,7 +147,10 @@ final class Pkcs12
         }
     }
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     private function assertExportInput(
         string $certificatePem,
         #[\SensitiveParameter]
@@ -157,6 +176,7 @@ final class Pkcs12
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertPassword(#[\SensitiveParameter] string $password): void
     {
         if (strlen($password) > self::MAX_PASSWORD_BYTES) {
@@ -164,6 +184,7 @@ final class Pkcs12
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertPemSize(string $pem, string $label): void
     {
         if ($pem === '' || strlen($pem) > self::MAX_PEM_BYTES) {
@@ -174,6 +195,7 @@ final class Pkcs12
     /**
      * @param array<array-key, mixed> $certificates
      * @return list<X509>
+     * @throws ConfigurationException
      */
     private function certificates(array $certificates): array
     {
@@ -236,9 +258,12 @@ final class Pkcs12
         return $publicKey->toString('PKCS8');
     }
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     private function serializeOpenSsl(
-        string $certificatePem,
+        \OpenSSLCertificate $certificateResource,
         #[\SensitiveParameter]
         string $privateKeyPem,
         #[\SensitiveParameter]
@@ -248,10 +273,6 @@ final class Pkcs12
         ?string $friendlyName,
         array $caCertificatesPem,
     ): string {
-        $certificateResource = openssl_x509_read($certificatePem);
-        if ($certificateResource === false) {
-            throw new ConfigurationException('PKCS#12 certificate could not be loaded by the export backend.');
-        }
         $privateKeyResource = Pem::requirePrivateKeyResource($privateKeyPem, $privateKeyPassphrase);
         $encoded = null;
         $exported = openssl_pkcs12_export(
@@ -261,14 +282,18 @@ final class Pkcs12
             $password,
             $this->exportOptions($friendlyName, $caCertificatesPem),
         );
-        if (!$exported || !is_string($encoded) || $encoded === '') {
+        if (!$exported || $encoded === '') {
             throw new ConfigurationException('PKCS#12 export failed.');
         }
 
+        /** @var string $encoded Native output on successful PKCS12 export. */
         return $encoded;
     }
 
-    /** @param array<array-key, mixed> $privateKeys */
+    /**
+     * @param array<array-key, mixed> $privateKeys
+     * @throws ConfigurationException
+     */
     private function singlePrivateKey(#[\SensitiveParameter] array $privateKeys): PrivateKey
     {
         $privateKey = $privateKeys[0] ?? null;
@@ -279,12 +304,14 @@ final class Pkcs12
         return $privateKey;
     }
 
-    /** @param list<string> $caCertificatesPem */
+    /**
+     * @param list<string> $caCertificatesPem
+     * @throws ConfigurationException
+     */
     private function validateCaCertificates(array $caCertificatesPem): void
     {
         foreach ($caCertificatesPem as $caCertificatePem) {
-            $this->assertPemSize($caCertificatePem, 'CA certificate');
-            X509::load($caCertificatePem);
+            Pem::requireCertificateResource($caCertificatePem);
         }
     }
 

@@ -34,17 +34,30 @@ composer require infocyph/epicrypt
 
 ## Requirements
 
-- PHP `>=8.4`
-- `ext-sodium`, `ext-openssl`, `ext-json`, `ext-hash`
+- PHP `^8.4` (CI: 8.4, 8.5 and 8.6)
+- `ext-sodium`, `ext-openssl`, `ext-json`, `ext-hash`, `ext-filter`
+- phpseclib `^4.0.4` and PSR clock, HTTP client/factory and simple-cache contracts (installed by Composer).
+- Development and documentation snippet checks also require `ext-tokenizer`.
 
-Runwire is optional. Install `infocyph/runwire:^3.0` only when forwarding a
+Runwire is optional. Install `infocyph/runwire:^4.0.1` only when forwarding a
 host-owned runtime, request and active scope into Epicrypt operations. The
 [Runwire integration guide](https://docs.infocyph.com/projects/Epicrypt/runwire-integration.html)
-covers explicit context forwarding and cancellation. Pathwise 4.2.1 is used
+covers explicit context forwarding and cancellation. Pathwise 4.3 is used
 for development interoperability tests and is not a production dependency.
 
+Remote JWKS and OpenID discovery require an approved-peer transport. Install
+`ext-curl` with libcurl 7.85 or later for the optional synchronous
+`CurlRemoteJoseTransport`, or supply a verified host adapter. Plain PSR-18
+clients are no longer accepted for remote JOSE. See the
+[remote JOSE security and migration guide](https://docs.infocyph.com/projects/Epicrypt/remote-jose-security.html).
+
 See the [3.3.0 release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.3.0.html)
-for Runwire 3 support, dependency minimums and resolver cancellation hardening.
+for historical Runwire 3 support, dependency minimums and resolver cancellation hardening.
+**Upgrading to 3.4.0:** read the [release notes](https://docs.infocyph.com/projects/Epicrypt/release-notes-3.4.0.html)
+and [migration guide](https://docs.infocyph.com/projects/Epicrypt/production-remediation-upgrade.html)
+before upgrading existing integrations. This security-hardening minor release includes
+intentional backward-incompatible admission and remote transport changes; valid
+supported persisted cryptographic formats remain compatible.
 
 ## Usage Examples
 

@@ -15,6 +15,7 @@ final readonly class KeyRing
 
     /**
      * @param list<KeyRingEntry> $entries
+     * @throws ConfigurationException
      */
     public function __construct(#[\SensitiveParameter] array $entries, private ClockInterface $clock = new SystemClock())
     {
@@ -32,12 +33,14 @@ final readonly class KeyRing
         $this->entries = $indexed;
     }
 
+    /** @throws ConfigurationException */
     public function activeForWrite(KeyPurpose $purpose, string $algorithm, ?string $issuer = null): KeyRingEntry
     {
+        $now = $this->clock->now()->getTimestamp();
         $matches = array_values(array_filter(
             $this->entries,
             fn(KeyRingEntry $entry): bool => $entry->status === KeyStatus::ACTIVE
-                && $this->matches($entry, $purpose, $algorithm, $issuer),
+                && $this->matches($entry, $purpose, $algorithm, $issuer, $now),
         ));
         if (count($matches) !== 1) {
             throw new ConfigurationException('Exactly one eligible active key is required for this operation.');
@@ -68,10 +71,11 @@ final readonly class KeyRing
         string $algorithm,
         ?string $issuer = null,
     ): array {
+        $now = $this->clock->now()->getTimestamp();
         $active = [];
         $fallback = [];
         foreach ($this->entries as $entry) {
-            if (!$this->matches($entry, $purpose, $algorithm, $issuer)) {
+            if (!$this->matches($entry, $purpose, $algorithm, $issuer, $now)) {
                 continue;
             }
             if ($entry->status === KeyStatus::ACTIVE) {
@@ -107,8 +111,8 @@ final readonly class KeyRing
         KeyPurpose $purpose,
         string $algorithm,
         ?string $issuer,
+        int $now,
     ): bool {
-        $now = $this->clock->now()->getTimestamp();
         if ($entry->purpose !== $purpose || !hash_equals($entry->algorithm, $algorithm)) {
             return false;
         }
@@ -135,6 +139,6 @@ final readonly class KeyRing
             return null;
         }
 
-        return $this->matches($entry, $purpose, $algorithm, $issuer) ? $entry : null;
+        return $this->matches($entry, $purpose, $algorithm, $issuer, $this->clock->now()->getTimestamp()) ? $entry : null;
     }
 }

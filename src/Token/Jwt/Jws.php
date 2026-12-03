@@ -23,6 +23,7 @@ final readonly class Jws
 
     private JwsSignature $signature;
 
+    /** @throws ConfigurationException */
     private function __construct(
         private string $mode,
         #[\SensitiveParameter]
@@ -36,6 +37,7 @@ final readonly class Jws
         $this->signature = new JwsSignature($key, $this->algorithm, $this->mode === self::SIGNER, $passphrase);
     }
 
+    /** @throws ConfigurationException */
     public static function signer(
         #[\SensitiveParameter]
         string $privateOrSharedKey,
@@ -47,7 +49,13 @@ final readonly class Jws
         return new self(self::SIGNER, $privateOrSharedKey, $algorithm, $keyId, $passphrase);
     }
 
-    /** @param list<self> $signers */
+    /**
+     * @param list<self> $signers
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public static function signGeneral(
         #[\SensitiveParameter]
         string $payload,
@@ -76,6 +84,7 @@ final readonly class Jws
         return $encoded;
     }
 
+    /** @throws ConfigurationException */
     public static function verifier(
         #[\SensitiveParameter]
         string $publicOrSharedKey,
@@ -85,7 +94,10 @@ final readonly class Jws
         return new self(self::VERIFIER, $publicOrSharedKey, $algorithm, $keyId, null);
     }
 
-    /** @param list<self> $verifiers */
+    /**
+     * @param list<self> $verifiers
+     * @throws ConfigurationException
+     */
     public static function verifyGeneral(
         #[\SensitiveParameter]
         string $jws,
@@ -106,14 +118,15 @@ final readonly class Jws
             if ($requiredSignatures > count($signatures)) {
                 return false;
             }
+            $identities = array_map(static fn(self $verifier): string => $verifier->signature->verificationIdentity(), $verifiers);
             $verified = 0;
             $used = [];
             foreach ($signatures as $entry) {
                 foreach ($verifiers as $index => $verifier) {
-                    if (isset($used[$index]) || !$verifier->verifyDocumentEntry($document, $entry, $detachedPayload)) {
+                    if (isset($used[$identities[$index]]) || !$verifier->verifyDocumentEntry($document, $entry, $detachedPayload)) {
                         continue;
                     }
-                    $used[$index] = true;
+                    $used[$identities[$index]] = true;
                     $verified++;
 
                     break;
@@ -126,7 +139,13 @@ final readonly class Jws
         }
     }
 
-    /** @param array<string, mixed> $protectedHeaders */
+    /**
+     * @param array<string, mixed> $protectedHeaders
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
+     */
     public function signCompact(
         #[\SensitiveParameter]
         string $payload,
@@ -148,6 +167,10 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function signFlattened(
         #[\SensitiveParameter]
@@ -177,6 +200,7 @@ final readonly class Jws
         return $encoded;
     }
 
+    /** @throws ConfigurationException */
     public function verifyCompact(
         #[\SensitiveParameter]
         string $jws,
@@ -187,7 +211,7 @@ final readonly class Jws
         if ($jws === '' || strlen($jws) > JosePolicy::MAX_COMPACT_TOKEN_BYTES) {
             return false;
         }
-        $parts = explode('.', $jws);
+        $parts = explode('.', $jws, 4);
         if (count($parts) !== 3 || $parts[0] === '' || $parts[2] === '') {
             return false;
         }
@@ -195,6 +219,7 @@ final readonly class Jws
         return $this->verifyParts($parts[0], $parts[1], $parts[2], [], $detachedPayload);
     }
 
+    /** @throws ConfigurationException */
     public function verifyFlattened(
         #[\SensitiveParameter]
         string $jws,
@@ -215,6 +240,7 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function applyPayloadEncodingHeaders(array $protectedHeaders, bool $base64Payload): array
     {
@@ -232,7 +258,10 @@ final readonly class Jws
         return $protectedHeaders;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     private function decodeDocument(#[\SensitiveParameter] string $jws): array
     {
         return JwtToken::decodeJsonObject(
@@ -247,6 +276,7 @@ final readonly class Jws
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function normalizedProtectedHeaders(
         array $protectedHeaders,
@@ -264,6 +294,7 @@ final readonly class Jws
         return $protectedHeaders;
     }
 
+    /** @throws ConfigurationException */
     private function requireMode(string $mode): void
     {
         if ($this->mode !== $mode) {
@@ -271,7 +302,10 @@ final readonly class Jws
         }
     }
 
-    /** @param array<string, mixed> $protected */
+    /**
+     * @param array<string, mixed> $protected
+     * @throws ConfigurationException
+     */
     private function resolveBase64Payload(array $protected): bool
     {
         $base64Payload = $protected['b64'] ?? true;
@@ -292,6 +326,10 @@ final readonly class Jws
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
      * @return array{string, string, string}
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function signParts(
         #[\SensitiveParameter]
@@ -314,6 +352,7 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protected
      * @param array<string, mixed> $unprotected
+     * @throws ConfigurationException
      */
     private function validateProtectedHeaders(array $protected, array $unprotected): bool
     {
@@ -328,7 +367,7 @@ final readonly class Jws
         if ($this->keyId !== null && ($protected['kid'] ?? null) !== $this->keyId) {
             throw new ConfigurationException('JWS kid does not match the configured verifier.');
         }
-        if (isset($protected['kid']) && (!is_string($protected['kid']) || !JosePolicy::isKeyId($protected['kid']))) {
+        if (array_key_exists('kid', $protected) && (!is_string($protected['kid']) || !JosePolicy::isKeyId($protected['kid']))) {
             throw new ConfigurationException('JWS kid is invalid.');
         }
 
@@ -338,6 +377,7 @@ final readonly class Jws
     /**
      * @param array<string, mixed> $protectedHeaders
      * @param array<string, mixed> $unprotectedHeaders
+     * @throws ConfigurationException
      */
     private function validateSigningHeaders(array $protectedHeaders, array $unprotectedHeaders): void
     {
@@ -352,7 +392,7 @@ final readonly class Jws
         if (isset($protectedHeaders['alg']) && $protectedHeaders['alg'] !== $this->algorithm->value) {
             throw new ConfigurationException('JWS alg does not match the configured signer.');
         }
-        if (isset($protectedHeaders['kid'])
+        if (array_key_exists('kid', $protectedHeaders)
             && (!is_string($protectedHeaders['kid']) || !JosePolicy::isKeyId($protectedHeaders['kid']))) {
             throw new ConfigurationException('JWS kid is invalid.');
         }
@@ -380,7 +420,7 @@ final readonly class Jws
         }
         $hasEmbeddedPayload = array_key_exists('payload', $document);
         $payload = $hasEmbeddedPayload ? $document['payload'] : null;
-        if ($hasEmbeddedPayload && !is_string($payload)) {
+        if ($hasEmbeddedPayload && (!is_string($payload) || $detachedPayload !== null)) {
             return false;
         }
         if (!$hasEmbeddedPayload && $detachedPayload === null) {

@@ -2,12 +2,18 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
+use RuntimeException;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenService;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationApproval;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeConsumer;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeIssuer;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequest;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationServerMetadata;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationMethod;
@@ -24,7 +30,9 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthRevocationEndpoint;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthTokenEndpoint;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthTokenTypeHint;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenInspectionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenManager;
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
@@ -35,17 +43,40 @@ use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthAccessTokenStatusStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthAuthorizationStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryRefreshTokenStore;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Jws;
 use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Psr\Clock\ClockInterface;
 
-/** @return array<string, mixed> */
+/**
+ * @return array{
+ *     now: int,
+ *     clock: ClockInterface,
+ *     issuer: string,
+ *     audience: string,
+ *     signingKeys: AsymmetricSigningKeySet,
+ *     client: OAuthClient,
+ *     clients: InMemoryOAuthClientStore,
+ *     authorizations: InMemoryOAuthAuthorizationStore,
+ *     codes: InMemoryAuthorizationCodeStore,
+ *     codeArtifact: AuthorizationCodeArtifact,
+ *     refreshArtifact: RefreshTokenArtifact,
+ *     refreshTokens: RefreshTokenManager,
+ *     accessTokens: OAuthAccessTokenService,
+ *     tokenEndpoint: OAuthTokenEndpoint
+ * }
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ * @throws \InvalidArgumentException
+ */
 function phaseEFixture(): array
 {
     $now = 1_700_000_000;
     $clock = new class($now) implements ClockInterface {
         public function __construct(private int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return new DateTimeImmutable('@' . $this->timestamp);
@@ -125,12 +156,44 @@ function phaseEFixture(): array
         clock: $clock,
     );
 
-    return compact(
-        'now', 'clock', 'issuer', 'audience', 'signingKeys', 'client', 'clients', 'authorizations', 'codes',
-        'codeArtifact', 'refreshTokens', 'accessTokens', 'tokenEndpoint',
-    );
+    return [
+        'now' => $now,
+        'clock' => $clock,
+        'issuer' => $issuer,
+        'audience' => $audience,
+        'signingKeys' => $signingKeys,
+        'client' => $client,
+        'clients' => $clients,
+        'authorizations' => $authorizations,
+        'codes' => $codes,
+        'codeArtifact' => $codeArtifact,
+        'refreshArtifact' => $refreshArtifact,
+        'refreshTokens' => $refreshTokens,
+        'accessTokens' => $accessTokens,
+        'tokenEndpoint' => $tokenEndpoint,
+    ];
 }
 
+/**
+ * @param array{
+ *     now: int,
+ *     clock: ClockInterface,
+ *     issuer: string,
+ *     audience: string,
+ *     signingKeys: AsymmetricSigningKeySet,
+ *     client: OAuthClient,
+ *     clients: InMemoryOAuthClientStore,
+ *     authorizations: InMemoryOAuthAuthorizationStore,
+ *     codes: InMemoryAuthorizationCodeStore,
+ *     codeArtifact: AuthorizationCodeArtifact,
+ *     refreshArtifact: RefreshTokenArtifact,
+ *     refreshTokens: RefreshTokenManager,
+ *     accessTokens: OAuthAccessTokenService,
+ *     tokenEndpoint: OAuthTokenEndpoint
+ * } $fixture
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Throwable
+ */
 function phaseEAuthorizationCode(array $fixture): string
 {
     $verifier = str_repeat('A', 43);
@@ -176,6 +239,9 @@ it('executes authorization-code, refresh, introspection, reuse and revocation li
     expect($issued->successful())->toBeTrue()
         ->and($issued->response?->accessToken)->not->toBeNull()
         ->and($issued->response?->refreshToken)->not->toBeNull();
+    if ($issued->response === null || $issued->response->refreshToken === null) {
+        throw new RuntimeException('Authorization code did not yield both required tokens.');
+    }
 
     $introspection = new OAuthIntrospectionEndpoint($fixture['accessTokens'], $fixture['refreshTokens']);
     $accessBefore = $introspection->introspect($authentication, $issued->response->accessToken, OAuthTokenTypeHint::ACCESS_TOKEN);
@@ -192,6 +258,9 @@ it('executes authorization-code, refresh, introspection, reuse and revocation li
     );
     expect($rotated->successful())->toBeTrue()
         ->and($rotated->response?->refreshToken)->not->toBe($issued->response->refreshToken);
+    if ($rotated->response === null || $rotated->response->refreshToken === null) {
+        throw new RuntimeException('Refresh rotation did not yield a refresh token.');
+    }
 
     $reused = $fixture['tokenEndpoint']->refreshToken(
         clientId: $fixture['client']->clientId,
@@ -214,6 +283,9 @@ it('executes authorization-code, refresh, introspection, reuse and revocation li
         'https://client.example.test/callback',
         str_repeat('A', 43),
     );
+    if ($issued2->response === null || $issued2->response->refreshToken === null) {
+        throw new RuntimeException('Second authorization code did not yield both required tokens.');
+    }
     $revocation = new OAuthRevocationEndpoint(
         $fixture['clients'],
         $fixture['accessTokens'],
@@ -234,12 +306,55 @@ it('executes authorization-code, refresh, introspection, reuse and revocation li
         )->response?->active)->toBeFalse();
 });
 
+it('does not revoke an authorization from an authenticated but unpersisted refresh artifact', function () {
+    $fixture = phaseEFixture();
+    $authentication = OAuthClientAuthenticationResult::success($fixture['client']);
+    $issued = $fixture['tokenEndpoint']->authorizationCode(
+        $fixture['client']->clientId,
+        $authentication,
+        phaseEAuthorizationCode($fixture),
+        'https://client.example.test/callback',
+        str_repeat('A', 43),
+    );
+    if ($issued->response === null || $issued->response->refreshToken === null) {
+        throw new RuntimeException('Authorization code did not yield both required tokens.');
+    }
+    $grant = $fixture['refreshTokens']->inspect($issued->response->refreshToken)->grant();
+    if ($grant === null) {
+        throw new RuntimeException('Persisted refresh token did not resolve its grant.');
+    }
+    $unpersisted = $fixture['refreshArtifact']->issue($grant)->token;
+    $inspection = $fixture['refreshTokens']->inspect($unpersisted);
+    $revocation = new OAuthRevocationEndpoint(
+        $fixture['clients'],
+        $fixture['accessTokens'],
+        $fixture['refreshTokens'],
+        $fixture['authorizations'],
+        $fixture['clock'],
+    );
+
+    expect($inspection->status)->toBe(RefreshTokenInspectionStatus::INVALID)
+        ->and($inspection->record)->toBeNull()
+        ->and($fixture['refreshTokens']->revoke($unpersisted))->toBeFalse()
+        ->and($revocation->revoke(
+            $fixture['client']->clientId,
+            $authentication,
+            $unpersisted,
+            OAuthTokenTypeHint::REFRESH_TOKEN,
+        )->accepted)->toBeTrue()
+        ->and($fixture['refreshTokens']->inspect($issued->response->refreshToken)->active())->toBeTrue()
+        ->and($fixture['accessTokens']->validate($issued->response->accessToken, $fixture['audience'])->valid())->toBeTrue();
+});
+
 it('issues and immediately revokes client-credentials RFC 9068 access JWTs', function () {
     $fixture = phaseEFixture();
     $authentication = OAuthClientAuthenticationResult::success($fixture['client']);
     $issued = $fixture['tokenEndpoint']->clientCredentials($authentication, ['orders:read']);
     expect($issued->successful())->toBeTrue()
         ->and($issued->response?->refreshToken)->toBeNull();
+    if ($issued->response === null) {
+        throw new RuntimeException('Client credentials did not yield an access token.');
+    }
 
     $introspection = new OAuthIntrospectionEndpoint($fixture['accessTokens'], $fixture['refreshTokens']);
     expect($introspection->introspect(
@@ -287,7 +402,7 @@ it('keeps RFC 7009 non-oracular and RFC 7662 protected', function () {
 
     $introspection = new OAuthIntrospectionEndpoint($fixture['accessTokens'], $fixture['refreshTokens']);
     $failed = OAuthClientAuthenticationResult::failure(
-        Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationFailureReason::INVALID_CLIENT,
+        \Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationFailureReason::INVALID_CLIENT,
     );
     expect($introspection->introspect($failed, 'not-a-real-token')->error)->toBe(OAuthErrorCode::INVALID_CLIENT)
         ->and($introspection->introspect($authentication, 'not-a-real-token')->response?->toArray())
@@ -335,4 +450,86 @@ it('publishes purpose-scoped JWKS and capability-accurate RFC 8414 metadata', fu
         ->and($metadata['authorization_response_iss_parameter_supported'])->toBeTrue()
         ->and($metadata['dpop_signing_alg_values_supported'])->toBe(['ES256'])
         ->and($metadata['introspection_endpoint_auth_methods_supported'])->not->toContain('none');
+});
+
+it('caps access-token claims at the authoritative authorization expiry after a slow lookup', function () {
+    $fixture = phaseEFixture();
+    $clock = new MutableClock($fixture['now']);
+    $authorization = new OAuthAuthorizationRecord(
+        'slow-authorization',
+        'user-1',
+        $fixture['client']->clientId,
+        ['orders:read'],
+        [$fixture['audience']],
+        $fixture['now'],
+        $fixture['now'] + 30,
+    );
+    $store = $this->createMock(OAuthAuthorizationStoreInterface::class);
+    $store->expects($this->exactly(2))->method('find')->with($authorization->authorizationId)->willReturnCallback(
+        static function () use ($clock, $authorization): OAuthAuthorizationRecord {
+            $clock->timestamp += 5;
+
+            return $authorization;
+        },
+    );
+    $service = new OAuthAccessTokenService($fixture['signingKeys'], $store, clock: $clock);
+
+    $issue = $service->issue(
+        $authorization->subject,
+        $authorization->clientId,
+        $authorization->audiences,
+        $authorization->scopes,
+        $authorization->authorizationId,
+    );
+    expect($issue->claims->issuedAt)->toBe($fixture['now'] + 5)
+        ->and($issue->claims->expiresAt)->toBe($authorization->expiresAt);
+
+    $clock->timestamp = $authorization->expiresAt - 5;
+    expect(fn () => $service->issue(
+        $authorization->subject,
+        $authorization->clientId,
+        $authorization->audiences,
+        $authorization->scopes,
+        $authorization->authorizationId,
+    ))->toThrow(ConfigurationException::class);
+});
+
+it('does not issue an access token against a mismatched authorization identity', function () {
+    $fixture = phaseEFixture();
+    $authorization = new OAuthAuthorizationRecord(
+        'different-authorization',
+        'user-1',
+        $fixture['client']->clientId,
+        ['orders:read'],
+        [$fixture['audience']],
+        $fixture['now'],
+        $fixture['now'] + 300,
+    );
+    $store = $this->createMock(OAuthAuthorizationStoreInterface::class);
+    $store->expects($this->once())->method('find')->with('requested-authorization')->willReturn($authorization);
+    $service = new OAuthAccessTokenService($fixture['signingKeys'], $store, clock: $fixture['clock']);
+
+    expect(fn () => $service->issue(
+        $authorization->subject,
+        $authorization->clientId,
+        $authorization->audiences,
+        $authorization->scopes,
+        'requested-authorization',
+    ))->toThrow(ConfigurationException::class);
+});
+
+it('rejects a present null authorization identity in a signed access token', function () {
+    $fixture = phaseEFixture();
+    $service = new OAuthAccessTokenService($fixture['signingKeys'], $fixture['authorizations'], clock: $fixture['clock']);
+    $issue = $service->issue('user-1', 'client-1', [$fixture['audience']], []);
+    $claims = $issue->claims->toArray();
+    $claims['authorization_id'] = null;
+    $token = Jws::signer(
+        $fixture['signingKeys']->privateKey(),
+        AsymmetricJwtAlgorithm::EDDSA,
+        $fixture['signingKeys']->activeKeyId,
+    )->signCompact(json_encode($claims, JSON_THROW_ON_ERROR), ['typ' => 'at+jwt']);
+
+    expect($service->validate($issue->token, $fixture['audience'])->valid())->toBeTrue()
+        ->and($service->validate($token, $fixture['audience'])->valid())->toBeFalse();
 });

@@ -25,6 +25,7 @@ final readonly class OpenIdProviderMetadata
      * @param array<array-key, mixed> $subjectTypes
      * @param array<array-key, mixed> $scopesSupported
      * @param array<array-key, mixed> $claimsSupported
+     * @throws ConfigurationException
      */
     public function __construct(
         public OAuthAuthorizationServerMetadata $oauth,
@@ -44,7 +45,7 @@ final readonly class OpenIdProviderMetadata
             || $this->oauth->jwksUri === null) {
             throw new ConfigurationException('OpenID discovery requires authorization, token, and JWKS endpoints.');
         }
-        if (!self::validHttpsUri($this->userInfoEndpoint)) {
+        if (!AuthProtocolPolicy::validHttpsUri($this->userInfoEndpoint)) {
             throw new ConfigurationException('OpenID UserInfo endpoint must be an absolute HTTPS URI.');
         }
 
@@ -77,6 +78,7 @@ final readonly class OpenIdProviderMetadata
     /**
      * @param array<array-key, mixed> $claims
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeClaims(array $claims): array
     {
@@ -101,6 +103,7 @@ final readonly class OpenIdProviderMetadata
     /**
      * @param array<array-key, mixed> $types
      * @return non-empty-list<OpenIdSubjectType>
+     * @throws ConfigurationException
      */
     private static function normalizeSubjectTypes(array $types): array
     {
@@ -119,18 +122,5 @@ final readonly class OpenIdProviderMetadata
 
         /** @var non-empty-list<OpenIdSubjectType> $normalized */
         return $normalized;
-    }
-
-    private static function validHttpsUri(string $uri): bool
-    {
-        $parts = parse_url($uri);
-
-        return is_array($parts)
-            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
-            && is_string($parts['host'] ?? null)
-            && $parts['host'] !== ''
-            && !isset($parts['user'])
-            && !isset($parts['pass'])
-            && !isset($parts['fragment']);
     }
 }

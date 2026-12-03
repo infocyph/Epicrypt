@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Crypto\PublicKeyBoxCipher;
 use Infocyph\Epicrypt\Crypto\SealedBoxCipher;
 use Infocyph\Epicrypt\Crypto\SecretBoxCipher;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
+use Infocyph\Epicrypt\Exception\Crypto\EncryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidNonceException;
 use Infocyph\Epicrypt\Generate\KeyMaterial\Enum\KeyMaterialEncoding;
@@ -125,4 +126,24 @@ it('supports secret-box key usage in binary and base64url modes', function () {
 
     expect($cipher->decryptWithBinaryKey($binaryCiphertext, $binaryKey))->toBe('binary-key-payload');
     expect($cipher->decrypt($base64Ciphertext, $base64Key))->toBe('base64-key-payload');
+});
+
+it('rejects malformed native box payloads consistently in binary-key mode', function () {
+    $sender = KeyPairGenerator::sodium()->generate(asBase64Url: false);
+    $recipient = KeyPairGenerator::sodium()->generate(asBase64Url: false);
+    $pair = sodium_crypto_box_keypair_from_secretkey_and_publickey($recipient['private'], $recipient['public']);
+    $box = new PublicKeyBoxCipher();
+    $sealed = new SealedBoxCipher();
+    $nonce = Base64Url::encode(random_bytes(SODIUM_CRYPTO_BOX_NONCEBYTES));
+    $short = Base64Url::encode('x');
+
+    expect(fn () => $box->decryptWithBinaryKeys('epc2.'.$short.'.'.$short, $sender['public'], $recipient['private']))->toThrow(DecryptionException::class)
+        ->and(fn () => $box->decryptWithBinaryKeys('epc2.'.$nonce.'.'.$short, $sender['public'], $recipient['private']))->toThrow(DecryptionException::class)
+        ->and(fn () => $box->decryptWithBinaryKeys('epc2.'.$nonce.'.***', $sender['public'], $recipient['private']))->toThrow(DecryptionException::class)
+        ->and(fn () => $sealed->decryptWithBinaryKey('epc2.'.$short, $pair))->toThrow(DecryptionException::class)
+        ->and(fn () => $sealed->decryptWithBinaryKey('epc2.***', $pair))->toThrow(DecryptionException::class)
+        ->and(fn () => $box->encryptWithBinaryKeys('value', str_repeat("\0", SODIUM_CRYPTO_BOX_PUBLICKEYBYTES), $sender['private']))->toThrow(EncryptionException::class)
+        ->and(fn () => $sealed->encryptWithBinaryKey('value', str_repeat("\0", SODIUM_CRYPTO_BOX_PUBLICKEYBYTES)))->toThrow(EncryptionException::class)
+        ->and($box->decryptWithBinaryKeys($box->encryptWithBinaryKeys('', $recipient['public'], $sender['private']), $sender['public'], $recipient['private']))->toBe('')
+        ->and($sealed->decryptWithBinaryKey($sealed->encryptWithBinaryKey('', $recipient['public']), $pair))->toBe('');
 });

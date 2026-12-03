@@ -6,6 +6,7 @@ namespace Infocyph\Epicrypt\Auth\OAuth;
 
 use Infocyph\Epicrypt\Auth\Internal\AuthProtocolPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Internal\Json;
 use Throwable;
 
 final readonly class OAuthIntrospectionResponse
@@ -13,7 +14,10 @@ final readonly class OAuthIntrospectionResponse
     /** @var array<string, mixed> */
     public array $metadata;
 
-    /** @param array<string, mixed> $metadata */
+    /**
+     * @param array<string, mixed> $metadata
+     * @throws ConfigurationException
+     */
     private function __construct(public bool $active, array $metadata)
     {
         if (!$this->active && $metadata !== []) {
@@ -24,19 +28,23 @@ final readonly class OAuthIntrospectionResponse
         }
 
         try {
-            json_encode($metadata, JSON_THROW_ON_ERROR, AuthProtocolPolicy::MAX_JSON_DEPTH);
+            Json::encodeValue($metadata, AuthProtocolPolicy::MAX_JSON_DEPTH);
         } catch (Throwable $exception) {
             throw new ConfigurationException('OAuth introspection metadata must be bounded JSON data.', 0, $exception);
         }
         $this->metadata = $metadata;
     }
 
-    /** @param array<string, mixed> $metadata */
+    /**
+     * @param array<string, mixed> $metadata
+     * @throws ConfigurationException
+     */
     public static function active(array $metadata): self
     {
         return new self(true, $metadata);
     }
 
+    /** @throws ConfigurationException */
     public static function inactive(): self
     {
         return new self(false, []);

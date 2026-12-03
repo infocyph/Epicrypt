@@ -23,6 +23,7 @@ final readonly class OAuthTokenResponse
     /**
      * @param list<string> $scopes
      * @param array<string, string> $additionalParameters
+     * @throws ConfigurationException
      */
     public function __construct(
         #[\SensitiveParameter]
@@ -54,6 +55,7 @@ final readonly class OAuthTokenResponse
     /**
      * @param array<string, string> $parameters
      * @return array<string, string>
+     * @throws ConfigurationException
      */
     private static function normalizeAdditionalParameters(#[\SensitiveParameter] array $parameters): array
     {

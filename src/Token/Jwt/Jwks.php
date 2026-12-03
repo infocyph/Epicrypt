@@ -9,6 +9,8 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Enum\SymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\Support\JosePolicy;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkCertificateBinding;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkOkpCodec;
 use Infocyph\Epicrypt\Token\Jwt\Support\JwkPrivateKeyCodec;
@@ -21,8 +23,9 @@ final class Jwks
      * @param array<string, mixed> $jwk
      * @param list<string> $certificateChainPem
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
-    public function bindCertificateChain(array $jwk, array $certificateChainPem): array
+    public function bindCertificateChain(#[\SensitiveParameter] array $jwk, array $certificateChainPem): array
     {
         $jwk = new JwkCertificateBinding()->bind($jwk, $certificateChainPem);
         $this->validateCertificateBinding($jwk);
@@ -32,6 +35,7 @@ final class Jwks
 
     /**
      * @return array{keys: list<array<string, mixed>>}
+     * @throws KeyResolutionException
      */
     public function exportFromKeyRing(
         #[\SensitiveParameter]
@@ -50,6 +54,7 @@ final class Jwks
     /**
      * @param non-empty-list<AsymmetricJwtAlgorithm> $algorithms
      * @return array{keys: list<array<string, mixed>>}
+     * @throws KeyResolutionException
      */
     public function exportMixedFromKeyRing(
         #[\SensitiveParameter]
@@ -73,7 +78,10 @@ final class Jwks
         return ['keys' => $keys];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportOkpPrivateKey(
         #[\SensitiveParameter]
         string $privateKey,
@@ -86,7 +94,10 @@ final class Jwks
         return new JwkOkpCodec()->exportPrivate($privateKey, $kid, $algorithm, $curve);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportOkpPublicKey(
         string $publicKey,
         string $kid,
@@ -98,7 +109,10 @@ final class Jwks
         return new JwkOkpCodec()->exportPublic($publicKey, $kid, $algorithm, $curve);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportPrivateKeyToJwk(
         #[\SensitiveParameter]
         string $privateKeyPem,
@@ -114,6 +128,7 @@ final class Jwks
 
     /**
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     public function exportPublicKeyToJwk(
         string $publicKeyPem,
@@ -139,7 +154,10 @@ final class Jwks
         };
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws KeyResolutionException
+     */
     public function exportSymmetricSecretJwk(
         #[\SensitiveParameter]
         string $key,
@@ -148,9 +166,7 @@ final class Jwks
         string $use = 'sig',
     ): array {
         $this->assertKeyId($kid);
-        if (strlen($key) < 32 || !in_array($use, ['sig', 'enc'], true)) {
-            throw new KeyResolutionException('Symmetric JWK requires at least 32 bytes and a compatible use.');
-        }
+        $this->assertSymmetricKeySize(strlen($key), $algorithm, $use);
 
         return [
             'kty' => 'oct',
@@ -162,7 +178,10 @@ final class Jwks
         ];
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importOkpPrivateKey(
         #[\SensitiveParameter]
         array $jwk,
@@ -172,13 +191,19 @@ final class Jwks
         return new JwkOkpCodec()->importPrivate($jwk, $algorithm, $curve);
     }
 
-    /** @param array<string, mixed> $jwk */
-    public function importOkpPublicKey(array $jwk, string $algorithm, string $curve): string
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
+    public function importOkpPublicKey(#[\SensitiveParameter] array $jwk, string $algorithm, string $curve): string
     {
         return new JwkOkpCodec()->importPublic($jwk, $algorithm, $curve);
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importPrivateKeyFromJwk(
         #[\SensitiveParameter]
         array $jwk,
@@ -189,8 +214,9 @@ final class Jwks
 
     /**
      * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
      */
-    public function importPublicKeyFromJwk(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    public function importPublicKeyFromJwk(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $this->validateMetadata($jwk, $algorithm);
         $kty = $jwk['kty'] ?? null;
@@ -205,18 +231,21 @@ final class Jwks
         };
     }
 
-    /** @param array<string, mixed> $jwk */
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
     public function importSymmetricKey(#[\SensitiveParameter] array $jwk, string $algorithm, string $use = 'sig'): string
     {
         $operation = $use === 'sig' ? 'verify' : 'decrypt';
         if (($jwk['kty'] ?? null) !== 'oct' || ($jwk['alg'] ?? null) !== $algorithm
-            || (isset($jwk['use']) && $jwk['use'] !== $use)
-            || (isset($jwk['key_ops']) && $jwk['key_ops'] !== [$operation])) {
+            || (array_key_exists('use', $jwk) && $jwk['use'] !== $use)
+            || (array_key_exists('key_ops', $jwk) && $jwk['key_ops'] !== [$operation])) {
             throw new KeyResolutionException('Symmetric JWK metadata is incompatible with the requested operation.');
         }
         $encoded = $jwk['k'] ?? null;
-        if (!is_string($encoded)) {
-            throw new KeyResolutionException('Symmetric JWK must contain k.');
+        if (!is_string($encoded) || strlen($encoded) > JosePolicy::MAX_SYMMETRIC_JWK_ENCODED_BYTES) {
+            throw new KeyResolutionException('Symmetric JWK k has an invalid encoded size.');
         }
 
         try {
@@ -224,18 +253,17 @@ final class Jwks
         } catch (\Throwable $exception) {
             throw new KeyResolutionException('Symmetric JWK k is not valid Base64URL.', 0, $exception);
         }
-        if (strlen($key) < 32) {
-            throw new KeyResolutionException('Symmetric JWK key material must contain at least 32 bytes.');
-        }
+        $this->assertSymmetricKeySize(strlen($key), $algorithm, $use);
 
         return $key;
     }
 
     /**
-     * @param array{keys?: mixed} $jwks
+     * @param array<string, mixed> $jwks
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
-    public function resolveByKid(array $jwks, string $kid): array
+    public function resolveByKid(#[\SensitiveParameter] array $jwks, string $kid): array
     {
         $keys = $jwks['keys'] ?? null;
         if (!is_array($keys)) {
@@ -266,8 +294,10 @@ final class Jwks
 
     /**
      * @param array<string, mixed> $jwks
+     * @throws KeyResolutionException
      */
     public function resolvePublicKeyByKid(
+        #[\SensitiveParameter]
         array $jwks,
         string $kid,
         AsymmetricJwtAlgorithm $algorithm,
@@ -275,20 +305,31 @@ final class Jwks
         return $this->importPublicKeyFromJwk($this->resolveByKid($jwks, $kid), $algorithm);
     }
 
-    /** @param array<string, mixed> $jwk */
-    public function thumbprint(array $jwk): string
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     * @throws \JsonException
+     */
+    public function thumbprint(#[\SensitiveParameter] array $jwk): string
     {
         return new JwkThumbprint()->calculate($jwk);
     }
 
-    /** @param array<string, mixed> $jwk */
-    public function thumbprintUri(array $jwk): string
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     * @throws \JsonException
+     */
+    public function thumbprintUri(#[\SensitiveParameter] array $jwk): string
     {
         return new JwkThumbprint()->uri($jwk);
     }
 
-    /** @param array<string, mixed> $jwk */
-    public function validateCertificateBinding(array $jwk): void
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
+    public function validateCertificateBinding(#[\SensitiveParameter] array $jwk): void
     {
         $algorithm = $jwk['alg'] ?? null;
         if (!is_string($algorithm) || ($resolved = AsymmetricJwtAlgorithm::tryFrom($algorithm)) === null || $resolved->isEdDsa()) {
@@ -297,6 +338,7 @@ final class Jwks
         new JwkCertificateBinding()->validate($jwk, $this->importPublicKeyFromJwk($jwk, $resolved));
     }
 
+    /** @throws KeyResolutionException */
     private function assertKeyId(string $kid): void
     {
         if (preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $kid) !== 1) {
@@ -304,9 +346,27 @@ final class Jwks
         }
     }
 
+    /** @throws KeyResolutionException */
+    private function assertSymmetricKeySize(int $bytes, string $algorithm, string $use): void
+    {
+        if ($use === 'sig') {
+            $hmac = SymmetricJwtAlgorithm::tryFrom($algorithm);
+            if ($hmac === null || $bytes < $hmac->minimumKeyBytes() || $bytes > JosePolicy::MAX_SYMMETRIC_JWK_KEY_BYTES) {
+                throw new KeyResolutionException('Symmetric signing JWK requires a supported HMAC algorithm and compatible key size.');
+            }
+
+            return;
+        }
+
+        if ($use !== 'enc' || !in_array($algorithm, ['dir', 'A256GCM', 'A256KW', 'A256GCMKW'], true) || $bytes !== 32) {
+            throw new KeyResolutionException('Symmetric encryption JWK requires a supported 256-bit encryption algorithm and a 32-byte key.');
+        }
+    }
+
     /**
      * @param array<string, mixed> $details
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     private function exportEc(array $details, string $kid, AsymmetricJwtAlgorithm $algorithm): array
     {
@@ -361,6 +421,7 @@ final class Jwks
     /**
      * @param array<string, mixed> $details
      * @return array<string, mixed>
+     * @throws KeyResolutionException
      */
     private function exportRsa(array $details, string $kid, AsymmetricJwtAlgorithm $algorithm): array
     {
@@ -370,8 +431,8 @@ final class Jwks
         }
 
         if ((!str_starts_with($algorithm->value, 'RS') && !str_starts_with($algorithm->value, 'PS'))
-            || !is_int($details['bits'] ?? null) || $details['bits'] < 2048) {
-            throw new KeyResolutionException('RSA JWK export requires a matching RSA algorithm and at least 2048 bits.');
+            || !is_int($details['bits'] ?? null) || $details['bits'] < 2048 || $details['bits'] > JosePolicy::MAX_RSA_BITS) {
+            throw new KeyResolutionException('RSA JWK export requires a matching RSA algorithm and 2048 to 8192 bits.');
         }
 
         return [
@@ -388,7 +449,7 @@ final class Jwks
      * @param array<mixed, mixed> $input
      * @return array<string, mixed>
      */
-    private function stringKeyArray(array $input): array
+    private function stringKeyArray(#[\SensitiveParameter] array $input): array
     {
         $normalized = [];
         foreach ($input as $key => $value) {
@@ -400,16 +461,19 @@ final class Jwks
         return $normalized;
     }
 
-    /** @param array<string, mixed> $jwk */
-    private function validateMetadata(array $jwk, AsymmetricJwtAlgorithm $algorithm): void
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws KeyResolutionException
+     */
+    private function validateMetadata(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): void
     {
         if (($jwk['alg'] ?? null) !== $algorithm->value) {
             throw new KeyResolutionException('JWK alg must exactly match the intended JWT algorithm.');
         }
-        if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
+        if (array_key_exists('use', $jwk) && $jwk['use'] !== 'sig') {
             throw new KeyResolutionException('JWK use must be sig when provided.');
         }
-        if (isset($jwk['key_ops']) && (!is_array($jwk['key_ops']) || $jwk['key_ops'] !== ['verify'])) {
+        if (array_key_exists('key_ops', $jwk) && (!is_array($jwk['key_ops']) || $jwk['key_ops'] !== ['verify'])) {
             throw new KeyResolutionException('Public verification JWK key_ops must be exactly ["verify"] when provided.');
         }
 

@@ -24,6 +24,7 @@ final readonly class OAuthAuthorizationResult
         return new self(null, null, $error);
     }
 
+    /** @throws LogicException */
     public function acceptedRequest(): OAuthAuthorizationRequest
     {
         if ($this->request === null) {
@@ -33,6 +34,10 @@ final readonly class OAuthAuthorizationResult
         return $this->request;
     }
 
+    /**
+     * @throws LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function interaction(): OAuthAuthorizationInteraction
     {
         if (!$this->request instanceof OAuthAuthorizationRequest || !$this->client instanceof OAuthClient) {

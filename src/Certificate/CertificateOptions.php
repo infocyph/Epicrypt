@@ -32,6 +32,7 @@ final readonly class CertificateOptions
      * @param array<array-key, mixed> $sanEmail
      * @param array<array-key, mixed> $keyUsage
      * @param array<array-key, mixed> $extendedKeyUsage
+     * @throws ConfigurationException
      */
     public function __construct(
         public int $days = 365,
@@ -54,7 +55,10 @@ final readonly class CertificateOptions
         $this->extendedKeyUsage = $this->validateExtendedKeyUsages($extendedKeyUsage);
     }
 
-    /** @param array<array-key, mixed> $values */
+    /**
+     * @param array<array-key, mixed> $values
+     * @throws ConfigurationException
+     */
     private function assertList(array $values): void
     {
         if (!array_is_list($values)) {
@@ -70,6 +74,7 @@ final readonly class CertificateOptions
     /**
      * @param array<array-key, mixed> $values
      * @return list<string>
+     * @throws ConfigurationException
      */
     private function validateDnsNames(array $values): array
     {
@@ -88,6 +93,7 @@ final readonly class CertificateOptions
     /**
      * @param array<array-key, mixed> $values
      * @return list<string>
+     * @throws ConfigurationException
      */
     private function validateEmailAddresses(array $values): array
     {
@@ -108,6 +114,7 @@ final readonly class CertificateOptions
     /**
      * @param array<array-key, mixed> $values
      * @return list<ExtendedKeyUsage>
+     * @throws ConfigurationException
      */
     private function validateExtendedKeyUsages(array $values): array
     {
@@ -126,6 +133,7 @@ final readonly class CertificateOptions
     /**
      * @param array<array-key, mixed> $values
      * @return list<string>
+     * @throws ConfigurationException
      */
     private function validateIpAddresses(array $values): array
     {
@@ -144,6 +152,7 @@ final readonly class CertificateOptions
     /**
      * @param array<array-key, mixed> $values
      * @return list<KeyUsage>
+     * @throws ConfigurationException
      */
     private function validateKeyUsages(array $values): array
     {

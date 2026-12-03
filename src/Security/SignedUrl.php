@@ -24,6 +24,7 @@ final readonly class SignedUrl
 
     private const string METHOD_PARAM = 'ep_m';
 
+    /** @throws ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         private string|KeyRing $keys,
@@ -57,6 +58,7 @@ final readonly class SignedUrl
 
     /**
      * @param array<string, scalar|null> $parameters
+     * @throws ConfigurationException
      */
     public function generate(string $url, array $parameters = [], ?int $expiresAt = null, ?SignedUrlOptions $options = null): string
     {
@@ -102,11 +104,13 @@ final readonly class SignedUrl
         return $this->buildDisplayBasePath($parts) . '?' . $this->buildQueryString($merged);
     }
 
+    /** @throws ConfigurationException */
     public function verify(#[\SensitiveParameter] string $signedUrl, ?SignedUrlOptions $options = null): bool
     {
         return $this->verifyResult($signedUrl, $options)->verified;
     }
 
+    /** @throws ConfigurationException */
     public function verifyResult(#[\SensitiveParameter] string $signedUrl, ?SignedUrlOptions $options = null): SignedUrlVerificationResult
     {
         $options ??= $this->defaultOptions;
@@ -203,7 +207,10 @@ final readonly class SignedUrl
         return true;
     }
 
-    /** @param array<array-key, mixed> $query */
+    /**
+     * @param array<array-key, mixed> $query
+     * @throws ConfigurationException
+     */
     private function assertNoReservedParameters(array $query): void
     {
         foreach ([
@@ -220,7 +227,8 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
+     * @throws ConfigurationException
      */
     private function assertUrlPolicy(array $parts, SignedUrlOptions $options, bool $throwOnFailure): bool
     {
@@ -228,7 +236,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      */
     private function buildDisplayBasePath(array $parts): string
     {
@@ -254,7 +262,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      */
     private function buildSignatureBasePath(array $parts, SignedUrlOptions $options): string
     {
@@ -327,27 +335,35 @@ final readonly class SignedUrl
         $parsed = [];
         $seenNames = [];
         $rootKinds = [];
-        foreach (explode('&', $query) as $pair) {
+        $offset = 0;
+        while (true) {
+            $end = strpos($query, '&', $offset);
+            $pair = $end === false ? substr($query, $offset) : substr($query, $offset, $end - $offset);
             $component = $this->decodeQueryComponent($pair);
             if ($component === null || !$this->appendQueryComponent($parsed, $seenNames, $rootKinds, $component)) {
                 return null;
             }
+            if ($end === false) {
+                return $parsed;
+            }
+            $offset = $end + 1;
         }
-
-        return $parsed;
     }
 
     /**
-     * @return array{array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed}, QueryMap}|null
+     * @return array{array{scheme?: string, host?: string, port?: int, path?: string, user?: string, pass?: string, query?: string}, QueryMap}|null
      */
     private function parseUrlWithQuery(string $url): ?array
     {
+        if (preg_match('/[\x00-\x20\x7f\\\\]/', $url) !== 0) {
+            return null;
+        }
         $parts = parse_url($url);
         if (!is_array($parts)) {
             return null;
         }
 
-        if (isset($parts['fragment'])) {
+        if (isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
             return null;
         }
 
@@ -365,7 +381,8 @@ final readonly class SignedUrl
     }
 
     /**
-     * @return array{array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed}, QueryMap}
+     * @return array{array{scheme?: string, host?: string, port?: int, path?: string, user?: string, pass?: string, query?: string}, QueryMap}
+     * @throws ConfigurationException
      */
     private function parseUrlWithQueryOrFail(string $url): array
     {
@@ -378,7 +395,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      * @return array{string, string, string, string}
      */
     private function pathComponents(array $parts): array
@@ -392,7 +409,7 @@ final readonly class SignedUrl
     }
 
     /**
-     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed} $parts
+     * @param array{scheme?: mixed, host?: mixed, port?: mixed, path?: mixed, user?: mixed, pass?: mixed, query?: mixed} $parts
      */
     private function pathFromParts(array $parts): string
     {
@@ -446,7 +463,10 @@ final readonly class SignedUrl
         return [$entry->key, $entry->id, $entry->status === KeyStatus::FALLBACK];
     }
 
-    /** @return array{string, ?string} */
+    /**
+     * @return array{string, ?string}
+     * @throws ConfigurationException
+     */
     private function writeKey(): array
     {
         if (is_string($this->keys)) {

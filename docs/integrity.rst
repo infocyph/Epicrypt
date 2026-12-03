@@ -107,6 +107,8 @@ production Pathwise dependency or global mount/path registry.
 
 ``StringHasher`` and ``FileHasher`` accept BLAKE2b output lengths from 16
 through 64 bytes; malformed digests return ``false`` from ``verify()``.
+A length override for a fixed-width SHA algorithm is a configuration error
+and raises ``HashingException`` before digest admission or stream reads.
 
 Digest verification accepts only complete ASCII hex or correctly sized binary
 values. It does not require the optional Ctype extension; validate this in a

@@ -14,6 +14,7 @@ use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyVerificationResult;
 use Psr\Clock\ClockInterface;
 
+/** @api */
 final readonly class SignedPayload
 {
     public function __construct(
@@ -23,6 +24,9 @@ final readonly class SignedPayload
 
     /**
      * @return array<string, mixed>
+     * @throws TokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function decode(
         #[\SensitiveParameter]
@@ -36,6 +40,7 @@ final readonly class SignedPayload
     /**
      * @param iterable<string, string>|KeyRing $keys
      * @return array<string, mixed>
+     * @throws TokenException
      */
     public function decodeWithAnyKey(
         #[\SensitiveParameter]
@@ -61,6 +66,9 @@ final readonly class SignedPayload
 
     /**
      * @param array<string, mixed> $claims
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function encode(
         #[\SensitiveParameter]
@@ -76,6 +84,10 @@ final readonly class SignedPayload
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function verify(
         #[\SensitiveParameter]
         string $token,
@@ -85,6 +97,10 @@ final readonly class SignedPayload
         return $this->verifyResult($token, $key)->verified;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function verifyResult(
         #[\SensitiveParameter]
         string $token,
@@ -104,6 +120,9 @@ final readonly class SignedPayload
 
     /**
      * @param iterable<string, string>|KeyRing $keys
+     * @throws TokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function verifyWithAnyKey(
         #[\SensitiveParameter]
@@ -116,6 +135,9 @@ final readonly class SignedPayload
 
     /**
      * @param iterable<string, string>|KeyRing $keys
+     * @throws TokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function verifyWithAnyKeyDetailedResult(
         #[\SensitiveParameter]
@@ -135,7 +157,9 @@ final readonly class SignedPayload
                     $result->expired,
                 );
             }
-            $lastResult = $result;
+            if ($result->expired) {
+                $lastResult = $result;
+            }
         }
 
         return $lastResult;
@@ -143,6 +167,9 @@ final readonly class SignedPayload
 
     /**
      * @param iterable<string, string>|KeyRing $keys
+     * @throws TokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function verifyWithAnyKeyResult(
         #[\SensitiveParameter]
@@ -162,6 +189,7 @@ final readonly class SignedPayload
     /**
      * @param iterable<string, string>|KeyRing $keys
      * @return list<array{id: ?string, key: string, active: bool}>
+     * @throws TokenException
      */
     private function orderedKeyEntries(#[\SensitiveParameter] iterable|KeyRing $keys): array
     {
@@ -181,6 +209,7 @@ final readonly class SignedPayload
     /**
      * @param iterable<string, string>|KeyRing $keys
      * @return list<string>
+     * @throws TokenException
      */
     private function orderedKeys(#[\SensitiveParameter] iterable|KeyRing $keys): array
     {

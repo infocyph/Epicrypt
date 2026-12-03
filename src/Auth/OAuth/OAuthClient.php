@@ -32,6 +32,7 @@ final readonly class OAuthClient
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $audiences
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $clientId,
@@ -92,6 +93,7 @@ final readonly class OAuthClient
     /**
      * @param array<array-key, mixed> $methods
      * @return non-empty-list<OAuthClientAuthenticationMethod>
+     * @throws ConfigurationException
      */
     private static function normalizeAuthenticationMethods(array $methods): array
     {
@@ -116,6 +118,7 @@ final readonly class OAuthClient
     /**
      * @param array<array-key, mixed> $grantTypes
      * @return non-empty-list<OAuthGrantType>
+     * @throws ConfigurationException
      */
     private static function normalizeGrantTypes(array $grantTypes): array
     {
@@ -140,6 +143,7 @@ final readonly class OAuthClient
     /**
      * @param array<array-key, mixed> $redirectUris
      * @return list<string>
+     * @throws ConfigurationException
      */
     private static function normalizeRedirectUris(array $redirectUris): array
     {
@@ -169,7 +173,7 @@ final readonly class OAuthClient
         }
         $parts = parse_url($redirectUri);
         if (!is_array($parts)
-            || !is_string($parts['scheme'] ?? null)
+            || !isset($parts['scheme'])
             || $parts['scheme'] === ''
             || isset($parts['fragment'])
             || isset($parts['user'])
@@ -179,9 +183,10 @@ final readonly class OAuthClient
         $scheme = strtolower($parts['scheme']);
 
         return !in_array($scheme, ['http', 'https'], true)
-            || (is_string($parts['host'] ?? null) && $parts['host'] !== '');
+            || (isset($parts['host']) && $parts['host'] !== '');
     }
 
+    /** @throws ConfigurationException */
     private function assertAuthenticationProfile(): void
     {
         $usesNone = $this->allowsAuthenticationMethod(OAuthClientAuthenticationMethod::NONE);
@@ -212,6 +217,7 @@ final readonly class OAuthClient
         }
     }
 
+    /** @throws ConfigurationException */
     private function assertGrantProfile(): void
     {
         if ($this->allowsGrant(OAuthGrantType::AUTHORIZATION_CODE) && $this->redirectUris === []) {

@@ -8,6 +8,11 @@ on:
     tags: [ "*" ]
   pull_request:
     branches: [ "main", "master", "develop", "development" ]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) }}
 
 jobs:
   release:
@@ -22,10 +27,11 @@ jobs:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     uses: infocyph/phpforge/.github/workflows/security-standards.yml@main
     with:
+      run_benchmark: true
       fail_on_skipped_tests: true
       integration_services: '[]'
       service_topologies: '{}'
-      php_extensions: "hash, json, openssl, sodium"
+      php_extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
     permissions:
       security-events: write
       actions: read
@@ -43,7 +49,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -82,8 +88,75 @@ jobs:
           grep -Fq '    tags: [ "*" ]' .github/workflows/security-standards.yml
           grep -Fq "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')" .github/workflows/security-standards.yml
           grep -Fq 'uses: infocyph/phpforge/.github/workflows/release.yml@main' .github/workflows/security-standards.yml
+      - name: Verify production archive contents
+        shell: bash
+        run: |
+          work=$(mktemp -d "$RUNNER_TEMP/epicrypt-archive.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          git archive --format=tar HEAD > "$work/package.tar"
+          mkdir "$work/package"
+          tar -xf "$work/package.tar" -C "$work/package"
+          {
+            git ls-files src
+            printf '%s\n' composer.json LICENSE README.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md
+          } | LC_ALL=C sort > "$work/expected"
+          (cd "$work/package"; find . -type f -printf '%P\n' | LC_ALL=C sort) > "$work/actual"
+          diff -u "$work/expected" "$work/actual"
+          test -z "$(find "$work/package" -type l -print -quit)"
+          printf 'Archive revision: '
+          git rev-parse HEAD
+          sha256sum "$work/package.tar"
       - name: Install development and QA dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Independently verify PKI expiry tamper and staging cleanup
+        shell: bash
+        run: |
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/epicrypt-pki.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          mkdir staging
+          openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj '/CN=Lab Root' \
+            -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+            -keyout root.key -out root.pem 2>/dev/null
+          openssl req -new -newkey rsa:2048 -nodes -subj '/CN=service.example.test' \
+            -keyout leaf.key -out leaf.csr 2>/dev/null
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > leaf.ext
+          openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -set_serial 1 -days 2 -extfile leaf.ext -out leaf.pem
+          touch index.txt
+          printf '%s\n' 02 > serial
+          cat > ca.cnf <<'EOF'
+          [ca]
+          default_ca=local
+          [local]
+          database=index.txt
+          serial=serial
+          new_certs_dir=.
+          certificate=root.pem
+          private_key=root.key
+          default_md=sha256
+          policy=policy
+          x509_extensions=leaf
+          [policy]
+          commonName=supplied
+          [leaf]
+          basicConstraints=critical,CA:FALSE
+          keyUsage=critical,digitalSignature,keyEncipherment
+          extendedKeyUsage=serverAuth
+          EOF
+          openssl ca -batch -notext -config ca.cnf -in leaf.csr -out expired.pem -startdate 20000101000000Z -enddate 20000102000000Z
+          for n in 1 2 3; do
+            openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=Intermediate $n" \
+              -addext 'basicConstraints=critical,CA:TRUE' -keyout "intermediate$n.key" -out "intermediate$n.pem" 2>/dev/null
+          done
+          php -d "sys_temp_dir=$work/staging" "$GITHUB_WORKSPACE/tests/Smoke/pki-staging.php" verify
+          test -z "$(find staging -type f -print -quit)"
+          (
+            trap '' XFSZ
+            ulimit -f 2
+            php -d "sys_temp_dir=$work/staging" "$GITHUB_WORKSPACE/tests/Smoke/pki-staging.php" staging
+          )
+          test -z "$(find staging -type f -print -quit)"
       - name: Apply PHPForge processors without changing committed sources
         run: |
           composer ic:process
@@ -119,7 +192,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
       - name: Install fixture dependencies
@@ -138,8 +211,8 @@ jobs:
         env:
           HOST_SOAK_CPUS: "2"
           HOST_DURATION: "60s"
-          HOST_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.2' }}
-          HOST_BORROWED_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.2' }}
+          HOST_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.3' }}
+          HOST_BORROWED_BASELINE_REF: ${{ matrix.profile == 'control' && github.event.pull_request.head.sha || '3.3' }}
           HOST_MODES: ${{ matrix.mode }}
           HOST_CONCURRENCIES: ${{ matrix.concurrency }}
         run: taskset -c 0,1 bash benchmarks/docker-host-acceptance.sh
@@ -161,13 +234,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.4", "8.5"]
+        php: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "${{ matrix.php }}"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "filter, hash, json, openssl, sodium"
           coverage: none
           tools: composer:v2
         env:
@@ -180,12 +253,12 @@ jobs:
         shell: bash
         run: |
           flags=()
-          for extension in hash json openssl sodium; do
+          for extension in filter hash json openssl sodium; do
             if ! php -n -r "exit(extension_loaded('$extension') ? 0 : 1);"; then
               flags+=("-d" "extension=$extension")
             fi
           done
-          php -n "${flags[@]}" -r 'foreach (["hash", "json", "openssl", "sodium"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "Missing required extension: $extension\n"); exit(1); } }'
+          php -n "${flags[@]}" -r 'foreach (["filter", "hash", "json", "openssl", "sodium"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "Missing required extension: $extension\n"); exit(1); } }'
           php -n "${flags[@]}" tests/Smoke/core-no-pathwise.php
 
   persistent-runwire-host:
@@ -198,13 +271,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.4", "8.5"]
+        php: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "${{ matrix.php }}"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -219,6 +292,74 @@ jobs:
           cat "${{ runner.temp }}/host-first.json"
           cat "${{ runner.temp }}/host-replacement.json"
 
+  remote-jose-peer-acceptance:
+    if: github.event_name == 'pull_request'
+    name: "Independent approved-peer HTTPS acceptance"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
+          coverage: none
+          tools: composer:v2
+      - name: Install integration dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Verify approved peers against independent HTTPS listeners
+        shell: bash
+        run: |
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/epicrypt-peer.XXXXXXXX")
+          ns=epicrypt-peer-${GITHUB_RUN_ID}
+          cleanup() {
+            for pid in $(sudo ip netns pids "$ns" 2>/dev/null); do sudo kill "$pid" 2>/dev/null || :; done
+            sudo ip netns del "$ns" 2>/dev/null || :
+            sudo rm -rf "/etc/netns/$ns"
+            if [[ -d "$work" ]]; then cat "$work/"*.log 2>/dev/null || :; fi
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+          sudo ip netns add "$ns"
+          sudo ip -n "$ns" link set lo up
+          sudo ip -n "$ns" addr add 8.8.8.8/32 dev lo
+          sudo ip -n "$ns" -6 addr add 2606:4700:4700::1111/128 dev lo nodad
+          sudo mkdir -p "/etc/netns/$ns"
+          sudo chmod 755 "/etc/netns/$ns"
+          printf '%s\n' '127.0.0.1 localhost' '127.0.0.2 issuer.example other.example' | sudo tee "/etc/netns/$ns/hosts" >/dev/null
+          sudo chmod 644 "/etc/netns/$ns/hosts"
+          sudo ip netns exec "$ns" runuser -u "$(id -un)" -- getent ahostsv4 issuer.example
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj '/CN=issuer.example' -addext 'subjectAltName=DNS:issuer.example' \
+            -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+          touch "$work/public4.log" "$work/private.log" "$work/public6.log"
+          for entry in 'public4 8.8.8.8' 'private 127.0.0.2' 'public6 2606:4700:4700::1111'; do
+            read -r label address <<< "$entry"
+            sudo ip netns exec "$ns" runuser -u "$(id -un)" -- python3 tests/Smoke/remote-jose-peer-server.py \
+              "$address" "$work/cert.pem" "$work/key.pem" > "$work/$label.log" 2>&1 &
+          done
+          for attempt in {1..50}; do
+            if grep -Fxq ready "$work/public4.log" && grep -Fxq ready "$work/private.log" && grep -Fxq ready "$work/public6.log"; then break; fi
+            sleep 0.2
+          done
+          grep -Fxq ready "$work/public4.log"
+          grep -Fxq ready "$work/private.log"
+          grep -Fxq ready "$work/public6.log"
+          sudo ip netns exec "$ns" runuser -u "$(id -un)" -- env \
+            HTTPS_PROXY=https://127.0.0.2:19443 https_proxy=https://127.0.0.2:19443 NO_PROXY= no_proxy= \
+            php -d "curl.cainfo=$work/cert.pem" tests/Smoke/remote-jose-peer.php
+          cat "$work/"*.log
+          test "$(grep -c '^request ' "$work/public4.log")" = 5
+          test "$(grep -c '^request ' "$work/public6.log")" = 1
+          if grep -q '^request ' "$work/private.log"; then exit 1; fi
+          grep -Fxq 'request 8.8.8.8 issuer.example:19443 /jwks' "$work/public4.log"
+          grep -Fxq 'request 8.8.8.8 issuer.example:19443 /jwks?key=a%2Fb&version=1' "$work/public4.log"
+          grep -Fxq 'request 8.8.8.8 issuer.example:19443 /slow' "$work/public4.log"
+          grep -Fxq 'request 2606:4700:4700::1111 issuer.example:19443 /jwks' "$work/public6.log"
+
   jose-interoperability:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     name: "Independent JOSE interoperability"
@@ -231,17 +372,17 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
           fail-fast: true
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.13.0"
+          node-version: "26.14.0"
           cache: npm
       - name: Install the pinned npm release
-        run: npm install --global npm@12.2.1 --ignore-scripts
+        run: npm install --global npm@12.2.3 --ignore-scripts
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
       - name: Install and audit the independent JOSE implementation
@@ -250,9 +391,13 @@ jobs:
           npm audit --audit-level=high
       - name: Verify bidirectional JOSE interoperability
         run: |
-          php tests/Interop/epicrypt.php produce "${{ runner.temp }}/epicrypt-jose.json"
-          node tests/Interop/jose.mjs "${{ runner.temp }}/epicrypt-jose.json" "${{ runner.temp }}/independent-jose.json"
-          php tests/Interop/epicrypt.php consume "${{ runner.temp }}/epicrypt-jose.json" "${{ runner.temp }}/independent-jose.json"
+          umask 077
+          interop_dir=$(mktemp -d "${RUNNER_TEMP}/epicrypt-jose.XXXXXXXX")
+          trap 'rm -rf -- "$interop_dir"' EXIT
+          cd "$interop_dir"
+          php "$GITHUB_WORKSPACE/tests/Interop/epicrypt.php" produce
+          node "$GITHUB_WORKSPACE/tests/Interop/jose.mjs" epicrypt-jose.json independent-jose.json
+          php "$GITHUB_WORKSPACE/tests/Interop/epicrypt.php" consume
 
   auth-interoperability:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
@@ -266,17 +411,17 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
           fail-fast: true
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.13.0"
+          node-version: "26.14.0"
           cache: npm
       - name: Install the pinned npm release
-        run: npm install --global npm@12.2.1 --ignore-scripts
+        run: npm install --global npm@12.2.3 --ignore-scripts
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
       - name: Install and audit the independent JOSE implementation
@@ -285,9 +430,13 @@ jobs:
           npm audit --audit-level=high
       - name: Verify bidirectional OAuth and OIDC profiles
         run: |
-          php tests/Interop/auth-epicrypt.php produce "${{ runner.temp }}/epicrypt-auth.json"
-          node tests/Interop/auth-jose.mjs "${{ runner.temp }}/epicrypt-auth.json" "${{ runner.temp }}/independent-auth.json"
-          php tests/Interop/auth-epicrypt.php consume "${{ runner.temp }}/epicrypt-auth.json" "${{ runner.temp }}/independent-auth.json"
+          umask 077
+          interop_dir=$(mktemp -d "${RUNNER_TEMP}/epicrypt-auth.XXXXXXXX")
+          trap 'rm -rf -- "$interop_dir"' EXIT
+          cd "$interop_dir"
+          php "$GITHUB_WORKSPACE/tests/Interop/auth-epicrypt.php" produce
+          node "$GITHUB_WORKSPACE/tests/Interop/auth-jose.mjs" epicrypt-auth.json independent-auth.json
+          php "$GITHUB_WORKSPACE/tests/Interop/auth-epicrypt.php" consume
 
   auth-performance:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
@@ -301,7 +450,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -315,6 +464,7 @@ jobs:
           php -r '$e=json_decode(file_get_contents($argv[1]), true, 32, JSON_THROW_ON_ERROR); $required=["access_token_issue_verify","authorization_code_jwe","refresh_token_jwe","dpop_issue_verify","oidc_id_token_issue_verify","pat_store_validation","fallback_key_verification"]; foreach ($required as $name) { if (!isset($e["measurements"][$name]["us_per_operation"])) { fwrite(STDERR, "Missing evidence: $name\n"); exit(1); } } if (($e["persistent_worker_memory"]["growth_bytes"] ?? PHP_INT_MAX) > ($e["persistent_worker_memory"]["max_growth_bytes"] ?? -1)) { exit(1); }' "${{ runner.temp }}/authentication-evidence.json"
 
   windows-file-publication:
+    # Temporary remediation-PR deferral: setup-php CA bundle download failure.
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     name: "Windows atomic file publication"
     runs-on: windows-latest
@@ -326,7 +476,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium, fileinfo"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer, fileinfo"
           coverage: none
           tools: composer:v2
         env:
@@ -360,7 +510,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: none
           tools: composer:v2
         env:
@@ -434,7 +584,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: "hash, json, openssl, sodium"
+          extensions: "curl, filter, hash, json, openssl, sodium, tokenizer"
           coverage: pcov
           tools: composer:v2
         env:

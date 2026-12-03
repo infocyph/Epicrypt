@@ -18,6 +18,9 @@ final readonly class OAuthIntrospectionEndpoint
         $this->accessInspector = new OAuthAccessTokenInspector($accessTokens);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function introspect(
         OAuthClientAuthenticationResult $authentication,
         #[\SensitiveParameter]
@@ -44,6 +47,9 @@ final readonly class OAuthIntrospectionEndpoint
         return OAuthIntrospectionResult::success(OAuthIntrospectionResponse::inactive());
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function inspectAccess(#[\SensitiveParameter] string $token): OAuthIntrospectionResponse
     {
         $result = $this->accessInspector->inspect($token);
@@ -83,6 +89,9 @@ final readonly class OAuthIntrospectionEndpoint
         };
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function inspectRefresh(#[\SensitiveParameter] string $token): OAuthIntrospectionResponse
     {
         $inspection = $this->refreshTokens->inspect($token);

@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\Personal;
+
+use Fiber;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenPolicy;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenValidationStatus;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenWildcardPolicy;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
+use Infocyph\Epicrypt\Exception\SigningKeyReadinessException;
 use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
 use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
@@ -15,20 +21,17 @@ use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Epicrypt\Tests\Support\InMemoryPersonalAccessTokenStore;
 use Infocyph\Epicrypt\Tests\Support\InMemoryPersonalAccessTokenUsageStore;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
-use Psr\Clock\ClockInterface;
+use Infocyph\Epicrypt\Tests\Support\MutableClock;
 
-function patClock(int $timestamp = 1_700_000_000): object
+function patClock(int $timestamp = 1_700_000_000): MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new MutableClock($timestamp);
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ */
 function patSigningKeys(KeyPurpose $purpose = KeyPurpose::API_PERSONAL_TOKEN_SIGNING): AsymmetricSigningKeySet
 {
     $issuer = 'https://issuer.example.test';
@@ -229,3 +232,82 @@ it('fails closed when personal-token uniqueness conflicts exhaust the retry budg
     expect(fn () => $manager->issue('user-1', 'blocked', ['read']))
         ->toThrow(ConfigurationException::class, 'Unable to persist a unique personal access token.');
 });
+
+it('preserves the requested absolute expiry across a delayed uniqueness retry', function () {
+    $clock = patClock();
+    $store = $this->createMock(PersonalAccessTokenStoreInterface::class);
+    $attempts = 0;
+    $store->expects($this->exactly(2))->method('create')->willReturnCallback(
+        static function (PersonalAccessTokenRecord $record) use ($clock, &$attempts): bool {
+            if ($record->expiresAt !== 1_700_000_060) {
+                throw new \RuntimeException('Personal-token expiry changed during retry.');
+            }
+            if (++$attempts === 1) {
+                $clock->timestamp += 5;
+
+                return false;
+            }
+
+            return true;
+        },
+    );
+    $manager = new PersonalAccessTokenManager(
+        patSigningKeys(),
+        $store,
+        new PersonalAccessTokenPolicy('https://api.example.test'),
+        clock: $clock,
+    );
+    $issue = $manager->issue('user-1', 'retry', ['read'], 1_700_000_060);
+    expect($issue->record->createdAt)->toBe(1_700_000_005)
+        ->and($issue->record->expiresAt)->toBe(1_700_000_060);
+});
+
+it('does not persist a personal token if its signing key has expired', function () {
+    $clock = patClock();
+    $issuer = 'https://issuer.example.test';
+    $pair = sodium_crypto_sign_keypair();
+    $ring = new KeyRing([
+        new KeyRingEntry(
+            'pat-active',
+            sodium_crypto_sign_publickey($pair),
+            KeyStatus::ACTIVE,
+            KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
+            'EdDSA',
+            notAfter: $clock->timestamp + 1,
+            issuer: $issuer,
+        ),
+    ], $clock);
+    $keys = new AsymmetricSigningKeySet(
+        $issuer,
+        'pat-active',
+        sodium_crypto_sign_secretkey($pair),
+        $ring,
+        AsymmetricJwtAlgorithm::EDDSA,
+        purpose: KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
+    );
+    $store = new InMemoryPersonalAccessTokenStore();
+    $manager = new PersonalAccessTokenManager(
+        $keys,
+        $store,
+        new PersonalAccessTokenPolicy('https://api.example.test'),
+        clock: $clock,
+    );
+    $manager->issue('user-1', 'before-expiry', ['read']);
+    $clock->timestamp++;
+
+    expect(fn () => $manager->issue('user-1', 'after-expiry', ['read']))
+        ->toThrow(SigningKeyReadinessException::class)
+        ->and($manager->list('user-1'))->toHaveCount(1);
+});
+
+it('rejects unbounded personal-token listing before storage dispatch', function (int $limit) {
+    $store = $this->createMock(PersonalAccessTokenStoreInterface::class);
+    $store->expects($this->never())->method('listForSubject');
+    $manager = new PersonalAccessTokenManager(
+        patSigningKeys(),
+        $store,
+        new PersonalAccessTokenPolicy('https://api.example.test'),
+    );
+
+    expect(fn () => $manager->list('user-1', $limit))->toThrow(ConfigurationException::class);
+})->with([0, -1, 1001]);

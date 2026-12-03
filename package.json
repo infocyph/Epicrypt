@@ -2,12 +2,12 @@
   "name": "epicrypt-release-tests",
   "private": true,
   "type": "module",
-  "packageManager": "npm@12.2.1",
+  "packageManager": "npm@12.2.3",
   "devDependencies": {
-    "jose": "6.2.15"
+    "jose": "6.2.19"
   },
   "engines": {
-    "node": ">=26.13.0",
-    "npm": ">=12.2.1"
+    "node": ">=26.14.0",
+    "npm": ">=12.2.3"
   }
 }

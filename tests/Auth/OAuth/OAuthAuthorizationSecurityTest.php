@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use LogicException;
+use RuntimeException;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationAudienceResolverInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequestValidator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
@@ -13,6 +17,11 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthProtocolError;
 use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Tests\Support\InMemoryOAuthClientStore;
 
+/**
+ * @param list<string> $redirectUris
+ * @param list<OAuthGrantType> $grantTypes
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function phaseDSecurityClient(
     bool $enabled = true,
     array $redirectUris = ['https://client.example/callback'],
@@ -134,7 +143,12 @@ it('rejects duplicate singleton parameters without redirecting', function () {
 
 it('contains audience resolver failures within an already validated redirect', function () {
     $resolver = new class implements OAuthAuthorizationAudienceResolverInterface {
-        public function resolve(OAuthClient $client, array $scopes): array
+        /**
+         * @throws \LogicException
+         * @throws \RuntimeException
+         */
+        #[\Override]
+        public function resolve(OAuthClient $client, array $scopes): never
         {
             if (!$client->enabled || $scopes !== ['read']) {
                 throw new LogicException('Audience resolver received unvalidated request state.');

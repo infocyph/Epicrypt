@@ -2,6 +2,45 @@
 
 declare(strict_types=1);
 
+/** @param list<string> $lines */
+function readPhpDocumentationBlock(array $lines, int $start): string
+{
+    $snippet = [];
+    $lineCount = count($lines);
+    for ($cursor = $start; $cursor < $lineCount; ++$cursor) {
+        $candidate = $lines[$cursor];
+        if (trim($candidate) === '') {
+            $snippet[] = '';
+            continue;
+        }
+        if (!str_starts_with($candidate, '   ')) {
+            break;
+        }
+        $snippet[] = substr($candidate, 3);
+    }
+
+    return rtrim(implode("\n", $snippet)) . "\n";
+}
+
+it('includes the full PHP block across blank lines and stops at dedented prose', function () {
+    $lines = [
+        '.. code-block:: php',
+        '',
+        '   <?php',
+        '',
+        '   declare(strict_types=1);',
+        '   ',
+        '   $value = ;',
+        '',
+        'Next section',
+        '------------',
+    ];
+    $source = readPhpDocumentationBlock($lines, 1);
+
+    expect(ltrim($source))->toBe("<?php\n\ndeclare(strict_types=1);\n\n\$value = ;\n")
+        ->and(fn () => token_get_all($source, TOKEN_PARSE))->toThrow(ParseError::class);
+});
+
 it('syntax checks every complete PHP documentation example', function () {
     $documents = glob(dirname(__DIR__, 2) . '/docs/*.rst');
     if ($documents === false) {
@@ -26,25 +65,16 @@ it('syntax checks every complete PHP documentation example', function () {
                 continue;
             }
 
-            $snippet = [];
-            for ($cursor = $line + 1; $cursor < $lineCount; ++$cursor) {
-                $candidate = $lines[$cursor];
-                if ($candidate === '' && $snippet === []) {
-                    continue;
-                }
-                if (!str_starts_with($candidate, '   ')) {
-                    break;
-                }
-                $snippet[] = substr($candidate, 3);
-            }
-
-            $source = rtrim(implode("\n", $snippet)) . "\n";
+            $source = readPhpDocumentationBlock($lines, $line + 1);
             if (!str_starts_with(ltrim($source), '<?php')) {
                 continue;
             }
 
             try {
-                token_get_all($source, TOKEN_PARSE);
+                $tokens = token_get_all($source, TOKEN_PARSE);
+                if ($tokens === []) {
+                    throw new RuntimeException('PHP snippet produced no tokens.');
+                }
             } catch (ParseError $error) {
                 throw new RuntimeException(
                     sprintf('%s:%d contains invalid PHP: %s', $document, $line + 1, $error->getMessage()),

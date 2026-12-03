@@ -145,6 +145,12 @@ with ``CertificateAuthority``. Use ``CertificateChainVerifier``,
 ``CertificateExpiry``, and ``CertificateFingerprint`` for deployment checks;
 use ``Pkcs12`` only where a consumer requires a PFX/P12 bundle.
 
+PKCS#12 import requires password integrity protection and verifies it with
+native OpenSSL before extracting keys, certificates and friendly names.
+Missing or invalid MACs and incorrect passwords raise ``ConfigurationException``.
+Empty passwords remain supported when the container has a valid MAC.
+The container's algorithms must be supported by the linked OpenSSL providers.
+
 Create and inspect a CA-signed certificate
 ------------------------------------------
 
@@ -344,3 +350,7 @@ it:
 
    $rsa4096 = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_4096)->generate();
    $p384 = KeyPairGenerator::ec(OpenSslCurveName::SECP384R1)->generate();
+
+Native key exchange rejects low-order peer public keys with
+``InvalidKeyException``, including the all-zero public value. Such rejection
+is a cryptographic failure, not a retryable connection failure.

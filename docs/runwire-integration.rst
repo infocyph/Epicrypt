@@ -1,7 +1,7 @@
 Runwire integration
 ===================
 
-Epicrypt 3.3 optionally borrows an existing Runwire 3 execution context
+Epicrypt optionally borrows an existing Runwire 4 execution context
 to check cancellation and deadlines during lengthy streaming operations.
 Without Runwire installed or without an explicit context, all existing crypto,
 file and remote JOSE paths remain ordinary synchronous PHP operations.
@@ -9,11 +9,11 @@ file and remote JOSE paths remain ordinary synchronous PHP operations.
 Installation and ownership
 --------------------------
 
-Only callers opting into this integration install infocyph/runwire ^3.0.
+Only callers opting into this integration install infocyph/runwire ^4.0.1.
 
 .. code-block:: bash
 
-   composer require 'infocyph/runwire:^3.0'
+   composer require 'infocyph/runwire:^4.0.1'
 
 The host owns the runtime, request and optional active coroutine scope.
 Epicrypt never starts or stops the runtime, creates workers, owns a task
@@ -89,10 +89,21 @@ output streams may contain partial data: the host owns their publication.
 Remote JWKS cancellation from DNS resolution, HTTP, cache or caller-supplied clock operations is propagated and
 is not converted into a stale cached key result. Stale expiry is checked
 after a failed refresh, including time spent waiting for the transport.
-Regular file and PSR-18 network I/O remain synchronous; caller-owned
-HTTP transports must still set suitable timeouts and enforce DNS pinning.
+Stream reads and writes with borrowed execution check cancellation between
+bounded native I/O operations; partial write retries use bounded buffers.
+Header parsing checks cancellation periodically and preserves cancellation
+instead of wrapping it as invalid ciphertext. A blocking native read/write
+or filesystem lock cannot be interrupted by these cooperative checks; hosts
+must supply suitable stream timeout and scheduling policies.
+Regular file and remote JOSE I/O remain synchronous at the Epicrypt boundary;
+caller-owned approved-peer transports must enforce the transport contract and
+bounded timeouts, and propagate borrowed cancellation. Remote DNS names with a
+borrowed context require a ``ContextAwareRemoteJoseHostResolverInterface``
+implementation that enforces the host's deadline during DNS resolution.
+The native synchronous resolver is not cancellable mid-lookup and is not used
+for a context-bound DNS request.
 
-Runwire ^3.0 is the tested optional integration baseline. The package does
+Runwire ^4.0.1 is the tested optional integration baseline. The package does
 not impose a Composer conflict on applications using other Runwire versions;
 those applications must validate their chosen integration. No production
 Pathwise dependency is introduced. See :doc:`data-protection`, :doc:`integrity`, and

@@ -2,11 +2,12 @@ Password security
 =================
 
 ``PasswordHasher`` writes Argon2id by default and treats it as the modern
-password-hashing profile for Epicrypt 3. Argon2i is verification-only legacy
+password-hashing profile. Argon2i is verification-only legacy
 material: an existing Argon2i hash can still be verified by PHP and
 ``verifyAndRehash()`` migrates it to the configured Argon2id policy after a
 successful login. Bcrypt remains an explicit compatibility write profile and
-rejects passwords longer than 72 bytes. Never encrypt passwords or use a fast
+rejects passwords longer than 72 bytes or containing NUL bytes, including
+when verifying legacy bcrypt hashes. Never encrypt passwords or use a fast
 general-purpose digest as a password hash.
 
 Complete path: register, authenticate, and upgrade credentials
@@ -169,8 +170,12 @@ in a secret manager, separate from the database.
    $secret = $serializer->deserialize($manager->unwrap($wrapped, $masterSecret));
 
 Use ``KeyRing`` with ``KeyPurpose::SECRET_WRAPPING`` for managed master-secret
-rotation. KeyRing-wrapped values always carry an authenticated ``kid``;
-unwrapping never scans the ring when it is missing or unknown. The first key in
+rotation. KeyRing-wrapped values carry a ``kid`` used only as a routing hint;
+unwrapping never scans the ring when it is missing or unknown. The existing
+``eps2`` SecretBox format authenticates the encrypted secret, not the external
+key identifier. Do not reuse identical master keys under different identifiers
+or trust the routing hint as independently authenticated metadata. Use
+:doc:`data-protection` for authenticated purpose and key-id metadata. The first key in
 a manually ordered migration list is the primary and later keys are reported
 as fallbacks. Use ``wrapWithBinaryKey()``/``unwrapWithBinaryKey()`` and the
 ``*BinaryKey*`` rotation methods only when the caller truly owns raw 32-byte
@@ -199,8 +204,11 @@ Existing Argon2i hashes require no separate Epicrypt algorithm option because
        bcryptCost: 12,
    ));
 
-Use the default Argon2id hasher as the target of ``verifyAndRehash()`` to move
-accounts away from any compatible legacy hash after a successful login.
+Bcrypt hashing and verification reject NUL-containing inputs and passwords
+longer than 72 bytes; hashing raises ``PasswordHashException`` for these
+unsupported inputs. Verification does not silently truncate them. Use the
+default Argon2id hasher as the target of ``verifyAndRehash()`` to move accounts
+away from compatible legacy hashes after a successful login.
 
 Password policy character classes are deliberately ASCII semantics. With
 ``includeAmbiguous: false``, the exact excluded set is ``0O1IlL``; generation

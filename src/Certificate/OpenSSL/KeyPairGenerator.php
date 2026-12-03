@@ -12,6 +12,7 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 
 final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
 {
+    /** @throws ConfigurationException */
     public function __construct(
         private ?OpenSslRsaBits $bits = OpenSslRsaBits::BITS_3072,
         private ?OpenSslCurveName $curve = null,
@@ -21,7 +22,11 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
         }
     }
 
-    /** @return array{private: string, public: string} */
+    /**
+     * @return array{private: string, public: string}
+     * @throws ConfigurationException
+     */
+    #[\Override]
     public function generate(#[\SensitiveParameter] ?string $passphrase = null, bool $asBase64Url = false): array
     {
         $config = $this->bits !== null
@@ -35,11 +40,11 @@ final readonly class KeyPairGenerator implements KeyPairGeneratorInterface
 
         $privateKey = null;
         if (!openssl_pkey_export($resource, $privateKey, $passphrase, $config)
-            || !is_string($privateKey)
             || $privateKey === '') {
             throw new ConfigurationException('Private key export failed.');
         }
 
+        /** @var string $privateKey Native output on successful private-key export. */
         $details = openssl_pkey_get_details($resource);
         if (!is_array($details) || !is_string($details['key'] ?? null) || $details['key'] === '') {
             throw new ConfigurationException('Public key export failed.');

@@ -74,7 +74,7 @@ Representative host RPM acceptance
 ----------------------------------
 
 The CI PHPBench jobs are *component evidence*, not production-equivalent
-throughput certification. For 3.2, use a matched PHP-FPM (or an explicitly
+throughput certification. Use a matched PHP-FPM (or an explicitly
 supported persistent-host) deployment of baseline and candidate on the same
 class of hardware with the same concurrency, routes, service topology,
 Composer dependency versions, PHP version, OPcache configuration and warm-up.
@@ -142,7 +142,7 @@ BusyBox memory units are unsuitable for the RSS guard. Image identities
 and runtime configuration are retained with every report.
 
 The fixture installs one identical production dependency set, including
-host-owned Runwire ^3.0 and Nyholm PSR-7. All variants use the same four static
+host-owned Runwire ^4.0.1 and Nyholm PSR-7. All variants use the same four static
 FPM workers, OPcache configuration, tmpfs and network endpoint. Nginx selects
 the variant's immutable source/dependency tree through an explicit map;
 preflight checks verify the deployment header returned by that tree.
@@ -160,10 +160,23 @@ and does not certify disk or external storage throughput.
 
 Each response validates a 64 KiB-class atomic file-protection round trip,
 integrity, JWT verification, and a JWKS cache miss and hit through an in-memory
-PSR-18 fixture. Borrowed calls also verify cancellation and request ownership.
+HTTP fixture. The harness uses an approved-peer adapter on the candidate and
+the legacy PSR-18 path on historical references that lack the contract. This
+fixture is not a real-network peer-admission test; independent HTTPS CI
+covers that boundary. Borrowed calls also verify cancellation and request ownership.
 This measures Epicrypt's remote boundary overhead, not external network latency.
-Both unbound and borrowed calls compare against the preceding published
-release, tag 3.2, for the Epicrypt 3.3 candidate. ``HOST_BASELINE_REF`` selects
+Borrowed concurrency-1 jobs also retain short, separate 10-second diagnostics
+for the stream, JOSE and cancellation scenarios on both source variants.
+These validate response accounting and retain raw logs and successful RPM,
+but are not qualification measurements. The full mixed warmup and three
+60-second paired trials, resource, soak and replacement gates still apply.
+Both unbound and borrowed calls default to the preceding published tag 3.3
+(commit ``65cf0e619d22ece5a2e52cfaa3988120cf170ff6``). The shared Runwire
+4.0.1-compatible dependency set isolates Epicrypt source changes rather than
+measuring differences between historical dependency graphs. Candidate borrowed
+calls use the context-aware deterministic resolver; older variants retain the
+legacy fixture contract. Each measured mode checks the full workload before
+warmup. These comparisons do not replace published-package compatibility tests. ``HOST_BASELINE_REF`` selects
 the unbound reference; ``HOST_BORROWED_BASELINE_REF`` defaults to that same
 reference. Values are locally available Git revision strings (tags, branches
 or commit IDs); unset or empty values use those defaults. Both are validated
@@ -223,7 +236,7 @@ For a sustained persistent-process check, set
 The smoke also checks 20,000 discarded bindings within one live coroutine task
 against the existing 2 MiB heap-growth budget.
 
-Persistent Runwire host acceptance also runs in CI on PHP 8.4 and 8.5:
+Persistent Runwire host acceptance also runs in CI on PHP 8.4, 8.5 and 8.6:
 ``tests/Smoke/persistent-runwire-host.php`` validates 2,000 long-lived
 request operations per process after warmup, alternating isolated tenants,
 cancelled sibling requests, closed request reuse, heap-growth bounds, and a

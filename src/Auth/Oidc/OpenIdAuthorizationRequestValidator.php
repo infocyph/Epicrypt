@@ -24,6 +24,7 @@ final readonly class OpenIdAuthorizationRequestValidator
      * safe redirect target and exact client/request binding.
      *
      * @param array<string, string|list<string>> $parameters
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function validate(array $parameters): OpenIdAuthorizationResult
     {
@@ -64,6 +65,7 @@ final readonly class OpenIdAuthorizationRequestValidator
     /**
      * @param string|list<string>|null $value
      * @return list<string>
+     * @throws \InvalidArgumentException
      */
     private function acrValues(string|array|null $value): array
     {
@@ -81,6 +83,7 @@ final readonly class OpenIdAuthorizationRequestValidator
         return $values;
     }
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     private function invalid(string $redirectUri, ?string $state): OpenIdAuthorizationResult
     {
         return OpenIdAuthorizationResult::rejected(new OAuthProtocolError(
@@ -90,7 +93,10 @@ final readonly class OpenIdAuthorizationRequestValidator
         ));
     }
 
-    /** @param string|list<string>|null $value */
+    /**
+     * @param string|list<string>|null $value
+     * @throws \InvalidArgumentException
+     */
     private function maximumAuthenticationAge(string|array|null $value): ?int
     {
         if ($value === null) {
@@ -103,7 +109,10 @@ final readonly class OpenIdAuthorizationRequestValidator
         return (int) $value;
     }
 
-    /** @param array<string, string|list<string>> $parameters */
+    /**
+     * @param array<string, string|list<string>> $parameters
+     * @throws \InvalidArgumentException
+     */
     private function optionalText(array $parameters, string $name, int $maximumBytes): ?string
     {
         if (!array_key_exists($name, $parameters)) {
@@ -120,6 +129,7 @@ final readonly class OpenIdAuthorizationRequestValidator
     /**
      * @param string|list<string>|null $value
      * @return list<OpenIdPrompt>
+     * @throws \InvalidArgumentException
      */
     private function prompts(string|array|null $value): array
     {

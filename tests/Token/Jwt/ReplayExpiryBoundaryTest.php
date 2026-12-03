@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Token\Jwt;
+
+use InvalidArgumentException;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Token\InvalidTokenException;
 use Infocyph\Epicrypt\Token\Jwt\AsymmetricJwt;
 use Infocyph\Epicrypt\Token\Jwt\DpopProof;
@@ -16,16 +20,9 @@ use Infocyph\Epicrypt\Token\Jwt\JwtReplayStoreInterface;
 use Infocyph\Epicrypt\Token\Jwt\SymmetricJwt;
 use Psr\Clock\ClockInterface;
 
-function replayBoundaryClock(int $timestamp): ClockInterface
+function replayBoundaryClock(int $timestamp): \Infocyph\Epicrypt\Tests\Support\MutableClock
 {
-    return new class($timestamp) implements ClockInterface {
-        public function __construct(public int $timestamp) {}
-
-        public function now(): DateTimeImmutable
-        {
-            return new DateTimeImmutable('@' . $this->timestamp);
-        }
-    };
+    return new \Infocyph\Epicrypt\Tests\Support\MutableClock($timestamp);
 }
 
 function expiringReplayStore(ClockInterface $clock): JwtReplayStoreInterface
@@ -36,6 +33,7 @@ function expiringReplayStore(ClockInterface $clock): JwtReplayStoreInterface
 
         public function __construct(private ClockInterface $clock) {}
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             $now = $this->clock->now()->getTimestamp();
@@ -51,6 +49,7 @@ function expiringReplayStore(ClockInterface $clock): JwtReplayStoreInterface
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -112,6 +111,7 @@ it('retains replay state through acceptance for single-use token policies', func
         'reset' => JwtPolicy::passwordReset('issuer', 'web'),
         'email' => JwtPolicy::emailVerification('issuer', 'web'),
         'action' => JwtPolicy::singleUseAction('issuer', 'web'),
+        default => throw new InvalidArgumentException('Unexpected replay fixture purpose.'),
     };
     $policy = new JwtPolicy('issuer', 'web', $base->expectedType, leewaySeconds: $leeway, replayMode: JwtReplayMode::SINGLE_USE);
     $claims = new JwtClaims('issuer', 'user', ['web'], 1010, 1000, 1000, 'replay-' . $purpose);
@@ -145,6 +145,7 @@ it('does not consume replay state for rejected JWT signatures or claims', functi
     $store = new class implements JwtReplayStoreInterface {
         public int $attempts = 0;
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -153,6 +154,7 @@ it('does not consume replay state for rejected JWT signatures or claims', functi
             return $this->attempts === 1;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -182,6 +184,7 @@ it('saturates single-use retention at the maximum integer expiry', function () {
     $store = new class implements JwtReplayStoreInterface {
         public ?int $deadline = null;
 
+        #[\Override]
         public function consume(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId);
@@ -190,6 +193,7 @@ it('saturates single-use retention at the maximum integer expiry', function () {
             return true;
         }
 
+        #[\Override]
         public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
         {
             unset($namespace, $tokenId, $expiresAt);
@@ -240,4 +244,22 @@ it('does not consume DPoP state for rejected bindings and blocks future-skew dup
     $clock->timestamp = 1006;
     expect(fn () => $dpop->verify(...$args, accessToken: 'bound-token', nonce: 'expected-nonce'))
         ->toThrow(InvalidTokenException::class);
+});
+
+it('rejects ambiguous DPoP URIs, private JWK members and delimiter floods', function () {
+    $clock = replayBoundaryClock(1000);
+    $pair = KeyPairGenerator::sodiumSign()->generate();
+    $jwk = new Jwks()->exportOkpPublicKey($pair['public'], 'key-1');
+    $dpop = new DpopProof($clock);
+    $algorithm = AsymmetricJwtAlgorithm::EDDSA;
+    $store = expiringReplayStore($clock);
+    $uri = 'https://api.example/endpoint';
+    $proof = $dpop->issue('GET', $uri . '?v=1', $pair['private'], $jwk, $algorithm);
+    foreach ([$uri . "\n", $uri . ' ', $uri . '\\path', 'https://api.example:0/endpoint'] as $invalid) {
+        expect(fn () => $dpop->issue('GET', $invalid, $pair['private'], $jwk, $algorithm))->toThrow(ConfigurationException::class)
+            ->and(fn () => $dpop->verify($proof, 'GET', $invalid, $algorithm, $store))->toThrow(ConfigurationException::class);
+    }
+    expect(fn () => $dpop->issue('GET', $uri, $pair['private'], $jwk + ['oth' => []], $algorithm))->toThrow(ConfigurationException::class)
+        ->and(fn () => $dpop->verify($proof . str_repeat('.', 65_536), 'GET', $uri, $algorithm, $store))->toThrow(InvalidTokenException::class)
+        ->and($dpop->verify($proof, 'GET', $uri . '?v=2', $algorithm, $store)['htm'])->toBe('GET');
 });

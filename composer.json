@@ -15,25 +15,29 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-filter": "*",
         "ext-hash": "*",
         "ext-json": "*",
         "ext-openssl": "*",
         "ext-sodium": "*",
-        "phpseclib/phpseclib": "^4.0.3",
+        "phpseclib/phpseclib": "^4.0.4",
         "psr/clock": "^1.0",
-        "psr/http-client": "^1.0",
+        "psr/http-client": "^1.0.3",
         "psr/http-factory": "^1.1",
         "psr/simple-cache": "^3.0"
     },
     "require-dev": {
-        "infocyph/pathwise": "^4.2.1",
+        "ext-curl": "*",
+        "ext-tokenizer": "*",
+        "infocyph/pathwise": "^4.3",
         "infocyph/phpforge": "dev-main@dev",
-        "infocyph/runwire": "^3.0",
-        "nyholm/psr7": "^1.8.2",
+        "infocyph/runwire": "^4.0.1",
+        "nyholm/psr7": "^1.8.3",
         "php-http/mock-client": "^1.6.1"
     },
     "suggest": {
-        "infocyph/runwire": "^3.0: Optional borrowed runtime cancellation and coroutine checkpoints for stream and remote JOSE operations."
+        "ext-curl": "Optional approved-peer remote JOSE transport (libcurl 7.85 or later).",
+        "infocyph/runwire": "^4.0.1: Optional borrowed runtime cancellation and coroutine checkpoints for stream and remote JOSE operations."
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
@@ -57,6 +61,47 @@
         "classmap-authoritative": true,
         "optimize-autoloader": true,
         "sort-packages": true
+    },
+    "extra": {
+        "phpforge": {
+            "skipper_policy": {
+                "default": "deny",
+                "rules": [
+                    {
+                        "directive": "@psalm-taint-escape",
+                        "paths": [
+                            "src/Token/Jwt/CurlRemoteJoseTransport.php"
+                        ],
+                        "reason": "Only the private httpUrl return value is a validated HTTP(S) URL; the native protocol allowlist prevents local file access and independent controls reject non-HTTP schemes.",
+                        "security": {
+                            "sanitizer": "src/Token/Jwt/CurlRemoteJoseTransport.php",
+                            "sha256": "ab3beb9949fb5311509a463d4193b709eda5533a8aaa70bfb634d1fe1c8c98a9",
+                            "tests": [
+                                "tests/Smoke/remote-jose-peer.php",
+                                "tests/Token/Jwt/RemoteJwksTest.php"
+                            ]
+                        },
+                        "taint": "file"
+                    },
+                    {
+                        "directive": "@psalm-taint-escape",
+                        "paths": [
+                            "src/Token/Jwt/CurlRemoteJoseTransport.php"
+                        ],
+                        "reason": "The private httpUrl and resolveEntry return values feed only the approved-peer cURL transport after public numeric peer validation; exact connected-peer and port admission, fixed authority, TLS verification, and no proxy or redirect are required before HTTP dispatch.",
+                        "security": {
+                            "sanitizer": "src/Token/Jwt/CurlRemoteJoseTransport.php",
+                            "sha256": "ab3beb9949fb5311509a463d4193b709eda5533a8aaa70bfb634d1fe1c8c98a9",
+                            "tests": [
+                                "tests/Smoke/remote-jose-peer.php",
+                                "tests/Token/Jwt/RemoteJwksTest.php"
+                            ]
+                        },
+                        "taint": "ssrf"
+                    }
+                ]
+            }
+        }
     },
     "scripts": {
         "benchmark:auth": "@php benchmarks/authentication.php",

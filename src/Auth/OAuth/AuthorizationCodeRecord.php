@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Internal\Json;
 
 final readonly class AuthorizationCodeRecord
 {
+    /** @throws ConfigurationException */
     public function __construct(
         public string $codeId,
         public string $authorizationId,
@@ -32,6 +33,10 @@ final readonly class AuthorizationCodeRecord
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     */
     public static function fromCode(AuthorizationCode $code): self
     {
         return new self(

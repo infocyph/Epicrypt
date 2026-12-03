@@ -17,6 +17,12 @@ final readonly class FileHasher
 
     public function __construct(private IntegrityAlgorithm $algorithm = IntegrityAlgorithm::SHA256) {}
 
+    /**
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws HashingException
+     * @throws FileAccessException
+     */
     public function hash(string $path, bool $binary = false, ?int $length = null, ?RunwireExecutionContext $context = null): string
     {
         $context?->assertActive();
@@ -37,6 +43,11 @@ final readonly class FileHasher
      * Hash from the current stream position through EOF. The caller owns the stream lifecycle.
      *
      * @param resource $stream
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
      */
     public function hashStream(mixed $stream, bool $binary = false, ?int $length = null, ?RunwireExecutionContext $context = null): string
     {
@@ -48,6 +59,12 @@ final readonly class FileHasher
             : $this->hashPhp($stream, $binary, $length, $context);
     }
 
+    /**
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     */
     public function verify(
         string $path,
         #[\SensitiveParameter]
@@ -68,6 +85,11 @@ final readonly class FileHasher
      * Verify from the current stream position through EOF. The caller owns the stream lifecycle.
      *
      * @param resource $stream
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
      */
     public function verifyStream(
         mixed $stream,
@@ -85,6 +107,9 @@ final readonly class FileHasher
         return hash_equals($this->hashStream($stream, $binary, $length, $context), $digest);
     }
 
+    /**
+     * @throws HashingException
+     */
     private function blake2bLength(?int $length): int
     {
         $length ??= SODIUM_CRYPTO_GENERICHASH_BYTES;
@@ -99,8 +124,12 @@ final readonly class FileHasher
         return $length;
     }
 
+    /** @throws HashingException */
     private function digestIsWellFormed(string $digest, bool $binary, ?int $length): bool
     {
+        if ($length !== null && $this->algorithm !== IntegrityAlgorithm::BLAKE2B) {
+            throw new HashingException('Digest length is configurable only for BLAKE2b.');
+        }
         $expectedBytes = $this->algorithm === IntegrityAlgorithm::BLAKE2B
             ? $this->blake2bLength($length)
             : strlen(hash($this->algorithm->value, '', true));
@@ -110,7 +139,14 @@ final readonly class FileHasher
             : strlen($digest) === $expectedBytes * 2 && strspn($digest, '0123456789abcdefABCDEF') === strlen($digest);
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @throws FileAccessException
+     * @throws HashingException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
+     */
     private function hashBlake2b(mixed $stream, bool $binary, ?int $length, ?RunwireExecutionContext $context): string
     {
         $outputLength = $this->blake2bLength($length);
@@ -118,7 +154,7 @@ final readonly class FileHasher
         $finalized = false;
 
         try {
-            while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE)) !== null) {
+            while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE, $context)) !== null) {
                 $context?->checkpoint();
                 sodium_crypto_generichash_update($state, $chunk);
             }
@@ -134,7 +170,14 @@ final readonly class FileHasher
         }
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @throws HashingException
+     * @throws FileAccessException
+     * @throws CancelledException
+     * @throws LogicException
+     * @throws \InvalidArgumentException
+     */
     private function hashPhp(mixed $stream, bool $binary, ?int $length, ?RunwireExecutionContext $context): string
     {
         if ($length !== null) {
@@ -142,7 +185,7 @@ final readonly class FileHasher
         }
 
         $hashContext = hash_init($this->algorithm->value);
-        while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE)) !== null) {
+        while (($chunk = StreamIO::readChunk($stream, self::STREAM_CHUNK_SIZE, $context)) !== null) {
             $context?->checkpoint();
             hash_update($hashContext, $chunk);
         }

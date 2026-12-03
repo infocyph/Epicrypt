@@ -13,6 +13,11 @@ final readonly class EmailVerificationToken extends AbstractPurposeToken
 
     protected const int MAX_TTL_SECONDS = 7 * 86400;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     public function issue(string $userId, string $email): string
     {
         $this->assertIdentifier($userId, 'Email-verification user ID');
@@ -21,6 +26,10 @@ final readonly class EmailVerificationToken extends AbstractPurposeToken
         return $this->issueSubjectAndClaim(SecurityTokenPurpose::EMAIL_VERIFICATION, $userId, 'email', $email);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function verify(#[\SensitiveParameter] string $token, string $userId, string $email): bool
     {
         if (!$this->isValidIdentifier($userId, 'Email-verification user ID') || !$this->isValidEmail($email)) {
@@ -30,6 +39,7 @@ final readonly class EmailVerificationToken extends AbstractPurposeToken
         return $this->verifySubjectAndClaim(SecurityTokenPurpose::EMAIL_VERIFICATION, $token, $userId, 'email', $email);
     }
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     private function assertEmail(string $email): void
     {
         $this->assertIdentifier($email, 'Email-verification email');

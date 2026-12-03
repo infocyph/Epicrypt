@@ -18,8 +18,11 @@ final readonly class OAuthClientKeySet
     /** @var non-empty-list<array<string, mixed>> */
     private array $keys;
 
-    /** @param array{keys?: mixed} $jwks */
-    public function __construct(array $jwks)
+    /**
+     * @param array{keys?: mixed} $jwks
+     * @throws ConfigurationException
+     */
+    public function __construct(#[\SensitiveParameter] array $jwks)
     {
         $keys = $jwks['keys'] ?? null;
         if (!is_array($keys)
@@ -41,11 +44,13 @@ final readonly class OAuthClientKeySet
             $normalized[] = $candidate;
         }
 
-        /** @var non-empty-list<array<string, mixed>> $normalized */
         $this->keys = $normalized;
     }
 
-    /** @return list<AsymmetricJwtAlgorithm> */
+    /**
+     * @return list<AsymmetricJwtAlgorithm>
+     * @throws LogicException
+     */
     public function algorithms(): array
     {
         $seen = [];
@@ -66,6 +71,7 @@ final readonly class OAuthClientKeySet
         return $algorithms;
     }
 
+    /** @throws KeyResolutionException */
     public function resolvePublicKey(?string $kid, AsymmetricJwtAlgorithm $algorithm): string
     {
         $matches = [];
@@ -96,8 +102,11 @@ final readonly class OAuthClientKeySet
         return ['keys' => $this->keys];
     }
 
-    /** @param array<string, mixed> $jwk */
-    private static function assertPublicSigningKey(array $jwk): void
+    /**
+     * @param array<string, mixed> $jwk
+     * @throws ConfigurationException
+     */
+    private static function assertPublicSigningKey(#[\SensitiveParameter] array $jwk): void
     {
         foreach (['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'] as $privateMember) {
             if (array_key_exists($privateMember, $jwk)) {
@@ -113,7 +122,7 @@ final readonly class OAuthClientKeySet
     }
 
     /** @param array<string, mixed> $jwk */
-    private static function importPublicKey(array $jwk, AsymmetricJwtAlgorithm $algorithm): string
+    private static function importPublicKey(#[\SensitiveParameter] array $jwk, AsymmetricJwtAlgorithm $algorithm): string
     {
         $jwks = new Jwks();
 
@@ -125,8 +134,9 @@ final readonly class OAuthClientKeySet
     /**
      * @param array<array-key, mixed> $input
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
-    private static function stringKeyArray(array $input): array
+    private static function stringKeyArray(#[\SensitiveParameter] array $input): array
     {
         $result = [];
         foreach ($input as $name => $value) {
@@ -139,7 +149,10 @@ final readonly class OAuthClientKeySet
         return $result;
     }
 
-    /** @return array{array<string, mixed>, string} */
+    /**
+     * @return array{array<string, mixed>, string}
+     * @throws ConfigurationException
+     */
     private static function validatedKey(#[\SensitiveParameter] mixed $key): array
     {
         if (!is_array($key) || array_is_list($key)) {

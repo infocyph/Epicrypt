@@ -22,6 +22,7 @@ final readonly class OAuthAuthorizationApproval
     /**
      * @param array<array-key, mixed> $scopes
      * @param array<array-key, mixed> $authenticationMethods
+     * @throws ConfigurationException
      */
     public function __construct(
         public string $subject,
@@ -57,7 +58,10 @@ final readonly class OAuthAuthorizationApproval
         );
     }
 
-    /** @param array<array-key, mixed> $approvedScopes */
+    /**
+     * @param array<array-key, mixed> $approvedScopes
+     * @throws ConfigurationException
+     */
     public static function fromInteraction(
         OAuthAuthorizationInteraction $interaction,
         array $approvedScopes,

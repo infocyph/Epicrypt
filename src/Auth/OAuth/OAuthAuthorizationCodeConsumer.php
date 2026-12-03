@@ -17,6 +17,10 @@ final readonly class OAuthAuthorizationCodeConsumer
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function consume(
         #[\SensitiveParameter]
         string $token,
@@ -41,12 +45,23 @@ final readonly class OAuthAuthorizationCodeConsumer
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::PKCE_MISMATCH);
         }
 
+        return $this->consumeBoundCode($code);
+    }
+
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
+    private function consumeBoundCode(AuthorizationCode $code): OAuthAuthorizationCodeConsumeResult
+    {
+        $authorization = $this->matchingAuthorization($code);
         $now = $this->clock->now()->getTimestamp();
-        $authorization = $this->authorizations->find($code->authorizationId);
-        if (!$authorization instanceof OAuthAuthorizationRecord
-            || !$authorization->isActive($now)
-            || !$authorization->matchesCode($code)) {
+        if ($authorization === null || !$authorization->isActive($now)) {
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::AUTHORIZATION_INACTIVE);
+        }
+
+        if ($now >= $code->expiresAt) {
+            return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::EXPIRED);
         }
 
         $status = $this->codes->consume(AuthorizationCodeRecord::fromCode($code), $now);
@@ -58,13 +73,23 @@ final readonly class OAuthAuthorizationCodeConsumer
             });
         }
 
-        $authorization = $this->authorizations->find($code->authorizationId);
-        if (!$authorization instanceof OAuthAuthorizationRecord
-            || !$authorization->isActive($now)
-            || !$authorization->matchesCode($code)) {
+        $authorization = $this->matchingAuthorization($code);
+        $now = $this->clock->now()->getTimestamp();
+        if ($authorization === null || !$authorization->isActive($now)) {
             return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::AUTHORIZATION_INACTIVE);
         }
 
+        if ($now >= $code->expiresAt) {
+            return OAuthAuthorizationCodeConsumeResult::failure(OAuthAuthorizationCodeConsumeStatus::EXPIRED);
+        }
+
         return OAuthAuthorizationCodeConsumeResult::success($code, $authorization);
+    }
+
+    private function matchingAuthorization(AuthorizationCode $code): ?OAuthAuthorizationRecord
+    {
+        $authorization = $this->authorizations->find($code->authorizationId);
+
+        return $authorization !== null && $authorization->matchesCode($code) ? $authorization : null;
     }
 }

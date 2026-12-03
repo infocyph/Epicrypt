@@ -9,7 +9,9 @@ Destination policy
 ------------------
 
 ``RemoteJwksConfiguration`` is HTTPS-only by default. URLs containing
-credentials or fragments are rejected. Literal private, loopback, link-local,
+credentials, fragments, control characters, ambiguous numeric DNS spellings,
+zero ports or localhost aliases are rejected. Issuer URLs cannot contain a
+query; explicit JWKS URLs may contain valid query parameters. Literal private, loopback, link-local,
 shared, benchmark, documentation, reserved and multicast IPv4/IPv6
 destinations are rejected. A JWKS host must equal the
 configured issuer host unless the application explicitly lists the DNS hostname
@@ -20,13 +22,51 @@ the destination hostname and rejects the request unless every returned address
 is a syntactically valid public IP address. Empty answers, malformed answers,
 non-public addresses (including multicast), IPv4-mapped non-public IPv6
 addresses, and mixed public/non-public answer sets all fail closed.
-A later refresh resolves the host again; a previous public answer is never treated as authority for a future
-request.
+The returned address list is limited to 64 entries. IPv6 transition ranges
+that can conceal IPv4 destinations are rejected. A later refresh resolves the
+host again; a previous public answer is never authority for a future request.
 
-The default resolver uses native A and AAAA DNS lookup. Applications with a
-network-aware HTTP stack may inject ``RemoteJoseHostResolverInterface`` so the
-validation resolver can be coupled to the transport's own resolver or pinning
-policy.
+The default resolver uses native A and AAAA DNS lookup. Applications may
+inject ``RemoteJoseHostResolverInterface`` to use their trusted DNS resolver.
+It must return all candidate addresses, not a filtered public subset.
+Native DNS is synchronous and governed by the system resolver's timeout policy;
+libcurl transfer timeouts do not cover it. When a borrowed Runwire context is
+supplied, DNS names require a host-supplied
+``ContextAwareRemoteJoseHostResolverInterface``. Its resolver receives the
+same context and must bound DNS waits and propagate deadline/cancellation
+before returning. Blocking native or legacy resolvers are rejected before DNS
+or HTTP dispatch in this mode; numeric public addresses need no DNS adapter.
+This is a policy denial and cannot fall back to stale keys. Fresh cache hits
+need no DNS lookup. Epicrypt does not start a resolver task or change process
+DNS settings.
+
+Approved-peer transport boundary
+--------------------------------
+
+A generic PSR-18 client cannot prove which numeric peer receives a request.
+Epicrypt requires an implementation of ``RemoteJoseTransportInterface`` (host-supplied or the optional ``CurlRemoteJoseTransport``), and rejects
+a plain PSR-18 client during construction. The adapter receives the unchanged
+PSR-7 request, the exact policy-approved URI, the non-empty validated numeric peer set and any borrowed
+cancellation context.
+
+The adapter must:
+
+- reject any URI, Host header or request-target change relative to the approved
+  URI; supply canonical URLs that the PSR-17 factory preserves exactly;
+- select and connect only to a member of that exact set, without independent
+  DNS resolution or a fallback connection to a different address;
+- verify the kernel-reported connected peer before transmitting request data;
+- preserve the original request authority, TLS SNI and certificate hostname
+  validation; do not replace the HTTPS hostname with an IP literal;
+- refuse automatic redirects and proxy paths that cannot enforce this policy;
+- use bounded connect, read and overall timeouts, and propagate cancellation;
+- throw ``RemoteJosePolicyException`` for a destination or identity policy
+  denial, rather than disguising it as an ordinary transport failure.
+
+Implement the adapter against a transport that can actually guarantee these
+conditions. A wrapper that simply forwards to PSR-18 is not a compliant
+adapter. Epicrypt does not own the caller's runtime or HTTP connection.
+A transport may also implement PSR-18 for unrelated application calls.
 
 .. code-block:: php
 
@@ -34,55 +74,16 @@ policy.
 
    declare(strict_types=1);
 
-   use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
    use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
    use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 
-   final readonly class ApplicationJoseResolver implements RemoteJoseHostResolverInterface
-   {
-       public function __construct(private \Closure $resolveWithTransportPolicy) {}
-
-       public function resolve(string $hostname): array
-       {
-           return ($this->resolveWithTransportPolicy)($hostname);
-       }
-   }
-
-   // The host supplies a Closure backed by its configured HTTP transport's
-   // DNS lookup/pinning policy. It must return all candidate A/AAAA addresses
-   // as strings, not a selected public subset.
-   // $resolveWithTransportPolicy is provided by the host.
-
+   // The host supplies a compliant RemoteJoseTransportInterface implementation.
    $remote = new RemoteJwks(
-       $psr18Client,
+       $approvedPeerTransport,
        $psr17RequestFactory,
        new RemoteJwksConfiguration('https://issuer.example'),
        $psr16Cache,
-       hostResolver: new ApplicationJoseResolver($resolveWithTransportPolicy),
    );
-
-PSR-18 transport boundary
--------------------------
-
-PSR-18 does not expose the socket's connected IP address and does not standardize
-automatic redirect behavior. Epicrypt therefore cannot truthfully guarantee
-transport-level DNS pinning through an arbitrary PSR-18 client.
-
-For production deployments:
-
-- disable automatic redirects in the supplied HTTP client; this is a security
-  requirement because PSR-18 does not expose redirect history or the final
-  connected destination to Epicrypt;
-- treat every visible 3xx response as a failure (Epicrypt rejects every
-  non-200 response and tests the standard redirect statuses 301, 302, 303,
-  307 and 308);
-- configure short connect and overall/read timeouts in the HTTP client;
-- when DNS-rebinding resistance must include the connected socket, use a client
-  whose resolver/pinning controls can be coupled to the injected
-  ``RemoteJoseHostResolverInterface``;
-- do not configure a proxy or custom transport that can silently reinterpret the
-  validated destination unless that path enforces equivalent public-address
-  policy.
 
 Response and parser bounds
 --------------------------
@@ -103,11 +104,15 @@ Caching and failure behavior
 ``Cache-Control: no-store`` prevents persistence. ``no-cache`` forces network
 revalidation. ``max-age`` is clamped to the configured minimum/maximum TTL.
 Cached JWKS values are structurally revalidated before use; malformed or
-oversized cached values are ignored and refreshed.
+oversized cached values are ignored and refreshed. Remote documents that
+contain symmetric key types or private key members (even null-valued
+members) are policy violations and are not cached or returned. Existing
+contaminated cache entries are invalidated before retrieval.
 
 A bounded stale value may be used only after an ordinary refresh failure while
 its configured stale window is still active after the failed fetch completes.
-Cancellation from the HTTP client, cache or caller-supplied clock propagates
+Cancellation from the HTTP client, cache or caller-supplied clock and
+explicit destination-policy or private-key-admission rejection and PHP programming errors propagate
 instead of returning stale keys. An explicit/forced refresh never
 falls back to stale data. Unknown ``kid`` resolution performs at most one forced
 refresh.
@@ -122,3 +127,62 @@ transport trust guarantees; otherwise isolate the caller-provided cache. Cache
 lookup, write and invalidation failures propagate as key-resolution errors,
 not successful stale JWKS decisions. Stale fallback is limited to fetch failures
 within the configured stale window.
+
+Optional concrete transport
+---------------------------
+
+For synchronous hosts, install the PHP curl extension with libcurl 7.85 or
+later and pass a ``CurlRemoteJoseTransport`` to ``RemoteJwks``. It accepts a
+PSR-17 response factory and stream factory (the same factory may implement
+both). The original authority and TLS name are retained, and the exact
+numeric peer and port are checked before the HTTP request is sent. HTTP
+request targets must use unambiguous origin-form with valid URI characters
+and complete percent-encoded triplets; network-path references beginning
+with two slashes are rejected. Redirects, proxies
+and connection reuse are disabled. Response and header sizes and total
+transfer time are bounded. Curl is not a required core extension. This
+adapter is synchronous; borrowed execution is checked before, during and
+after transfer, but it does not provide a nonblocking Runwire HTTP client.
+Set the transport's maximum response size to match the remote configuration
+if using a non-default bound. Hosts requiring asynchronous execution should
+provide their own verified transport implementing the same interface.
+
+Migration from generic PSR-18 and Runwire 3
+-------------------------------------------
+
+Existing remote JWKS consumers must replace the plain PSR-18 client with a
+verified approved-peer adapter. The optional synchronous adapter can be
+constructed without a Runwire runtime:
+
+.. code-block:: php
+
+   <?php
+
+   declare(strict_types=1);
+
+   use Infocyph\Epicrypt\Token\Jwt\CurlRemoteJoseTransport;
+   use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
+   use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
+
+   // Supply the application's PSR-17 response, stream and request factories.
+   $transport = new CurlRemoteJoseTransport($responseFactory, $streamFactory);
+   $remote = new RemoteJwks(
+       $transport,
+       $requestFactory,
+       new RemoteJwksConfiguration('https://issuer.example'),
+   );
+
+Upgrade optional Runwire integration to the tested 4.0.1 minimum and retain
+caller-owned request and scope lifetimes. The synchronous adapter checks
+borrowed deadlines while transferring but does not yield to a coroutine
+scheduler. If the host needs asynchronous HTTP, provide a verified adapter;
+never wrap a generic client without enforcing the connected-peer contract.
+
+The remote cache namespace changes to v3. Expect an initial network fetch;
+no manual copying of old cached key sets is supported. TLS identity and
+other explicit policy denials never permit stale fallback. Core cryptography
+without remote JOSE does not require curl or Runwire. PKI verification now
+returns false for native certificate verification denial and throws for an
+operational failure; trust inputs must contain exactly one certificate per
+list entry. Existing encrypted payload and token formats are unchanged by
+these boundary changes.

@@ -9,6 +9,9 @@ use Infocyph\Epicrypt\Internal\Base64Url;
 
 final class NonceGenerator
 {
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function generate(int $length = 24, bool $asBase64Url = true): string
     {
         $nonce = random_bytes(LengthGuard::atLeastOne($length, 'Nonce length'));

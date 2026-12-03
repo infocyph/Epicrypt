@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth;
+
+use Closure;
+use Error;
+use Throwable;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequestValidator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
@@ -29,7 +34,10 @@ use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 
-/** @param Closure(): mixed $operation */
+/**
+ * @param Closure(): mixed $operation
+ * @throws \Error
+ */
 function runAuthParserBoundary(Closure $operation): void
 {
     try {
@@ -41,7 +49,24 @@ function runAuthParserBoundary(Closure $operation): void
     }
 }
 
-/** @return array<string, mixed> */
+/**
+ * @return array{
+ *     authorization: OAuthAuthorizationRequestValidator,
+ *     assertion: OAuthClientAssertionValidator,
+ *     client: OAuthClient,
+ *     code: AuthorizationCodeArtifact,
+ *     refresh: RefreshTokenArtifact,
+ *     dpop: DpopProof,
+ *     replay: InMemoryJwtReplayStore,
+ *     id-token: AsymmetricJwt,
+ *     pat: PersonalAccessTokenManager,
+ *     audience: string
+ * }
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+ * @throws \InvalidArgumentException
+ */
 function authParserFixture(): array
 {
     $issuer = 'https://auth-fuzz.example.test';
@@ -140,6 +165,7 @@ it('rejects a deterministic authentication parser corpus without crashes or hang
         'a=b&a=c', 'client_id=x&client_id=y',
     ];
 
+    $processed = 0;
     foreach ($corpus as $input) {
         runAuthParserBoundary(fn () => $fixture['authorization']->validate([
             'client_id' => $input,
@@ -152,7 +178,7 @@ it('rejects a deterministic authentication parser corpus without crashes or hang
         runAuthParserBoundary(fn () => $fixture['assertion']->validate(
             $fixture['client'],
             $input,
-            $fixture['issuer'] ?? 'https://auth-fuzz.example.test/token',
+            'https://auth-fuzz.example.test/token',
         ));
         runAuthParserBoundary(fn () => $fixture['code']->decrypt($input));
         runAuthParserBoundary(fn () => $fixture['refresh']->decryptForStateResolution($input));
@@ -165,7 +191,8 @@ it('rejects a deterministic authentication parser corpus without crashes or hang
         ));
         runAuthParserBoundary(fn () => $fixture['id-token']->verifyResult($input));
         runAuthParserBoundary(fn () => $fixture['pat']->verify($input));
+        $processed++;
     }
 
-    expect(true)->toBeTrue();
+    expect($processed)->toBe(count($corpus));
 });

@@ -21,6 +21,7 @@ abstract readonly class AbstractPurposeToken
 
     private SignedPayloadCodec $codec;
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     public function __construct(
         #[\SensitiveParameter]
         string $secret,
@@ -32,6 +33,7 @@ abstract readonly class AbstractPurposeToken
         $this->codec = new SignedPayloadCodec($secret, clock: $this->clock);
     }
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
     protected function assertIdentifier(string $value, string $label): void
     {
         SecurityPolicy::assertIdentifier($value, $label);
@@ -39,18 +41,26 @@ abstract readonly class AbstractPurposeToken
 
     /**
      * @param array<string, mixed> $claims
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     protected function issueForPurpose(SecurityTokenPurpose $purpose, array $claims): string
     {
         $purposeValue = $purpose->value;
+        $now = $this->clock->now()->getTimestamp();
 
         return $this->codec->issue(
             ['purpose' => $purposeValue] + $claims,
-            $this->clock->now()->getTimestamp() + $this->ttlSeconds,
+            $now + $this->ttlSeconds,
             $purposeValue,
+            $now,
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     protected function issueSubjectAndClaim(SecurityTokenPurpose $purpose, string $subject, string $claimName, string $claimValue): string
     {
         return $this->issueForPurpose($purpose, [
@@ -72,6 +82,8 @@ abstract readonly class AbstractPurposeToken
 
     /**
      * @param array<string, string> $expectedStringClaims
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     protected function verifyForPurpose(
         SecurityTokenPurpose $purpose,
@@ -81,7 +93,7 @@ abstract readonly class AbstractPurposeToken
     ): bool {
         try {
             $purposeValue = $purpose->value;
-            $claims = $this->codec->verify($token, $purposeValue);
+            $claims = $this->codec->verify($token, $purposeValue, requireExpiry: true);
 
             if (($claims['purpose'] ?? null) !== $purposeValue) {
                 return false;
@@ -93,6 +105,10 @@ abstract readonly class AbstractPurposeToken
         }
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     protected function verifySubjectAndClaim(
         SecurityTokenPurpose $purpose,
         #[\SensitiveParameter]

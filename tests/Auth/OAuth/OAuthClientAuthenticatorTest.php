@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
+use DateTimeZone;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClient;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAssertionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAssertionValidator;
@@ -10,6 +14,7 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationMethod;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticator;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientKeySet;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientSecret;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthClientStoreInterface;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthClientType;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthGrantType;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
@@ -62,6 +67,7 @@ it('authenticates private_key_jwt and exposes replay only as an audit-safe inter
     $clock = new class($now) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
 
+        #[\Override]
         public function now(): DateTimeImmutable
         {
             return (new DateTimeImmutable('@' . $this->timestamp))->setTimezone(new DateTimeZone('UTC'));
@@ -91,4 +97,51 @@ it('authenticates private_key_jwt and exposes replay only as an audit-safe inter
         ->and($second->authenticated)->toBeFalse()
         ->and($second->reason)->toBe(OAuthClientAuthenticationFailureReason::REPLAYED_ASSERTION)
         ->and($second->assertionStatus)->toBe(OAuthClientAssertionStatus::REPLAYED);
+});
+
+it('rejects malformed client identifiers without invoking authoritative storage', function (string $clientId) {
+    $clients = $this->createMock(OAuthClientStoreInterface::class);
+    $clients->expects($this->never())->method('find');
+    $authenticator = new OAuthClientAuthenticator(
+        $clients,
+        new OAuthClientAssertionValidator(new InMemoryJwtReplayStore()),
+    );
+
+    expect($authenticator->authenticateSecret($clientId, OAuthClientAuthenticationMethod::CLIENT_SECRET_BASIC, 'secret')->reason)
+        ->toBe(OAuthClientAuthenticationFailureReason::INVALID_CLIENT)
+        ->and($authenticator->authenticatePrivateKeyJwt($clientId, 'invalid', 'https://auth.example/token')->reason)
+        ->toBe(OAuthClientAuthenticationFailureReason::INVALID_CLIENT);
+})->with([
+    'empty' => [''],
+    'overlong' => [str_repeat('x', 256)],
+    'control character' => ["client\nid"],
+]);
+
+it('rejects a client store record whose identity differs from the requested client', function () {
+    $client = new OAuthClient(
+        clientId: 'registered-client',
+        type: OAuthClientType::CONFIDENTIAL,
+        enabled: true,
+        redirectUris: [],
+        grantTypes: [OAuthGrantType::CLIENT_CREDENTIALS],
+        scopes: [],
+        audiences: ['orders-api'],
+        authenticationMethods: [OAuthClientAuthenticationMethod::CLIENT_SECRET_BASIC],
+        secret: OAuthClientSecret::fromHash(password_hash('secret', PASSWORD_BCRYPT, ['cost' => 4])),
+    );
+    $clients = $this->createMock(OAuthClientStoreInterface::class);
+    $clients->expects($this->once())->method('find')->with('alias')->willReturn($client);
+    $authenticator = new OAuthClientAuthenticator(
+        $clients,
+        new OAuthClientAssertionValidator(new InMemoryJwtReplayStore()),
+    );
+
+    expect($authenticator->authenticateSecret('alias', OAuthClientAuthenticationMethod::CLIENT_SECRET_BASIC, 'secret')->reason)
+        ->toBe(OAuthClientAuthenticationFailureReason::INVALID_CLIENT);
+});
+
+it('rejects NUL-containing bcrypt OAuth secrets without changing valid authentication', function () {
+    $secret = OAuthClientSecret::fromHash(password_hash('valid-secret', PASSWORD_BCRYPT, ['cost' => 4]));
+    expect($secret->verify('valid-secret'))->toBeTrue()
+        ->and($secret->verify("valid-secret\0suffix"))->toBeFalse();
 });

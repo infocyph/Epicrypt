@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Epicrypt\Crypto;
 
+use Infocyph\Epicrypt\Exception\ConfigurationException;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\EncryptionException;
 use Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException;
@@ -14,6 +15,7 @@ use Infocyph\Epicrypt\Internal\VersionedPayload;
 
 final class PublicKeyBoxCipher
 {
+    /** @throws DecryptionException */
     public function decrypt(
         string $ciphertext,
         string $senderPublicKey,
@@ -33,6 +35,7 @@ final class PublicKeyBoxCipher
         }
     }
 
+    /** @throws DecryptionException */
     public function decryptWithBinaryKeys(
         string $ciphertext,
         string $senderPublicKey,
@@ -53,11 +56,21 @@ final class PublicKeyBoxCipher
             throw new DecryptionException('Invalid ciphertext format.');
         }
 
-        $plaintext = sodium_crypto_box_open(
-            Base64Url::decode($parsedPayload->parts[1]),
-            Base64Url::decode($parsedPayload->parts[0]),
-            sodium_crypto_box_keypair_from_secretkey_and_publickey($recipientPrivate, $senderPublic),
-        );
+        try {
+            $nonce = Base64Url::decode($parsedPayload->parts[0]);
+            $encrypted = Base64Url::decode($parsedPayload->parts[1]);
+            if (strlen($nonce) !== SODIUM_CRYPTO_BOX_NONCEBYTES
+                || strlen($encrypted) < SODIUM_CRYPTO_BOX_MACBYTES) {
+                throw new DecryptionException('Invalid public key-box payload lengths.');
+            }
+            $plaintext = sodium_crypto_box_open(
+                $encrypted,
+                $nonce,
+                sodium_crypto_box_keypair_from_secretkey_and_publickey($recipientPrivate, $senderPublic),
+            );
+        } catch (ConfigurationException|\SodiumException $exception) {
+            throw new DecryptionException('Invalid public key-box payload or key material.', 0, $exception);
+        }
 
         if (!is_string($plaintext)) {
             throw new DecryptionException('Public key-box decryption failed.');
@@ -66,6 +79,7 @@ final class PublicKeyBoxCipher
         return $plaintext;
     }
 
+    /** @throws EncryptionException */
     public function encrypt(
         #[\SensitiveParameter]
         string $plaintext,
@@ -86,6 +100,7 @@ final class PublicKeyBoxCipher
         }
     }
 
+    /** @throws EncryptionException */
     public function encryptWithBinaryKeys(
         #[\SensitiveParameter]
         string $plaintext,
@@ -103,11 +118,15 @@ final class PublicKeyBoxCipher
         }
         $nonce = random_bytes(SODIUM_CRYPTO_BOX_NONCEBYTES);
 
-        $ciphertext = sodium_crypto_box(
-            $plaintext,
-            $nonce,
-            sodium_crypto_box_keypair_from_secretkey_and_publickey($senderPrivate, $recipientPublic),
-        );
+        try {
+            $ciphertext = sodium_crypto_box(
+                $plaintext,
+                $nonce,
+                sodium_crypto_box_keypair_from_secretkey_and_publickey($senderPrivate, $recipientPublic),
+            );
+        } catch (\SodiumException $exception) {
+            throw new EncryptionException('Public key-box encryption failed.', 0, $exception);
+        }
 
         return VersionedPayload::encode(
             EncryptedPayloadVersion::V2->value,
@@ -116,7 +135,10 @@ final class PublicKeyBoxCipher
         );
     }
 
-    /** @return array{string, string} */
+    /**
+     * @return array{string, string}
+     * @throws InvalidKeyException
+     */
     private function resolveBoxKeyPair(
         string $publicKey,
         #[\SensitiveParameter]

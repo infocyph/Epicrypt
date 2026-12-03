@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Tests\Auth\OAuth;
+
+use DateTimeImmutable;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifactClaims;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
@@ -22,10 +25,14 @@ function oauthRefreshArtifactClock(int $timestamp): ClockInterface
 {
     return new class($timestamp) implements ClockInterface {
         public function __construct(private readonly int $timestamp) {}
+        #[\Override]
         public function now(): DateTimeImmutable { return new DateTimeImmutable('@' . $this->timestamp); }
     };
 }
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthRefreshArtifactRing(string $key, KeyStatus $status = KeyStatus::ACTIVE): KeyRing
 {
     return new KeyRing([
@@ -36,6 +43,10 @@ function oauthRefreshArtifactRing(string $key, KeyStatus $status = KeyStatus::AC
     ], oauthRefreshArtifactClock(2_000));
 }
 
+/**
+ * @param list<string> $scopes
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function oauthRefreshArtifactGrant(int $expiresAt, array $scopes = ['orders:read', 'orders:write']): RefreshTokenGrant
 {
     return new RefreshTokenGrant(
@@ -107,20 +118,23 @@ it('rejects refresh-token type substitution, expiry, and mutated profile claims'
     );
     expect(fn () => $artifact->decrypt($wrongType))->toThrow(InvalidTokenException::class);
 
+    expect(fn () => $artifact->decrypt($issue->token . '.extra'))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $artifact->decrypt(str_repeat('.', 65_536)))->toThrow(InvalidTokenException::class);
+
     $expired = new RefreshTokenArtifact($ring, 'https://issuer.example', oauthRefreshArtifactClock(2_300));
     expect(fn () => $expired->decrypt($issue->token))->toThrow(ExpiredTokenException::class)
         ->and($expired->decryptForStateResolution($issue->token)->tokenId)->toBe($issue->claims->tokenId);
 
-    $encrypt = static fn(array $claims): string => new Jwe($key, keyId: 'oauth-refresh-v1')->encryptCompact(
-        Json::encode($claims), ['typ' => AuthTokenClass::OAUTH_REFRESH_TOKEN->joseType()],
+    $encrypt = static fn(string $claims): string => new Jwe($key, keyId: 'oauth-refresh-v1')->encryptCompact(
+        $claims, ['typ' => AuthTokenClass::OAUTH_REFRESH_TOKEN->joseType()],
     );
     $future = array_replace($issue->claims->toArray(), ['iat' => 2_031, 'idle_exp' => 2_331, 'exp' => 5_631]);
     $wrongUse = array_replace($issue->claims->toArray(), ['token_use' => 'authorization_code']);
     $extra = $issue->claims->toArray() + ['unexpected' => true];
 
-    expect(fn () => $artifact->decrypt($encrypt($future)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $artifact->decrypt($encrypt($wrongUse)))->toThrow(InvalidTokenException::class)
-        ->and(fn () => $artifact->decrypt($encrypt($extra)))->toThrow(InvalidTokenException::class);
+    expect(fn () => $artifact->decrypt($encrypt(Json::encode($future))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $artifact->decrypt($encrypt(Json::encode($wrongUse))))->toThrow(InvalidTokenException::class)
+        ->and(fn () => $artifact->decrypt($encrypt(Json::encode($extra))))->toThrow(InvalidTokenException::class);
 });
 
 it('bounds refresh-token absolute and idle lifetime before encryption', function () {

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Epicrypt\Benchmarks;
+
+use Closure;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCode;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeArtifact;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenArtifact;
@@ -26,6 +29,7 @@ use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use Infocyph\Epicrypt\Token\Jwt\OpenIdIdTokenValidator;
+use RuntimeException;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -47,19 +51,22 @@ function authBenchEdDsaPair(): array
     ];
 }
 
-/** @param Closure(): void $operation @return array{iterations:int,total_ms:float,us_per_operation:float} */
+/**
+ * @param Closure(): void $operation
+ * @return array{iterations: int, total_ms: float, us_per_operation: float}
+ */
 function authBenchMeasure(int $iterations, Closure $operation): array
 {
     $started = hrtime(true);
     for ($i = 0; $i < $iterations; $i++) {
         $operation();
     }
-    $elapsed = hrtime(true) - $started;
+    $elapsed = (float) (hrtime(true) - $started);
 
     return [
         'iterations' => $iterations,
-        'total_ms' => round($elapsed / 1_000_000, 3),
-        'us_per_operation' => round($elapsed / $iterations / 1_000, 3),
+        'total_ms' => round($elapsed / 1_000_000.0, 3),
+        'us_per_operation' => round($elapsed / (float) $iterations / 1_000.0, 3),
     ];
 }
 
@@ -127,6 +134,7 @@ $idKeys = new AsymmetricSigningKeySet(
     purpose: KeyPurpose::OIDC_ID_TOKEN_SIGNING,
 );
 $idSubjects = new class implements OpenIdSubjectIdentifierProviderInterface {
+    #[\Override]
     public function subject(string $principalId, string $clientId): string
     {
         return hash('sha256', $clientId . "\0" . $principalId);
@@ -198,7 +206,7 @@ $fallbackToken = AsymmetricJwt::issuer($fallback['private'], 'at+jwt', 'access-f
         ['client_id' => AUTH_BENCH_CLIENT, 'scope' => ['orders:read']],
     ),
 );
-if (!$fallbackVerifier->verify($fallbackToken)) {
+if (!$fallbackVerifier->verifyResult($fallbackToken)->valid) {
     throw new RuntimeException('Fallback-key verification benchmark prerequisite failed.');
 }
 

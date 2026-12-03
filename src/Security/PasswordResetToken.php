@@ -13,6 +13,11 @@ final readonly class PasswordResetToken extends AbstractPurposeToken
 
     protected const int MAX_TTL_SECONDS = 86400;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     public function issue(string $userId): string
     {
         $this->assertIdentifier($userId, 'Password-reset user ID');
@@ -22,6 +27,10 @@ final readonly class PasswordResetToken extends AbstractPurposeToken
         ]);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     public function verify(#[\SensitiveParameter] string $token, string $userId): bool
     {
         if (!$this->isValidIdentifier($userId, 'Password-reset user ID')) {

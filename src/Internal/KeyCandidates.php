@@ -16,6 +16,7 @@ final class KeyCandidates
     /**
      * @param iterable<array-key, string>|KeyRing $keys
      * @return list<string>
+     * @throws \InvalidArgumentException
      */
     public static function ordered(
         #[\SensitiveParameter]
@@ -31,6 +32,7 @@ final class KeyCandidates
     /**
      * @param iterable<array-key, string>|KeyRing $keys
      * @return list<array{id: ?string, key: string, active: bool}>
+     * @throws \InvalidArgumentException
      */
     public static function orderedEntries(
         #[\SensitiveParameter]
@@ -66,7 +68,10 @@ final class KeyCandidates
         return $ordered;
     }
 
-    /** @return list<array{id: string, key: string, active: bool}> */
+    /**
+     * @return list<array{id: string, key: string, active: bool}>
+     * @throws \InvalidArgumentException
+     */
     private static function fromKeyRing(
         #[\SensitiveParameter]
         KeyRing $keys,

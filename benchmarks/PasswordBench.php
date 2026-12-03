@@ -9,6 +9,10 @@ use Infocyph\Epicrypt\Password\PasswordHasher;
 use Infocyph\Epicrypt\Password\PasswordHashOptions;
 use PhpBench\Attributes as Bench;
 
+/**
+ * PHPBench discovers and invokes this fixture through its reflection-based runner.
+ * @api
+ */
 #[Bench\Revs(1)]
 #[Bench\Iterations(3)]
 final class PasswordBench
@@ -19,6 +23,9 @@ final class PasswordBench
     /** @var array<string, string> */
     private array $hashes = [];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     public function setUp(): void
     {
         foreach (PasswordHashAlgorithm::cases() as $algorithm) {
@@ -32,6 +39,10 @@ final class PasswordBench
         }
     }
 
+    /**
+     * @param array{algorithm: string} $params
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('passwordAlgorithms')]
     public function benchPasswordHash(array $params): void
@@ -39,6 +50,7 @@ final class PasswordBench
         $this->hashers[$params['algorithm']]->hashPassword('benchmark password value');
     }
 
+    /** @param array{algorithm: string} $params */
     #[Bench\BeforeMethods('setUp')]
     #[Bench\ParamProviders('passwordAlgorithms')]
     public function benchPasswordVerify(array $params): void

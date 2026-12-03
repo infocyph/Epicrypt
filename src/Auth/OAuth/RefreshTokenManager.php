@@ -20,6 +20,7 @@ final readonly class RefreshTokenManager
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /** @throws ConfigurationException */
     public function inspect(#[\SensitiveParameter] string $token): RefreshTokenInspectionResult
     {
         try {
@@ -30,12 +31,20 @@ final readonly class RefreshTokenManager
 
         $record = RefreshTokenRecord::fromClaims($claims);
 
+        $status = $this->store->inspect($record, $this->clock->now()->getTimestamp());
+
         return RefreshTokenInspectionResult::of(
-            $this->store->inspect($record, $this->clock->now()->getTimestamp()),
-            $record,
+            $status,
+            $status === RefreshTokenInspectionStatus::INVALID ? null : $record,
         );
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function issue(
         RefreshTokenGrant $grant,
         int $idleLifetimeSeconds = RefreshTokenArtifact::DEFAULT_IDLE_LIFETIME_SECONDS,
@@ -50,17 +59,18 @@ final readonly class RefreshTokenManager
         throw new ConfigurationException('Unable to persist a unique OAuth refresh token.');
     }
 
+    /** @throws ConfigurationException */
     public function revoke(#[\SensitiveParameter] string $token): bool
     {
-        try {
-            $claims = $this->artifact->decryptForStateResolution($token);
-        } catch (InvalidTokenException) {
+        $record = $this->inspect($token)->record;
+        if ($record === null) {
             return false;
         }
 
-        return $this->store->revokeFamily($claims->tokenId, $this->clock->now()->getTimestamp());
+        return $this->store->revokeFamily($record->tokenId, $this->clock->now()->getTimestamp());
     }
 
+    /** @throws ConfigurationException */
     public function revokeAuthorization(string $authorizationId): int
     {
         AuthProtocolPolicy::assertText(
@@ -72,6 +82,7 @@ final readonly class RefreshTokenManager
         return $this->store->revokeAuthorization($authorizationId, $this->clock->now()->getTimestamp());
     }
 
+    /** @throws ConfigurationException */
     public function revokeForClient(#[\SensitiveParameter] string $token, string $clientId): bool
     {
         AuthProtocolPolicy::assertText($clientId, AuthProtocolPolicy::MAX_IDENTIFIER_BYTES, 'Refresh-token client ID');
@@ -84,7 +95,13 @@ final readonly class RefreshTokenManager
         return $this->store->revokeFamily($record->tokenId, $this->clock->now()->getTimestamp());
     }
 
-    /** @param null|array<array-key, mixed> $requestedScopes */
+    /**
+     * @param null|array<array-key, mixed> $requestedScopes
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function rotate(
         #[\SensitiveParameter]
         string $token,
@@ -114,6 +131,7 @@ final readonly class RefreshTokenManager
         return $this->rotateForCurrent($current, $successorGrant, $clientId, $dpopKeyThumbprint, $idleLifetimeSeconds);
     }
 
+    /** @throws ConfigurationException */
     private function assertDpopKeyThumbprint(?string $dpopKeyThumbprint): void
     {
         if ($dpopKeyThumbprint !== null && !RefreshTokenGrant::validDpopKeyThumbprint($dpopKeyThumbprint)) {
@@ -121,6 +139,12 @@ final readonly class RefreshTokenManager
         }
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     private function rotateForCurrent(
         RefreshTokenRecord $current,
         RefreshTokenGrant $successorGrant,

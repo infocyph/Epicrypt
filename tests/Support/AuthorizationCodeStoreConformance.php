@@ -13,6 +13,9 @@ abstract class AuthorizationCodeStoreConformance
 {
     abstract protected function newStore(): AuthorizationCodeStoreInterface;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     final public function assertConforms(): void
     {
         $this->assertCreationUniqueness();
@@ -20,6 +23,9 @@ abstract class AuthorizationCodeStoreConformance
         $this->assertExpiryDoesNotConsumeEarly();
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertCreationUniqueness(): void
     {
         $store = $this->newStore();
@@ -28,6 +34,9 @@ abstract class AuthorizationCodeStoreConformance
         Assert::assertFalse($store->create($record));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertExactStateAndOneTimeConsume(): void
     {
         $store = $this->newStore();
@@ -45,6 +54,9 @@ abstract class AuthorizationCodeStoreConformance
         Assert::assertSame(AuthorizationCodeConsumeStatus::REPLAYED, $store->consume($record, 1_700_000_101));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertExpiryDoesNotConsumeEarly(): void
     {
         $store = $this->newStore();
@@ -53,6 +65,9 @@ abstract class AuthorizationCodeStoreConformance
         Assert::assertSame(AuthorizationCodeConsumeStatus::EXPIRED, $store->consume($record, 1_700_000_100));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function record(string $seed, int $expiresAt = 1_700_000_600): AuthorizationCodeRecord
     {
         $codeId = sodium_bin2base64(

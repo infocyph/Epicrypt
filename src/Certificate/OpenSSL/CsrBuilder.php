@@ -13,6 +13,7 @@ final class CsrBuilder
 {
     /**
      * @param array<string, string> $distinguishedName
+     * @throws ConfigurationException
      */
     public function build(
         array $distinguishedName,
@@ -36,10 +37,11 @@ final class CsrBuilder
             }
 
             $exported = openssl_csr_export($csr, $csrPem);
-            if (!$exported || !is_string($csrPem) || $csrPem === '') {
+            if (!$exported || $csrPem === '') {
                 throw new ConfigurationException('CSR export failed.');
             }
 
+            /** @var string $csrPem Native output on successful CSR export. */
             return $csrPem;
         } finally {
             if (file_exists($tempConfigPath)) {

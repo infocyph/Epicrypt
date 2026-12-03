@@ -45,3 +45,16 @@ it('round trips canonical ECDSA signatures and rejects non-canonical DER', funct
             ->toThrow(SignatureEncodingException::class);
     }
 });
+
+it('rejects zero ECDSA coordinates before native signature verification', function () {
+    $converter = new EcdsaSignatureConverter();
+    foreach ([32, 48, 66] as $width) {
+        $zero = str_repeat("\0", $width);
+        $one = str_repeat("\0", $width - 1) . "\x01";
+        $length = 2 * $width;
+
+        expect($converter->fromAsn1($converter->toAsn1($one . $one, $length), $length))->toBe($one . $one)
+            ->and(fn () => $converter->toAsn1($zero . $one, $length))->toThrow(SignatureEncodingException::class)
+            ->and(fn () => $converter->toAsn1($one . $zero, $length))->toThrow(SignatureEncodingException::class);
+    }
+});

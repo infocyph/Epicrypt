@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\Password\Enum\PasswordHashAlgorithm;
 
 final readonly class PasswordHashOptions
 {
+    /** @throws PasswordHashException */
     public function __construct(
         public PasswordHashAlgorithm $algorithm = PasswordHashAlgorithm::ARGON2ID,
         public int $memoryCost = PASSWORD_ARGON2_DEFAULT_MEMORY_COST,

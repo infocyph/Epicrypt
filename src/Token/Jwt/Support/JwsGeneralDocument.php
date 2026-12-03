@@ -9,7 +9,11 @@ use Infocyph\Epicrypt\Exception\ConfigurationException;
 /** @internal General JSON JWS document validation boundary. */
 final class JwsGeneralDocument
 {
-    /** @return array{signatures: non-empty-list<array<string, mixed>>, payload?: mixed} */
+    /**
+     * @return array{signatures: non-empty-list<array<string, mixed>>, payload?: mixed}
+     * @throws ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     */
     public static function decode(#[\SensitiveParameter] string $jws): array
     {
         $document = JwtToken::decodeJsonObject(

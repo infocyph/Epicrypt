@@ -32,6 +32,7 @@ final readonly class RefreshTokenArtifact
 
     private const int MAXIMUM_FUTURE_SKEW_SECONDS = 30;
 
+    /** @throws ConfigurationException */
     public function __construct(
         private KeyRing $keys,
         private string $issuer,
@@ -42,6 +43,10 @@ final readonly class RefreshTokenArtifact
         }
     }
 
+    /**
+     * @throws ExpiredTokenException
+     * @throws InvalidTokenException
+     */
     public function decrypt(#[\SensitiveParameter] string $token): RefreshTokenArtifactClaims
     {
         $claims = $this->decryptForStateResolution($token);
@@ -59,6 +64,7 @@ final readonly class RefreshTokenArtifact
      * consumed/reused/family-revoked state can take precedence over idle expiration.
      *
      * @internal
+     * @throws InvalidTokenException
      */
     public function decryptForStateResolution(#[\SensitiveParameter] string $token): RefreshTokenArtifactClaims
     {
@@ -97,6 +103,12 @@ final readonly class RefreshTokenArtifact
         return $claims;
     }
 
+    /**
+     * @throws ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     */
     public function issue(
         RefreshTokenGrant $grant,
         ?string $familyId = null,
@@ -131,6 +143,7 @@ final readonly class RefreshTokenArtifact
         return new RefreshTokenArtifactIssue($token, $claims);
     }
 
+    /** @throws ConfigurationException */
     private static function assertIdleLifetime(int $idleLifetimeSeconds): void
     {
         if ($idleLifetimeSeconds < 1 || $idleLifetimeSeconds > self::MAXIMUM_IDLE_LIFETIME_SECONDS) {
@@ -154,7 +167,10 @@ final readonly class RefreshTokenArtifact
         return is_string($claims[$name] ?? null) ? $claims[$name] : throw new InvalidTokenException(sprintf('Refresh-token %s claim must be a string.', $name));
     }
 
-    /** @param array<string, mixed> $claims */
+    /**
+     * @param array<string, mixed> $claims
+     * @throws InvalidTokenException
+     */
     private function claimsFromPayload(array $claims): RefreshTokenArtifactClaims
     {
         $allowed = [
@@ -171,21 +187,26 @@ final readonly class RefreshTokenArtifact
                 throw new InvalidTokenException(sprintf('Refresh-token artifact is missing %s.', $claim));
             }
         }
+        $scope = $claims['scope'] ?? null;
+        $audiences = $claims['aud'] ?? null;
+        $issuedAt = $claims['iat'] ?? null;
+        $expiresAt = $claims['exp'] ?? null;
+        $idleExpiresAt = $claims['idle_exp'] ?? null;
         if (!RefreshTokenArtifactClaims::validTokenUse($claims['token_use'] ?? null)
-            || !is_array($claims['aud']) || !is_string($claims['scope'])
-            || !is_int($claims['iat']) || !is_int($claims['exp']) || !is_int($claims['idle_exp'])) {
+            || !is_array($audiences) || !is_string($scope)
+            || !is_int($issuedAt) || !is_int($expiresAt) || !is_int($idleExpiresAt)) {
             throw new InvalidTokenException('Refresh-token artifact claim profile is invalid.');
         }
-        $scopes = $claims['scope'] === '' ? [] : explode(' ', $claims['scope']);
+        $scopes = $scope === '' ? [] : explode(' ', $scope);
 
         try {
             $grant = new RefreshTokenGrant(
                 authorizationId: self::stringClaim($claims, 'authorization_id'),
                 subject: self::stringClaim($claims, 'sub'),
                 clientId: self::stringClaim($claims, 'client_id'),
-                audiences: $claims['aud'],
+                audiences: $audiences,
                 scopes: $scopes,
-                expiresAt: $claims['exp'],
+                expiresAt: $expiresAt,
                 dpopKeyThumbprint: self::nullableStringClaim($claims, 'dpop_jkt'),
             );
 
@@ -194,19 +215,22 @@ final readonly class RefreshTokenArtifact
                 tokenId: self::stringClaim($claims, 'jti'),
                 familyId: self::stringClaim($claims, 'family_id'),
                 grant: $grant,
-                issuedAt: $claims['iat'],
-                idleExpiresAt: $claims['idle_exp'],
+                issuedAt: $issuedAt,
+                idleExpiresAt: $idleExpiresAt,
             );
         } catch (ConfigurationException $exception) {
             throw new InvalidTokenException('Refresh-token artifact claims are invalid.', 0, $exception);
         }
     }
 
-    /** @return array{string, array<string, mixed>} */
+    /**
+     * @return array{string, array<string, mixed>}
+     * @throws InvalidTokenException
+     */
     private function protectedHeader(#[\SensitiveParameter] string $token): array
     {
         JosePolicy::assertInputSize($token, JosePolicy::MAX_COMPACT_TOKEN_BYTES, 'Refresh-token artifact');
-        $parts = explode('.', $token);
+        $parts = explode('.', $token, 6);
         if (count($parts) !== 5 || $parts[0] === '') {
             throw new InvalidTokenException('Refresh-token artifact must use compact JWE serialization.');
         }
@@ -224,7 +248,10 @@ final readonly class RefreshTokenArtifact
         return [$keyId, $header];
     }
 
-    /** @param array<string, mixed> $header */
+    /**
+     * @param array<string, mixed> $header
+     * @throws InvalidTokenException
+     */
     private function validateProtectedHeader(array $header): void
     {
         if (count($header) !== 4

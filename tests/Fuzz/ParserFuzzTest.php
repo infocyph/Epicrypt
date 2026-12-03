@@ -14,7 +14,10 @@ use Infocyph\Epicrypt\Token\Jwt\Jwe;
 use Infocyph\Epicrypt\Token\Jwt\Jwks;
 use Infocyph\Epicrypt\Token\Jwt\Jws;
 
-/** @param Closure(): mixed $operation */
+/**
+ * @param Closure(): mixed $operation
+ * @throws \Error
+ */
 function runFuzzBoundary(Closure $operation): void
 {
     try {
@@ -43,6 +46,7 @@ it('rejects a deterministic cross-capability parser fuzz corpus without crashes 
         'a=b&a=c', 'a.b=c', 'a[0][1]=c',
     ];
 
+    $completed = 0;
     foreach ($corpus as $input) {
         runFuzzBoundary(fn () => $aead->decrypt($input, $aeadKey));
         runFuzzBoundary(fn () => StringProtector::create()->unprotect(
@@ -61,7 +65,8 @@ it('rejects a deterministic cross-capability parser fuzz corpus without crashes 
         runFuzzBoundary(fn () => $signedUrl->verify('https://example.test/path?'.$input));
         runFuzzBoundary(fn () => Base64Url::decode($input));
         runFuzzBoundary(fn () => new EcdsaSignatureConverter()->fromAsn1($input, 64));
+        ++$completed;
     }
 
-    expect(true)->toBeTrue();
+    expect($completed)->toBe(count($corpus));
 });
