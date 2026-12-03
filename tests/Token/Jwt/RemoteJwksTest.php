@@ -849,3 +849,28 @@ it('evicts contaminated cached JWKS before fetching public keys', function () {
         ->and($cache->has($cacheKey))->toBeFalse()
         ->and($client->getRequests())->toHaveCount(1);
 });
+
+it('preserves decoded public JWKS metadata and detaches cache member references', function () {
+    $factory = new Psr17Factory();
+    $configuration = new RemoteJwksConfiguration('https://issuer.example', 'https://issuer.example/jwks');
+    $key = ['kty' => 'RSA', 'kid' => 'first', 'extension' => ['tag' => 'keep']];
+    $client = new Client($factory);
+    $client->addResponse(new Response(200, ['Content-Type' => 'application/jwk-set+json'], json_encode(['keys' => [$key]], JSON_THROW_ON_ERROR)));
+    $remote = new RemoteJwks($client, $factory, $configuration, hostResolver: remoteJwksResolver());
+    expect($remote->load())->toBe(['keys' => [$key]]);
+
+    $cache = remoteJwksCache();
+    $kid = 'first';
+    $key['kid'] = &$kid;
+    $cache->set(remoteJwksCacheKey($configuration), [
+        'jwks' => ['keys' => [$key]],
+        'freshUntil' => 1100,
+        'staleUntil' => 1200,
+    ]);
+    $cached = new RemoteJwks($client, $factory, $configuration, $cache, remoteJwksClock(1000), remoteJwksResolver());
+    $loaded = $cached->load();
+    $kid = 'second';
+    expect($loaded['keys'][0]['kid'])->toBe('first')
+        ->and($cached->load()['keys'][0]['kid'])->toBe('second')
+        ->and($client->getRequests())->toHaveCount(1);
+});

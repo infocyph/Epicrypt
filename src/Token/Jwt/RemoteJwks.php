@@ -164,7 +164,7 @@ final readonly class RemoteJwks
         }
 
         try {
-            $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null);
+            $keys = $this->normalizeKeys($entry['jwks']['keys'] ?? null, snapshot: true);
         } catch (RemoteJosePolicyException) {
             if ($cache->delete($this->cacheKey) === false) {
                 throw new KeyResolutionException('Remote JWKS cache invalidation failed.');
@@ -214,7 +214,7 @@ final readonly class RemoteJwks
             }
         }
         [$document, $cachePolicy] = $this->resource->fetch($uri, jwks: true, context: $context);
-        $keys = $this->normalizeKeys($document['keys'] ?? null);
+        $keys = $this->normalizeKeys($document['keys'] ?? null, snapshot: false);
         if ($keys === null) {
             throw new KeyResolutionException('Remote JWKS keys collection is invalid or exceeds its bound.');
         }
@@ -226,7 +226,7 @@ final readonly class RemoteJwks
      * @return array<string, mixed>|null
      * @throws RemoteJosePolicyException
      */
-    private function normalizeKey(#[\SensitiveParameter] mixed $key): ?array
+    private function normalizeKey(#[\SensitiveParameter] mixed $key, bool $snapshot): ?array
     {
         if (!is_array($key)) {
             return null;
@@ -245,17 +245,23 @@ final readonly class RemoteJwks
             if (!is_string($name)) {
                 return null;
             }
-            $entry[$name] = $value;
+            if ($snapshot) {
+                $entry[$name] = $value;
+            }
+        }
+        if ($snapshot) {
+            return $entry;
         }
 
-        return $entry;
+        /** @var array<string, mixed> $key All member names were validated above. */
+        return $key;
     }
 
     /**
      * @return list<array<string, mixed>>|null
      * @throws RemoteJosePolicyException
      */
-    private function normalizeKeys(#[\SensitiveParameter] mixed $keys): ?array
+    private function normalizeKeys(#[\SensitiveParameter] mixed $keys, bool $snapshot): ?array
     {
         if (!is_array($keys) || !array_is_list($keys) || count($keys) > $this->configuration->maximumKeys) {
             return null;
@@ -263,14 +269,20 @@ final readonly class RemoteJwks
 
         $normalized = [];
         foreach ($keys as $key) {
-            $entry = $this->normalizeKey($key);
+            $entry = $this->normalizeKey($key, $snapshot);
             if ($entry === null) {
                 return null;
             }
-            $normalized[] = $entry;
+            if ($snapshot) {
+                $normalized[] = $entry;
+            }
+        }
+        if ($snapshot) {
+            return $normalized;
         }
 
-        return $normalized;
+        /** @var list<array<string, mixed>> $keys All entries were validated above. */
+        return $keys;
     }
 
     /**
@@ -282,9 +294,13 @@ final readonly class RemoteJwks
      */
     private function storeFetched(#[\SensitiveParameter] array $jwks, array $cachePolicy, int $now, ?RunwireExecutionContext $context): array
     {
+        if ($this->cache === null) {
+            return $jwks;
+        }
+
         try {
             if ($cachePolicy['noStore']) {
-                if ($this->cache?->delete($this->cacheKey) === false) {
+                if ($this->cache->delete($this->cacheKey) === false) {
                     throw new KeyResolutionException('Remote JWKS cache invalidation failed.');
                 }
 
@@ -303,7 +319,7 @@ final readonly class RemoteJwks
                 'freshUntil' => $now + $ttl,
                 'staleUntil' => $now + $ttl + $staleTtl,
             ];
-            if ($this->cache?->set($this->cacheKey, $entry, max(1, $ttl + $staleTtl)) === false) {
+            if ($this->cache->set($this->cacheKey, $entry, max(1, $ttl + $staleTtl)) === false) {
                 throw new KeyResolutionException('Remote JWKS cache write failed.');
             }
 
