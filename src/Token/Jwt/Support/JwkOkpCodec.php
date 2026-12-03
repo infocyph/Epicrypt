@@ -148,7 +148,11 @@ final class JwkOkpCodec
     /** @throws KeyResolutionException */
     private function ed25519PublicKey(#[\SensitiveParameter] string $private): string
     {
-        $pair = sodium_crypto_sign_seed_keypair(substr($private, 0, SODIUM_CRYPTO_SIGN_SEEDBYTES));
+        $seed = substr($private, 0, SODIUM_CRYPTO_SIGN_SEEDBYTES);
+        if (strlen($seed) !== SODIUM_CRYPTO_SIGN_SEEDBYTES) {
+            throw new KeyResolutionException('Ed25519 seed has an invalid size.');
+        }
+        $pair = sodium_crypto_sign_seed_keypair($seed);
         if (!hash_equals(sodium_crypto_sign_secretkey($pair), $private)) {
             throw new KeyResolutionException('Ed25519 secret key does not match its seed.');
         }
