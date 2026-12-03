@@ -11,6 +11,10 @@ use OpenSSLCertificate;
 /** @internal X.509/JWK binding boundary shared by JWKS operations. */
 final class JwkCertificateBinding
 {
+    private const int MAX_CERTIFICATE_BYTES = 1_048_576;
+
+    private const int MAX_CHAIN_CERTIFICATES = 16;
+
     /**
      * @param array<string, mixed> $jwk
      * @param list<string> $certificateChainPem
@@ -19,8 +23,8 @@ final class JwkCertificateBinding
      */
     public function bind(#[\SensitiveParameter] array $jwk, array $certificateChainPem): array
     {
-        if ($certificateChainPem === []) {
-            throw new KeyResolutionException('A certificate chain must not be empty.');
+        if ($certificateChainPem === [] || count($certificateChainPem) > self::MAX_CHAIN_CERTIFICATES || !array_is_list($certificateChainPem)) {
+            throw new KeyResolutionException('A certificate chain must contain between 1 and 16 certificates.');
         }
         $encodedChain = [];
         foreach ($certificateChainPem as $certificatePem) {
@@ -64,7 +68,7 @@ final class JwkCertificateBinding
      */
     private function decodeCertificatePem(mixed $certificatePem): string
     {
-        if (!is_string($certificatePem) || preg_match(
+        if (!is_string($certificatePem) || strlen($certificatePem) > self::MAX_CERTIFICATE_BYTES || preg_match(
             '/\A-----BEGIN CERTIFICATE-----\R([A-Za-z0-9+\/=\r\n]+)-----END CERTIFICATE-----\R?\z/',
             $certificatePem,
             $matches,
@@ -98,12 +102,14 @@ final class JwkCertificateBinding
     private function leafCertificate(#[\SensitiveParameter] array $jwk): OpenSSLCertificate
     {
         $chain = $jwk['x5c'] ?? null;
-        if (!is_array($chain) || $chain === [] || !array_is_list($chain) || !is_string($chain[0])) {
+        if (!is_array($chain) || $chain === [] || count($chain) > self::MAX_CHAIN_CERTIFICATES || !array_is_list($chain) || !is_string($chain[0])) {
             throw new KeyResolutionException('JWK x5c must be a non-empty certificate list.');
         }
         $leaf = null;
         foreach ($chain as $certificate) {
-            $der = is_string($certificate) ? base64_decode($certificate, true) : false;
+            $der = is_string($certificate) && strlen($certificate) <= self::MAX_CERTIFICATE_BYTES
+                ? base64_decode($certificate, true)
+                : false;
             if (!is_string($der) || $der === '' || base64_encode($der) !== $certificate) {
                 throw new KeyResolutionException('JWK x5c contains an invalid certificate.');
             }

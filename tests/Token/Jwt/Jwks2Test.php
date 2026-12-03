@@ -196,6 +196,10 @@ it('binds a JWK to the matching leaf certificate', function () {
         ->and($bound['x5t'])->toHaveLength(27)
         ->and($bound['x5t#S256'])->toBe(rtrim(strtr(base64_encode(hash('sha256', $der, true)), '+/', '-_'), '='));
     $jwks->validateCertificateBinding($bound);
+    expect(fn () => $jwks->bindCertificateChain($jwk, array_fill(0, 17, $certificate)))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->bindCertificateChain($jwk, [str_repeat('A', 1_048_577)]))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5c' => array_fill(0, 17, base64_encode($der))])))->toThrow(KeyResolutionException::class)
+        ->and(fn () => $jwks->validateCertificateBinding(array_replace($bound, ['x5c' => [str_repeat('A', 1_048_580)]])))->toThrow(KeyResolutionException::class);
 
     $other = KeyPairGenerator::rsa(OpenSslRsaBits::BITS_2048)->generate();
     $mismatched = $jwks->exportPublicKeyToJwk($other['public'], 'other', AsymmetricJwtAlgorithm::RS256);

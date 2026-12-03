@@ -77,7 +77,9 @@ Security boundary changes
   persisted only after signing succeeds.
 * Present null JWK metadata or certificate thumbprints are invalid. X.509
   JWK binding requires canonical Base64 and exactly one DER certificate per
-  entry. Binding is not a replacement for certificate-chain validation.
+  entry. Binding accepts at most 16 certificates and at most 1 MiB per
+  encoded certificate input; reconstructed PEM must also fit that bound.
+  Binding is not a replacement for certificate-chain validation.
   RSA and EC private JWK export reads PEM through native OpenSSL; expanded
   Ed25519 secret keys must match the public key derived from their seed.
   RSA JWK import and export support 2048 to 8192-bit moduli; encoded RSA

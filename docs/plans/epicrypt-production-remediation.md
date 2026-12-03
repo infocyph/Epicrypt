@@ -875,4 +875,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 
 - At e622149, run 47050290253 multiple mutation jobs failed the same baseline reflection test, identifying OAuthDpopContext::__construct::$publicJwk (job 144060358624, 465 tests passed). Apply the missing SensitiveParameter attribute at the promoted constructor parameter; retain the expanded detector and all assertions. SEC-01, FLOW-02. No runtime policy change; verify cumulative head.
 
+| B09i4z | Bound JWK certificate-chain parsing and publication | Submitted; exact-head hosted verification pending |
+
+- SEC-01/TYPE-01/MEM: bound public JWK certificate binding and x5c validation to lists of 1–16 entries and 1 MiB per encoded certificate input, before regex/Base64 allocation; apply the same PEM bound to reconstructed input. This uses the existing PKI certificate and intermediate bounds as a conservative limit; document the intentional compatibility restriction. Retain exact canonical DER, native certificate, thumbprint and leaf-key checks; binding remains distinct from trust-chain validation. Existing positive regression plus oversized PEM, x5c and count negatives. No new abstraction, dependency, storage or workflow change; FLOW-02/EXEC-03 exact-head verification pending.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
