@@ -73,7 +73,7 @@ final class JwkPrivateKeyCodec
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    private function exportEc(array $details, AsymmetricJwtAlgorithm $algorithm): array
+    private function exportEc(#[\SensitiveParameter] array $details, AsymmetricJwtAlgorithm $algorithm): array
     {
         [$curve, $width] = match ($algorithm) {
             AsymmetricJwtAlgorithm::ES256 => ['P-256', 32],
@@ -102,7 +102,7 @@ final class JwkPrivateKeyCodec
      * @return array<string, mixed>
      * @throws KeyResolutionException
      */
-    private function exportRsa(array $details): array
+    private function exportRsa(#[\SensitiveParameter] array $details): array
     {
         $rsa = $details['rsa'] ?? null;
         if (!is_array($rsa)) {
@@ -121,7 +121,7 @@ final class JwkPrivateKeyCodec
     }
 
     /** @param array<mixed, mixed> $details */
-    private function matchesDetails(array $details, AsymmetricJwtAlgorithm $algorithm): bool
+    private function matchesDetails(#[\SensitiveParameter] array $details, AsymmetricJwtAlgorithm $algorithm): bool
     {
         if (str_starts_with($algorithm->value, 'RS') || str_starts_with($algorithm->value, 'PS')) {
             return ($details['type'] ?? null) === OPENSSL_KEYTYPE_RSA

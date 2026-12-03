@@ -766,4 +766,10 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 - Reviewed all nine Generate files and all 27 Exception files across the preceding and current source reads. Exception hierarchy remains unchanged. KeyDeriver accepted unbounded encoded root key and password salt before enforcing their known raw widths. Check exact canonical encoded length before decode, retain Base64Url canonical validation and ConfigurationException semantics. Add oversized/invalid/noncanonical input regressions and raw/encoded derivation equivalence at minimal fixture cost. Variable-length HKDF inputs and caller-owned random generation lengths retain existing contracts. No new class or dependency; MEM / TYPE / SEC. Exact-head CI required.
 - Exhaustive audit still open outside these modules; no inferred pass for unread files.
 
+| B09i4i | Normalize Ristretto native rejection and redact secret parameters | Submitted; hosted verification pending |
+
+- At 340d4b7 Security & Standards 47039038725 completed 41 success, zero failures, four conditional skips. Documentation 47039038434 passed. B09i4h cumulative verification complete.
+- Source review: Ristretto255, BinaryCodec, Signature, PasswordGenerator, PasswordPolicy, PasswordHashOptions, PasswordPolicyValidator, PasswordStrength, SecurityPolicy, KeyCandidates and JwkPrivateKeyCodec. Ristretto multiplication and scalar inversion can reject correctly sized inputs at native Sodium boundary, notably zero scalars. Wrap SodiumException in InvalidKeyException without changing native acceptance; redact secret scalar and native private-key details parameters. Regression includes deterministic scalar-one positive control and zero negatives. No per-operation extra arithmetic or new classes. SEC / TYPE / CORE-01.
+- Audit remains open outside evidenced reviewed files; green automated gates do not establish exhaustive semantic coverage.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.

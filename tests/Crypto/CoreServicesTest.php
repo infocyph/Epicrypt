@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
 use Infocyph\Epicrypt\Crypto\AeadCipher;
 use Infocyph\Epicrypt\Crypto\Mac;
+use Infocyph\Epicrypt\Crypto\Ristretto255;
 use Infocyph\Epicrypt\Crypto\SecretBoxCipher;
 use Infocyph\Epicrypt\Crypto\Signature;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
@@ -137,4 +138,18 @@ it('rejects oversized encoded authentication tags and signing keys', function ()
     expect($mac->verify('message', $oversized, $key))->toBeFalse()
         ->and($signature->verifyWithBinaryKey('message', $oversized, $public))->toBeFalse()
         ->and(fn () => $signature->sign('message', $oversized))->toThrow(SignatureException::class);
+});
+
+it('maps rejected Ristretto255 scalar operations to the capability exception', function () {
+    $ristretto = new Ristretto255();
+    $zero = str_repeat("\0", SODIUM_CRYPTO_CORE_RISTRETTO255_SCALARBYTES);
+    $one = "\x01" . str_repeat("\0", SODIUM_CRYPTO_CORE_RISTRETTO255_SCALARBYTES - 1);
+    $point = $ristretto->multiplyBase($one);
+
+    expect($ristretto->isValidPoint($point))->toBeTrue()
+        ->and($ristretto->multiply($one, $point))->toBe($point)
+        ->and($ristretto->scalarInvert($one))->toBe($one)
+        ->and(fn () => $ristretto->multiplyBase($zero))->toThrow(InvalidKeyException::class)
+        ->and(fn () => $ristretto->multiply($zero, $point))->toThrow(InvalidKeyException::class)
+        ->and(fn () => $ristretto->scalarInvert($zero))->toThrow(InvalidKeyException::class);
 });

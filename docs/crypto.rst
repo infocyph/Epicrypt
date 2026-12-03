@@ -253,3 +253,12 @@ whose names include ``BinaryKey`` intentionally require raw bytes.
    $codec = new BinaryCodec();
    $transportValue = $codec->encode($binaryProtocolValue);
    $binaryProtocolValue = $codec->decode($transportValue);
+
+Ristretto255 operations
+----------------------
+
+``Ristretto255`` provides low-level point and scalar operations. Scalar inputs
+are raw bytes, not Base64URL strings. Multiplication and inversion that Sodium
+rejects (for example a zero scalar) raise ``InvalidKeyException``; scalar
+parameters are redacted in exception traces. Protocol-level scalar sampling,
+point admission and domain separation remain the caller's responsibility.

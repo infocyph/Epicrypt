@@ -31,15 +31,23 @@ final class Ristretto255
     }
 
     /** @throws InvalidKeyException */
-    public function multiply(string $scalar, string $point): string
+    public function multiply(#[\SensitiveParameter] string $scalar, string $point): string
     {
-        return sodium_crypto_scalarmult_ristretto255($this->scalar($scalar), $this->point($point));
+        try {
+            return sodium_crypto_scalarmult_ristretto255($this->scalar($scalar), $this->point($point));
+        } catch (\SodiumException $exception) {
+            throw new InvalidKeyException('Ristretto255 scalar multiplication failed.', 0, $exception);
+        }
     }
 
     /** @throws InvalidKeyException */
-    public function multiplyBase(string $scalar): string
+    public function multiplyBase(#[\SensitiveParameter] string $scalar): string
     {
-        return sodium_crypto_scalarmult_ristretto255_base($this->scalar($scalar));
+        try {
+            return sodium_crypto_scalarmult_ristretto255_base($this->scalar($scalar));
+        } catch (\SodiumException $exception) {
+            throw new InvalidKeyException('Ristretto255 scalar multiplication failed.', 0, $exception);
+        }
     }
 
     public function randomPoint(): string
@@ -53,7 +61,7 @@ final class Ristretto255
     }
 
     /** @throws InvalidKeyException */
-    public function reduceScalar(string $nonReducedScalar): string
+    public function reduceScalar(#[\SensitiveParameter] string $nonReducedScalar): string
     {
         if (strlen($nonReducedScalar) !== SODIUM_CRYPTO_CORE_RISTRETTO255_NONREDUCEDSCALARBYTES) {
             throw new InvalidKeyException('Non-reduced Ristretto255 scalar must contain exactly 64 bytes.');
@@ -63,37 +71,41 @@ final class Ristretto255
     }
 
     /** @throws InvalidKeyException */
-    public function scalarAdd(string $left, string $right): string
+    public function scalarAdd(#[\SensitiveParameter] string $left, #[\SensitiveParameter] string $right): string
     {
         return sodium_crypto_core_ristretto255_scalar_add($this->scalar($left), $this->scalar($right));
     }
 
     /** @throws InvalidKeyException */
-    public function scalarComplement(string $scalar): string
+    public function scalarComplement(#[\SensitiveParameter] string $scalar): string
     {
         return sodium_crypto_core_ristretto255_scalar_complement($this->scalar($scalar));
     }
 
     /** @throws InvalidKeyException */
-    public function scalarInvert(string $scalar): string
+    public function scalarInvert(#[\SensitiveParameter] string $scalar): string
     {
-        return sodium_crypto_core_ristretto255_scalar_invert($this->scalar($scalar));
+        try {
+            return sodium_crypto_core_ristretto255_scalar_invert($this->scalar($scalar));
+        } catch (\SodiumException $exception) {
+            throw new InvalidKeyException('Ristretto255 scalar inversion failed.', 0, $exception);
+        }
     }
 
     /** @throws InvalidKeyException */
-    public function scalarMultiply(string $left, string $right): string
+    public function scalarMultiply(#[\SensitiveParameter] string $left, #[\SensitiveParameter] string $right): string
     {
         return sodium_crypto_core_ristretto255_scalar_mul($this->scalar($left), $this->scalar($right));
     }
 
     /** @throws InvalidKeyException */
-    public function scalarNegate(string $scalar): string
+    public function scalarNegate(#[\SensitiveParameter] string $scalar): string
     {
         return sodium_crypto_core_ristretto255_scalar_negate($this->scalar($scalar));
     }
 
     /** @throws InvalidKeyException */
-    public function scalarSubtract(string $left, string $right): string
+    public function scalarSubtract(#[\SensitiveParameter] string $left, #[\SensitiveParameter] string $right): string
     {
         return sodium_crypto_core_ristretto255_scalar_sub($this->scalar($left), $this->scalar($right));
     }
@@ -115,7 +127,7 @@ final class Ristretto255
     }
 
     /** @throws InvalidKeyException */
-    private function scalar(string $scalar): string
+    private function scalar(#[\SensitiveParameter] string $scalar): string
     {
         if (strlen($scalar) !== SODIUM_CRYPTO_CORE_RISTRETTO255_SCALARBYTES) {
             throw new InvalidKeyException('Ristretto255 scalar must contain exactly 32 bytes.');
