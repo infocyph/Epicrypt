@@ -778,4 +778,8 @@ TYPE-01/TEST: 37 explicit exception annotations; source execution unchanged. Inc
 - Candidate upgrade guide now includes all recent compatibility changes (SHA verification precedence, fixed-width KDF admission, Ristretto rejection), consolidated candidate release notes and exact 340d4b7 evidence. Prior release candidate archive job 144022437100 passed exact file manifest, detailed QA and release guard; production-only installations passed across PHP 8.4–8.6. No Composer or packaging manifest modification required. Consumer feedback evidence already recorded at experiment 7acfd68.
 - B12 deliverables implemented; final exact-head Sphinx/archive verification pending. Version 4.0.0 remains proposed, not a tag or publication. Versioned final notes, temporary plan removal and published-package validation remain B13/B04 release actions, not waived by this implementation. B09 exhaustive semantic review remains separately open; Windows/performance deferrals unchanged.
 
+| B12g | Correct RST heading detected by strict Sphinx gate | Submitted; hosted verification pending |
+
+- Documentation 47040164726 failed one warning at docs/crypto.rst:258 (Sphinx job 144026214439): title underline too short. Match heading width without changing Sphinx strictness. Security run 47040165320 was queued at inspection; no inferred result.
+
 Update this table with every batch, source locations, before/after findings, job links, remaining risks and compatibility decisions. Never claim green based on stale or skipped required checks.
